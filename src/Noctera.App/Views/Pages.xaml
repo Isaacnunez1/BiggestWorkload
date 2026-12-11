@@ -902,6 +902,15 @@
                                                Visibility="{Binding Everywhere, Converter={StaticResource Visible}}" />
                                 </StackPanel>
                             </DockPanel>
+                            <DockPanel Margin="0,0,0,14">
+                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding OnlyMine}" VerticalAlignment="Center"
+                                          AutomationProperties.Name="Only files I work on switch" />
+                                <StackPanel Margin="0,0,18,0">
+                                    <TextBlock Text="Only files I work on" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" />
+                                    <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0"
+                                               Text="On shared and network drives, keeps a save only if the file is open in an app on this PC, or was opened on this PC lately. Colleagues' saves are left alone. Your own drives always count." />
+                                </StackPanel>
+                            </DockPanel>
                             <StackPanel>
                             <TextBlock Text="{Binding FoldersHeading}" Style="{StaticResource Eyebrow}" FontSize="10" Margin="0,0,0,10" />
                             <ItemsControl ItemsSource="{Binding Folders}">
@@ -967,6 +976,8 @@
                                     <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,14">
                                         <StackPanel>
                                             <DockPanel>
+                                                <Button DockPanel.Dock="Right" Content="{Binding DeleteText}" Command="{Binding DeleteCommand}" Style="{StaticResource LinkButton}"
+                                                        AutomationProperties.Name="{Binding DeleteName}" VerticalAlignment="Center" Margin="24,0,0,0" Foreground="{StaticResource Muted}" />
                                                 <Button DockPanel.Dock="Right" Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" Style="{StaticResource LinkButton}"
                                                         AutomationProperties.Name="{Binding ToggleName}" VerticalAlignment="Center" />
                                                 <StackPanel Margin="0,0,24,0">

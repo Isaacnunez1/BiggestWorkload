@@ -42,6 +42,8 @@ public sealed class SnapshotsViewModel : ObservableObject
             if (value) Message = "Watching every drive. Project files opened in the last three days are being copied now, and every save from here on.";
         }
     }
+    /// <summary>On shared drives, keep only files worked on at this PC.</summary>
+    public bool OnlyMine { get => S.OnlyMine; set => _service.Update(S with { OnlyMine = value }); }
     public string FoldersHeading => S.Everywhere ? "ALSO THESE FOLDERS AND SHARED DRIVES" : "OR ONLY THESE FOLDERS AND SHARED DRIVES";
     public string EverywhereText => _demo ? "Watching C: and D:." : $"Watching {string.Join(" and ", SnapshotService.Drives().Select(d => d.TrimEnd('\\')))}.";
     public ObservableCollection<FolderItem> Folders { get; } = [];
@@ -91,7 +93,7 @@ public sealed class SnapshotsViewModel : ObservableObject
 
         var files = _service.Store.List();
         Files.Clear();
-        foreach (var f in files) Files.Add(new SnapshotFileItem(f, Restore, _demo));
+        foreach (var f in files) Files.Add(new SnapshotFileItem(f, Restore, Forget, _demo));
         var size = files.Sum(f => f.Size);
         var copies = files.Sum(f => f.Versions.Count);
         Summary = !S.Enabled ? "Off. Nothing is copied."
@@ -99,8 +101,25 @@ public sealed class SnapshotsViewModel : ObservableObject
             : $"Keeping {Format.Count(files.Count).ToLowerInvariant()} files in {copies} copies · {Format.Bytes(size)} of {S.BudgetGb} GB."
               + (_service.LastActivity is { } a ? " " + a : "");
 
-        foreach (var n in new[] { nameof(Enabled), nameof(Everywhere), nameof(FoldersHeading), nameof(EverywhereText), nameof(NoSuggestions), nameof(HasFolders), nameof(HasFiles), nameof(RootText), nameof(BudgetText), nameof(Summary) }) Raise(n);
+        foreach (var n in new[] { nameof(Enabled), nameof(Everywhere), nameof(OnlyMine), nameof(FoldersHeading), nameof(EverywhereText), nameof(NoSuggestions), nameof(HasFolders), nameof(HasFiles), nameof(RootText), nameof(BudgetText), nameof(Summary) }) Raise(n);
         CommandManager.InvalidateRequerySuggested();
+    }
+
+    /// <summary>Removes every copy of one file (to the Recycle Bin). The original is not touched.</summary>
+    private void Forget(SnapshotFile file)
+    {
+        if (_demo) { Message = "Demo mode: copies are not deleted."; return; }
+        try
+        {
+            Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(file.Folder,
+                Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+            Message = $"Deleted the copies of {file.Name}. Your file itself is untouched.";
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or OperationCanceledException)
+        {
+            Error = $"Could not delete the copies of {file.Name}: {e.Message}";
+        }
+        Refresh();
     }
 
     private void AddFolder()
@@ -197,8 +216,12 @@ public sealed class SnapshotFileItem : ObservableObject
 {
     private bool _expanded;
 
-    public SnapshotFileItem(SnapshotFile file, Action<SnapshotFile, SnapshotVersion> restore, bool demo)
+    private bool _confirmDelete;
+
+    public SnapshotFileItem(SnapshotFile file, Action<SnapshotFile, SnapshotVersion> restore, Action<SnapshotFile> forget, bool demo)
     {
+        // Two clicks: the first asks, the second deletes.
+        DeleteCommand = new RelayCommand(() => { if (_confirmDelete) forget(file); else { _confirmDelete = true; Raise(nameof(DeleteText)); } });
         Name = file.Name;
         Folder = System.IO.Path.GetDirectoryName(file.Source) ?? "";
         var latest = file.Versions[0].TakenAt;
@@ -224,6 +247,9 @@ public sealed class SnapshotFileItem : ObservableObject
     public bool IsExpanded { get => _expanded; set { Set(ref _expanded, value); Raise(nameof(ToggleText)); } }
     public string ToggleText => IsExpanded ? "HIDE COPIES" : "SHOW COPIES";
     public string ToggleName => $"Show copies of {Name}";
+    public ICommand DeleteCommand { get; }
+    public string DeleteText => _confirmDelete ? "CLICK AGAIN TO DELETE" : "DELETE COPIES";
+    public string DeleteName => $"Delete copies of {Name}";
     public ICommand ToggleCommand { get; }
     public ICommand OpenFolderCommand { get; }
 }

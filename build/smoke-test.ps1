@@ -126,6 +126,10 @@ Start-Sleep -Seconds 1
 Click-Button $root 'Show copies of Pavilion facade.3dm'
 Start-Sleep -Seconds 1
 Save-Shot $p 'snapshots'
+Click-Button $root 'Delete copies of Bust study.zpr'
+Click-Button $root 'Delete copies of Bust study.zpr'
+Toggle-Box $root 'Only files I work on switch'
+Toggle-Box $root 'Only files I work on switch'
 Toggle-Box $root 'Wherever I save switch'
 Start-Sleep -Seconds 1
 Save-Shot $p 'snapshots-everywhere'

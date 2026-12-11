@@ -13,6 +13,11 @@ public sealed record SnapshotSettings
     public List<string> Folders { get; init; } = [];
     /// <summary>Keep project files saved anywhere on the PC's own drives, not only in chosen folders.</summary>
     public bool Everywhere { get; init; }
+    /// <summary>
+    /// On network drives, keep only files worked on at this PC, not colleagues' saves to the same share.
+    /// Saves on this PC's own drives always count.
+    /// </summary>
+    public bool OnlyMine { get; init; } = true;
     /// <summary>Where the copies go. Null means the default, in AppData\Local\Noctera\Snapshots.</summary>
     public string? Root { get; init; }
     /// <summary>The most space snapshots may take, in GB. The oldest go first; the newest of each file never does.</summary>
@@ -63,6 +68,44 @@ public static class SnapshotPlaces
         var rest = p.Length > 2 && p[1] == ':' ? p[2..] : p;
         return RootOnly.Any(r => rest.StartsWith(r, StringComparison.OrdinalIgnoreCase))
                || Anywhere.Any(s => p.Contains(s, StringComparison.OrdinalIgnoreCase));
+    }
+}
+
+/// <summary>Tells this PC's saves from colleagues' saves on a shared drive.</summary>
+public static class SnapshotOwnership
+{
+    /// <summary>
+    /// A file counts as worked on here when an app window on this PC shows its name (Rhino, Blender,
+    /// Photoshop and most others put the open file in the title), or when this PC opened it lately
+    /// (Windows' Recent list, given as file names such as "Pavilion.3dm").
+    /// </summary>
+    public static bool IsMine(string path, IEnumerable<string> windowTitles, IEnumerable<string> recentNames)
+    {
+        var name = System.IO.Path.GetFileName(path.Replace('\\', '/'));
+        if (name.Length == 0) return false;
+        var bare = System.IO.Path.GetFileNameWithoutExtension(name);
+        foreach (var title in windowTitles)
+        {
+            if (ContainsWord(title, name)) return true;
+            // Some apps leave the extension out of the title; only trust distinctive names then.
+            if (bare.Length >= 6 && ContainsWord(title, bare)) return true;
+        }
+        return recentNames.Any(r => string.Equals(r, name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static bool ContainsWord(string text, string word)
+    {
+        for (var i = text.IndexOf(word, StringComparison.OrdinalIgnoreCase); i >= 0; i = text.IndexOf(word, i + 1, StringComparison.OrdinalIgnoreCase))
+        {
+            // And start there: after a path, a bracket or " - ", not mid-name ("facade.3dm" is not "Pavilion facade.3dm").
+            var lead = text[..i].TrimEnd();
+            var before = lead.Length == 0 || lead[^1] is '\\' or '/' or '[' or '(' or '"' or '\'' or '-' or '|' or ':' or '*' || (i > 0 && text[i - 1] is '\\' or '/' or '[' or '(' or '"');
+            // The name must end there: "Pavilion" is not "Pavilion facade".
+            var rest = text[(i + word.Length)..].TrimStart();
+            var after = rest.Length == 0 || (!char.IsLetterOrDigit(rest[0]) && rest[0] != '.' && rest[0] != '_');
+            if (before && after) return true;
+        }
+        return false;
     }
 }
 

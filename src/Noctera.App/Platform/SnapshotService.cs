@@ -1,4 +1,6 @@
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Noctera.Core.Snapshots;
@@ -20,6 +22,9 @@ public sealed class SnapshotService : IDisposable
     private DateTime _lastPrune = DateTime.MinValue;
     private DateTime _lastPlaceCheck = DateTime.Now;
     private HashSet<string> _watched = new(StringComparer.OrdinalIgnoreCase);
+    // Network files seen open on this PC when they were saved; checked again when they are copied.
+    private readonly HashSet<string> _mine = new(StringComparer.OrdinalIgnoreCase);
+    private (DateTime At, List<string> Names) _recent = (DateTime.MinValue, []);
     private bool _working;
 
     internal SnapshotService(SnapshotSettingsStore settingsStore, bool demo, string demoRoot)
@@ -92,6 +97,63 @@ public sealed class SnapshotService : IDisposable
         }
     }
 
+    /// <summary>Only network files are checked: nobody else can save onto this PC's own drives.</summary>
+    private bool NeedsOwnerCheck(string path) => Settings.OnlyMine && IsNetwork(path);
+
+    private bool IsKnownMine(string path)
+    {
+        lock (_mine) return _mine.Remove(path);
+    }
+
+    public static bool IsNetwork(string path)
+    {
+        if (path.StartsWith(@"\\")) return true;
+        try { return new DriveInfo(Path.GetPathRoot(path)!).DriveType == DriveType.Network; }
+        catch (Exception e) when (e is ArgumentException or IOException) { return false; }
+    }
+
+    private bool WorkedOnHere(string path) => SnapshotOwnership.IsMine(path, WindowTitles(), RecentNames());
+
+    /// <summary>File names in Windows' Recent list from the last 30 days, e.g. "Pavilion.3dm". Read at most once a minute.</summary>
+    private List<string> RecentNames()
+    {
+        lock (_mine)
+        {
+            if (DateTime.Now - _recent.At < TimeSpan.FromMinutes(1)) return _recent.Names;
+            var names = new List<string>();
+            try
+            {
+                var folder = Environment.GetFolderPath(Environment.SpecialFolder.Recent);
+                if (Directory.Exists(folder))
+                    names = new DirectoryInfo(folder).GetFiles("*.lnk")
+                        .Where(f => f.LastWriteTime > DateTime.Now.AddDays(-30))
+                        .Select(f => Path.GetFileNameWithoutExtension(f.Name)).ToList();
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            _recent = (DateTime.Now, names);
+            return names;
+        }
+    }
+
+    private delegate bool EnumProc(IntPtr hwnd, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc proc, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int max);
+
+    /// <summary>Titles of the visible windows on this PC: where apps show the file they have open.</summary>
+    private static List<string> WindowTitles()
+    {
+        var titles = new List<string>();
+        EnumWindows((hwnd, _) =>
+        {
+            if (!IsWindowVisible(hwnd)) return true;
+            var sb = new StringBuilder(1024);
+            if (GetWindowText(hwnd, sb, sb.Capacity) > 0) titles.Add(sb.ToString());
+            return true;
+        }, IntPtr.Zero);
+        return titles;
+    }
+
     /// <summary>What can be watched right now: a network drive may not be connected yet.</summary>
     private List<string> Places() =>
         (Settings.Enabled && Settings.Everywhere ? Drives() : []).Concat(Settings.Folders.Where(SafeExists))
@@ -160,6 +222,7 @@ public sealed class SnapshotService : IDisposable
         // Inside a chosen folder everything counts; across whole drives, Windows, programs and app data do not.
         var chosen = Settings.Folders.Any(f => path.StartsWith(f.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) && Path.GetPathRoot(f)?.TrimEnd('\\') != f.TrimEnd('\\'));
         if (!chosen && SnapshotPlaces.IsSkippedWhenEverywhere(path)) return;
+        if (NeedsOwnerCheck(path) && WorkedOnHere(path)) lock (_mine) _mine.Add(path);
         lock (_pending) _pending[path] = (DateTime.Now.AddSeconds(5), 0); // wait for the save to finish
     }
 
@@ -176,6 +239,11 @@ public sealed class SnapshotService : IDisposable
             var took = false;
             foreach (var path in due)
             {
+                if (NeedsOwnerCheck(path) && !IsKnownMine(path) && !await Task.Run(() => WorkedOnHere(path)))
+                {
+                    lock (_pending) _pending.Remove(path); // a colleague's save on the shared drive
+                    continue;
+                }
                 SnapshotOutcome outcome;
                 try { outcome = await store.TakeAsync(path, DateTime.Now); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { outcome = SnapshotOutcome.Busy; }

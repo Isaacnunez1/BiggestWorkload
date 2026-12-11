@@ -150,4 +150,20 @@ public class SnapshotTests : IDisposable
     [InlineData(@"D:\Projects\Temp\idea.3dm", false)]
     public void Watching_everywhere_skips_system_and_app_places(string path, bool skipped) =>
         Assert.Equal(skipped, SnapshotPlaces.IsSkippedWhenEverywhere(path));
+
+    [Fact]
+    public void Files_open_or_opened_on_this_pc_count_as_mine()
+    {
+        string[] titles = ["Pavilion facade.3dm (1.2 GB) - Rhino 8 Commercial - [Perspective]", "ZBrush 2024 - Bust study", "Inbox - Outlook"];
+        string[] recent = ["Ring band.3dm"];
+        Assert.True(SnapshotOwnership.IsMine(@"Z:\Clients\Pavilion facade.3dm", titles, recent));
+        Assert.True(SnapshotOwnership.IsMine(@"Z:\Sculpt\Bust study.zpr", titles, recent));
+        Assert.True(SnapshotOwnership.IsMine(@"Z:\Jewelry\Ring band.3dm", titles, recent));
+        Assert.False(SnapshotOwnership.IsMine(@"Z:\Clients\Lobby.3dm", titles, recent));      // a colleague's save
+        Assert.False(SnapshotOwnership.IsMine(@"Z:\Clients\Pavilion.3dm", titles, recent));   // only part of a name
+        Assert.False(SnapshotOwnership.IsMine(@"Z:\Clients\facade.3dm", titles, recent));
+        Assert.True(SnapshotOwnership.IsMine(@"Z:\Shots\scene.blend", ["Blender [Z:\\Shots\\scene.blend]"], []));
+        Assert.True(SnapshotOwnership.IsMine(@"Z:\Art\poster.psd", ["poster.psd @ 66.7% (Layer 1, RGB/8)"], []));
+        Assert.False(SnapshotOwnership.IsMine(@"Z:\Clients\Inbox.3dm", titles, recent));      // too short to trust without .3dm
+    }
 }
