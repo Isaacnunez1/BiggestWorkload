@@ -70,6 +70,21 @@ public class DoctorEngineTests
         Assert.Contains("NVIDIA GeForce RTX 4070", f.Explanation);
     }
 
+    [Theory]
+    [InlineData(59, 75, "display-below-75-refresh")]
+    [InlineData(60, 144, "display-below-max-refresh")]
+    [InlineData(143, 144, null)] // a 1 Hz difference is not worth a finding
+    [InlineData(59, 60, null)]   // an ordinary 60 Hz display
+    [InlineData(75, 75, null)]
+    public void Refresh_rate_findings(int current, int max, string? expected)
+    {
+        var p = SampleProfiles.HealthyDesktop(Today);
+        p = p with { Displays = [p.Displays[0] with { CurrentHz = current, MaxHz = max }] };
+        var found = _engine.Examine(p, Today).Select(f => f.RuleId).Where(id => id.StartsWith("display-below")).ToList();
+        if (expected is null) Assert.Empty(found);
+        else Assert.Equal([expected], found);
+    }
+
     [Fact]
     public void Single_stick_and_hard_drive_are_found()
     {

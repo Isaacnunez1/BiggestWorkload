@@ -59,6 +59,7 @@ public static class Facts
                         ["display.height"] = (double)d.Height,
                         ["display.currentHz"] = (double)d.CurrentHz,
                         ["display.maxHz"] = (double)d.MaxHz,
+                        ["display.hzGain"] = (double)(d.MaxHz - d.CurrentHz),
                     }));
                 break;
             case "drive":

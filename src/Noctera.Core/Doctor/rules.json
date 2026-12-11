@@ -12,10 +12,24 @@
       "impact": "major",
       "when": [
         { "fact": "display.maxHz", "op": "gte", "value": 100 },
-        { "fact": "display.currentHz", "op": "lt", "otherFact": "display.maxHz" }
+        { "fact": "display.hzGain", "op": "gte", "value": 5 }
       ],
       "title": "A {display.maxHz} Hz display held at {display.currentHz} Hz",
       "explanation": "Windows is running {display.name} at {display.currentHz} Hz, but it can do {display.maxHz} Hz. Motion in games and the viewport will be smoother at full refresh.",
+      "fix": { "kind": "automatic", "label": "Refine", "action": "set-refresh-rate" }
+    },
+    {
+      // 75 Hz and similar displays: a smaller step up than high-refresh gaming monitors, still easy to see.
+      "id": "display-below-75-refresh",
+      "scope": "display",
+      "impact": "moderate",
+      "when": [
+        { "fact": "display.maxHz", "op": "gte", "value": 70 },
+        { "fact": "display.maxHz", "op": "lt", "value": 100 },
+        { "fact": "display.hzGain", "op": "gte", "value": 5 }
+      ],
+      "title": "A {display.maxHz} Hz display held at {display.currentHz} Hz",
+      "explanation": "Windows is running {display.name} at {display.currentHz} Hz, but it can do {display.maxHz} Hz. Scrolling, the cursor and motion on screen will look smoother.",
       "fix": { "kind": "automatic", "label": "Refine", "action": "set-refresh-rate" }
     },
     {
