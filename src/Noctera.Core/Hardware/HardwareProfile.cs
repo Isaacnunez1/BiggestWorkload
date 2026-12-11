@@ -16,6 +16,9 @@ public sealed record HardwareProfile
         Gpus.FirstOrDefault(g => g.IsDiscrete) ?? Gpus.FirstOrDefault();
 
     public DriveInfo? SystemDrive => Drives.FirstOrDefault(d => d.IsSystem);
+
+    /// <summary>The creative app this person works in: the one open now, else the one used most lately.</summary>
+    public InstalledApp? MainCreativeApp => AppCatalog.MainCreativeApp(Apps, ScannedAt.LocalDateTime);
 }
 
 public sealed record SystemInfo
@@ -98,6 +101,18 @@ public sealed record DisplayInfo
     public int MaxHz { get; init; }
 }
 
-public sealed record InstalledApp(string Name, AppCategory Category);
+/// <summary>A creative app or game launcher found on this PC, and how it is used.</summary>
+public sealed record InstalledApp(string Name, AppCategory Category)
+{
+    /// <summary>Full path to the app's program file, when Windows says where it is.</summary>
+    public string? ExePath { get; init; }
+    /// <summary>Open right now.</summary>
+    public bool IsRunning { get; init; }
+    /// <summary>When it was last started from the Start menu, taskbar or desktop, as Windows records it.</summary>
+    public DateTime? LastUsed { get; init; }
+    /// <summary>Total time it has been the window in front, as Windows records it.</summary>
+    public TimeSpan TimeInFront { get; init; }
+    public int TimesOpened { get; init; }
+}
 
 public enum AppCategory { ThreeD, Design, Video, Gaming }

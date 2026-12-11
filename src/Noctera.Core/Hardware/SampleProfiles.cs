@@ -23,7 +23,12 @@ public static class SampleProfiles
         [
             new DisplayInfo { DeviceName = @"\\.\DISPLAY1", FriendlyName = "your 27\" display", AdapterName = "NVIDIA GeForce RTX 4070", AdapterIsDiscrete = true, IsPrimary = true, Width = 2560, Height = 1440, CurrentHz = 60, MaxHz = 165 },
         ],
-        Apps = [new InstalledApp("Blender", AppCategory.ThreeD), new InstalledApp("Steam", AppCategory.Gaming)],
+        Apps =
+        [
+            new InstalledApp("Blender", AppCategory.ThreeD) { LastUsed = today.AddDays(-2), TimeInFront = TimeSpan.FromHours(120), TimesOpened = 210 },
+            new InstalledApp("ZBrush", AppCategory.ThreeD) { IsRunning = true, LastUsed = today, TimeInFront = TimeSpan.FromHours(340), TimesOpened = 380 },
+            new InstalledApp("Steam", AppCategory.Gaming),
+        ],
         ScannedAt = today,
     };
 

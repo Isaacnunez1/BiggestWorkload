@@ -58,6 +58,22 @@ public sealed class OverviewViewModel : ObservableObject
     public bool HasMessage => !string.IsNullOrEmpty(Message);
     public string WorkModeApp { get => _workModeApp; private set => Set(ref _workModeApp, value); }
     public bool HasWorkModeApp => WorkModeApp.Length > 0;
+    public string WorkModeBadge { get; private set; } = "";
+    public string WorkModeText => HasWorkModeApp && _profile?.Apps.FirstOrDefault(a => a.Name == WorkModeApp)?.Category != AppCategory.Gaming
+        ? $"When {WorkModeApp} or a game opens, it takes priority and the rest of the PC steps aside. All restored on close."
+        : "When your creative app or game opens, it takes priority and the rest of the PC steps aside. All restored on close.";
+
+    private static string DaysAgo(DateTime d) => (DateTime.Today - d.Date).Days switch
+    {
+        1 => "yesterday",
+        var n => $"{n} days ago",
+    };
+
+    /// <summary>The PC as last scanned, or null before the first scan finishes.</summary>
+    public HardwareProfile? Profile => _profile;
+
+    /// <summary>Proof's latest numbers, for the Overview card.</summary>
+    public ProofViewModel? Proof { get; set; }
 
     public async Task ScanAsync()
     {
@@ -89,10 +105,15 @@ public sealed class OverviewViewModel : ObservableObject
             Findings.Add(new FindingItem(f, Format.Numeral(++n), _services, OnFindingChanged, _navigate));
 
         BuildSpecs(_profile!, findings);
-        var app = _profile!.Apps.FirstOrDefault(a => a.Category == AppCategory.ThreeD)
-                  ?? _profile.Apps.FirstOrDefault(a => a.Category != AppCategory.Gaming)
-                  ?? _profile.Apps.FirstOrDefault();
-        WorkModeApp = app?.Name.ToUpperInvariant() ?? "";
+        var app = _profile!.MainCreativeApp ?? _profile.Apps.FirstOrDefault();
+        WorkModeApp = app?.Name ?? "";
+        WorkModeBadge = app is null ? ""
+            : app.IsRunning ? $"{app.Name} in use".ToUpperInvariant()
+            : app.LastUsed is { } d && d.Date == DateTime.Today ? $"{app.Name} · used today".ToUpperInvariant()
+            : app.LastUsed is { } d2 && (DateTime.Now - d2).TotalDays < 30 ? $"{app.Name} · used {DaysAgo(d2)}".ToUpperInvariant()
+            : $"{app.Name} found".ToUpperInvariant();
+        Raise(nameof(WorkModeBadge));
+        Raise(nameof(WorkModeText));
         Raise(nameof(HasWorkModeApp));
         Raise(nameof(HasScanned));
         Raise(nameof(HasFindings));

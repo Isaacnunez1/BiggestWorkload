@@ -28,6 +28,73 @@ public class HardwareTests
         var apps = AppCatalog.Recognise(["Blender 4.2", "Blender 4.3", "Steam", "Adobe Photoshop 2025", "7-Zip 24.08"]);
         Assert.Equal(["Blender", "Photoshop", "Steam"], apps.Select(a => a.Name));
     }
+
+    [Theory]
+    [InlineData("Rhino 8", "Rhino")]
+    [InlineData("Rhinoceros 7", "Rhino")]
+    [InlineData("Maxon ZBrush 2025", "ZBrush")]
+    [InlineData("ZBrush 2024", "ZBrush")]
+    [InlineData("Autodesk Maya 2025", "Maya")]
+    [InlineData("Maxon Cinema 4D 2025", "Cinema 4D")]
+    [InlineData("SketchUp 2024", "SketchUp")]
+    [InlineData("Adobe Substance 3D Painter", "Substance 3D Painter")]
+    [InlineData("SOLIDWORKS 2024 SP3", "SolidWorks")]
+    [InlineData("Unity 2022.3.20f1", "Unity")]
+    public void Three_d_apps_are_recognised(string installedName, string app)
+    {
+        var found = Assert.Single(AppCatalog.Recognise([installedName]));
+        Assert.Equal(app, found.Name);
+        Assert.Equal(AppCategory.ThreeD, found.Category);
+    }
+
+    [Theory]
+    [InlineData("Unity Hub")]
+    [InlineData("Steamworks Common Redistributables")]
+    [InlineData("Rhinestone Editor")]
+    public void Look_alikes_are_not_recognised(string installedName) =>
+        Assert.Empty(AppCatalog.Recognise([installedName]));
+
+    private static readonly DateTime Now = new(2026, 12, 11, 12, 0, 0);
+
+    [Fact]
+    public void The_app_open_right_now_is_the_main_one()
+    {
+        var apps = AppCatalog.Merge(
+            AppCatalog.Recognise(["Blender 4.2", "Rhino 8", "Maxon ZBrush 2025"]),
+            [@"C:\Program Files\Maxon ZBrush 2025\ZBrush.exe"],
+            [new AppCatalog.Usage(@"C:\Program Files\Rhino 8\System\Rhino.exe", Now.AddHours(-2), TimeSpan.FromHours(300), 400)]);
+        Assert.Equal("ZBrush", AppCatalog.MainCreativeApp(apps, Now)!.Name);
+        Assert.True(apps.Single(a => a.Name == "ZBrush").IsRunning);
+    }
+
+    [Fact]
+    public void Otherwise_the_most_recently_used_app_is_the_main_one()
+    {
+        var apps = AppCatalog.Merge(
+            AppCatalog.Recognise(["Blender 4.2", "Rhino 8"]),
+            [],
+            [
+                new AppCatalog.Usage(@"C:\Program Files\Blender Foundation\Blender 4.2\blender.exe", Now.AddDays(-20), TimeSpan.FromHours(500), 900),
+                new AppCatalog.Usage(@"C:\Program Files\Rhino 8\System\Rhino.exe", Now.AddDays(-1), TimeSpan.FromHours(40), 60),
+            ]);
+        var main = AppCatalog.MainCreativeApp(apps, Now)!;
+        Assert.Equal("Rhino", main.Name);
+        Assert.Equal(@"C:\Program Files\Rhino 8\System\Rhino.exe", main.ExePath);
+    }
+
+    [Fact]
+    public void Apps_seen_in_use_count_even_without_an_installer_entry()
+    {
+        var apps = AppCatalog.Merge([], [], [new AppCatalog.Usage(@"D:\Tools\Houdini\bin\houdinifx.exe", Now.AddDays(-3), TimeSpan.FromHours(2), 5)]);
+        Assert.Equal("Houdini", Assert.Single(apps).Name);
+    }
+
+    [Fact]
+    public void Games_are_never_the_main_creative_app()
+    {
+        var apps = AppCatalog.Merge(AppCatalog.Recognise(["Steam", "Blender 4.2"]), [@"C:\Steam\steam.exe"], []);
+        Assert.Equal("Blender", AppCatalog.MainCreativeApp(apps, Now)!.Name);
+    }
 }
 
 public class RestoreTests : IDisposable

@@ -30,11 +30,12 @@ public sealed class MainViewModel : ObservableObject
         Cleanup = new CleanupViewModel(services, Overview.RefreshHardwareAsync);
         _pages["cleanup"] = Cleanup;
         _pages["workmodes"] = new ComingSoonPage("Work modes", "Work", "modes",
-            "When Blender, a game or Photoshop opens, it takes priority and the rest of the PC steps aside. When it closes, everything returns as it was.",
+            "When your 3D app, a game or Photoshop opens, it takes priority and the rest of the PC steps aside. When it closes, everything returns as it was.",
             ["Priority for the app you are working in", "Background apps paused, then resumed", "The best power plan while it runs"]);
-        _pages["proof"] = new ComingSoonPage("Proof", "Proof,", "measured",
-            "Before and after numbers from this PC: start-up time, game frame rate and a short Blender render. Only real measurements, never estimates.",
-            ["Start-up time", "Frame rate in your games", "A short render test for 3D work"]);
+        Proof = new ProofViewModel(services, () => Overview.Profile);
+        Overview.Proof = Proof;
+        _pages["proof"] = Proof;
+        _ = Proof.LoadAsync();
 
         _current = Overview;
         NavigateCommand = new RelayCommand(p => Navigate(p as string ?? "overview"));
@@ -44,6 +45,7 @@ public sealed class MainViewModel : ObservableObject
     public OverviewViewModel Overview { get; }
     public RestorePointsViewModel RestorePoints { get; }
     public CleanupViewModel Cleanup { get; }
+    public ProofViewModel Proof { get; }
     public ICommand NavigateCommand { get; }
 
     public ObservableCollection<NavItem> OptimizerPages { get; } =

@@ -57,6 +57,13 @@ foreach ($page in 'PC Doctor', 'Clean up', 'Restore points') {
 }
 
 # Clean up asks before removing anything; in demo mode the clean only pretends.
+# Proof: a baseline reading before any change.
+Click-Button $root 'Proof'
+Start-Sleep -Seconds 1
+Click-Button $root 'Take a reading'
+Start-Sleep -Seconds 6
+Save-Shot $p 'proof-baseline'
+
 Click-Button $root 'Clean up'
 Start-Sleep -Seconds 1
 Click-Button $root 'CLEAN SELECTED'
@@ -75,6 +82,16 @@ Save-Shot $p 'overview-after-refine'
 Click-Button $root 'Restore points'
 Start-Sleep -Seconds 1
 Save-Shot $p 'restore-points-after-refine'
+
+# Proof: a second reading, compared with the baseline.
+Click-Button $root 'Proof'
+Start-Sleep -Seconds 1
+Click-Button $root 'Take a reading'
+Start-Sleep -Seconds 6
+Save-Shot $p 'proof-compared'
+Click-Button $root 'Overview'
+Start-Sleep -Seconds 1
+Save-Shot $p 'overview-with-proof'
 
 $p.Refresh()
 if ($p.HasExited) { throw "Noctera exited while being used (code $($p.ExitCode))." }

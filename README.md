@@ -11,9 +11,14 @@ Version 0.1 contains:
 | Refine | Sets a display that is held below its refresh rate to its full rate. Saved as a restore point first. |
 | Guides | Step-by-step help for fixes Noctera will not make itself, such as turning on XMP/EXPO in the BIOS. |
 | Clean up | Measures temporary files, browser caches, crash reports, the Adobe media cache and shader caches, then clears the ones you tick after a second, confirming click. |
+| Proof | Measured before-and-after readings: start-up time (from Windows' own boot log), a 4K processor render, memory speed, and a fixed test render in Blender when it is installed. The first reading is the baseline; later ones show what changed, with run-to-run noise under 3% shown as no change. |
 | Restore points | Every change, with what it replaced. Undo any of them in one click. Clean ups are listed too, marked as not reversible. |
 
-Work modes and Proof have their own pages in the app, marked as arriving in a later version.
+Work modes has its own page in the app, marked as arriving in a later version. Game frame rates are not measured yet: that needs a helper running as administrator.
+
+### Which creative app you use
+
+Noctera recognises 3D apps (Blender, Rhino, ZBrush, Maya, 3ds Max, Cinema 4D, Houdini, Substance 3D Painter, SketchUp, Fusion 360, SolidWorks, KeyShot, Modo, Marvelous Designer, Unreal Engine, Unity, Twinmotion, Lumion), design and video apps, and game launchers. It works out which one you actually use from what is open right now, then from Windows' own record of programs started from the Start menu, taskbar and desktop (last used, time in front). The list is in [`AppCatalog.cs`](src/Noctera.Core/Hardware/AppCatalog.cs).
 
 ## Run it
 

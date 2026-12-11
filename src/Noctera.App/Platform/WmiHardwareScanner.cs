@@ -1,3 +1,4 @@
+using System.IO;
 using System.Management;
 using Microsoft.Win32;
 using Noctera.Core.Hardware;
@@ -32,7 +33,8 @@ internal sealed class WmiHardwareScanner : IHardwareScanner
     {
         try { return read(); }
         catch (Exception e) when (e is ManagementException or UnauthorizedAccessException or InvalidOperationException
-                                      or System.Runtime.InteropServices.COMException)
+                                      or System.Runtime.InteropServices.COMException
+                                      or System.Security.SecurityException or IOException)
         {
             System.Diagnostics.Debug.WriteLine($"Scan step failed: {e.Message}");
             return fallback;
@@ -198,6 +200,7 @@ internal sealed class WmiHardwareScanner : IHardwareScanner
     {
         const string uninstall = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
         var names = new List<string>();
+        var exePaths = new List<string>();
         foreach (var (hive, view) in new[]
                  {
                      (RegistryHive.LocalMachine, RegistryView.Registry64),
@@ -211,9 +214,89 @@ internal sealed class WmiHardwareScanner : IHardwareScanner
             foreach (var sub in key.GetSubKeyNames())
             {
                 using var app = key.OpenSubKey(sub);
-                if (app?.GetValue("DisplayName") is string name) names.Add(name);
+                if (app?.GetValue("DisplayName") is not string name) continue;
+                names.Add(name);
+                // The icon is usually the program itself: "C:\...\Rhino.exe,0".
+                if (app.GetValue("DisplayIcon") is string icon)
+                    exePaths.Add(icon.Split(',')[0].Trim('"', ' '));
             }
         }
-        return AppCatalog.Recognise(names);
+
+        var installed = AppCatalog.Recognise(names)
+            .Select(a => a with { ExePath = exePaths.FirstOrDefault(p => AppCatalog.ByExe(p)?.Name == a.Name) })
+            .ToList();
+        return AppCatalog.Merge(installed, Safe(RunningPrograms, []), Safe(UsageRecord, []));
+    }
+
+    /// <summary>Program files of everything open right now.</summary>
+    private static IReadOnlyList<string> RunningPrograms()
+    {
+        var paths = new List<string>();
+        foreach (var p in System.Diagnostics.Process.GetProcesses())
+        {
+            using (p)
+            {
+                var name = p.ProcessName + ".exe";
+                if (AppCatalog.ByExe(name) is null) continue;
+                string path = name;
+                try { path = p.MainModule?.FileName ?? name; }
+                catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }
+                paths.Add(path);
+            }
+        }
+        return paths;
+    }
+
+    /// <summary>
+    /// Windows keeps a per-user record of programs started from the Start menu, taskbar and desktop
+    /// (the "UserAssist" key): how often, for how long they were in front, and when last.
+    /// Value names are the program paths, lightly scrambled (ROT13); folders appear as known-folder ids.
+    /// </summary>
+    private static IReadOnlyList<AppCatalog.Usage> UsageRecord()
+    {
+        const string userAssist = @"Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist";
+        var found = new List<AppCatalog.Usage>();
+        using var root = Registry.CurrentUser.OpenSubKey(userAssist);
+        if (root is null) return found;
+        foreach (var guid in root.GetSubKeyNames())
+        {
+            using var count = root.OpenSubKey(guid + @"\Count");
+            if (count is null) continue;
+            foreach (var valueName in count.GetValueNames())
+            {
+                var path = Rot13(valueName);
+                if (AppCatalog.ByExe(path) is null) continue;
+                if (count.GetValue(valueName) is not byte[] { Length: >= 68 } data) continue;
+                var runs = BitConverter.ToInt32(data, 4);
+                var focusMs = BitConverter.ToUInt32(data, 12);
+                var fileTime = BitConverter.ToInt64(data, 60);
+                DateTime? last = fileTime > 0 ? DateTime.FromFileTime(fileTime) : null;
+                found.Add(new AppCatalog.Usage(ExpandKnownFolder(path), last, TimeSpan.FromMilliseconds(focusMs), Math.Max(runs, 0)));
+            }
+        }
+        return found;
+    }
+
+    private static string Rot13(string s) => new(s.Select(c => c switch
+    {
+        >= 'a' and <= 'z' => (char)('a' + (c - 'a' + 13) % 26),
+        >= 'A' and <= 'Z' => (char)('A' + (c - 'A' + 13) % 26),
+        _ => c,
+    }).ToArray());
+
+    /// <summary>Turns "{6D809377-...}\Rhino 8\System\Rhino.exe" into a real path where the id is a common one.</summary>
+    private static string ExpandKnownFolder(string path)
+    {
+        var known = new Dictionary<string, Environment.SpecialFolder>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["{6D809377-6AF0-444B-8957-A3773F02200E}"] = Environment.SpecialFolder.ProgramFiles,
+            ["{7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E}"] = Environment.SpecialFolder.ProgramFilesX86,
+            ["{F38BF404-1D43-42F2-9305-67DE0B28FC23}"] = Environment.SpecialFolder.Windows,
+            ["{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}"] = Environment.SpecialFolder.System,
+        };
+        var cut = path.IndexOf('}');
+        if (path.StartsWith('{') && cut > 0 && known.TryGetValue(path[..(cut + 1)], out var folder))
+            return Environment.GetFolderPath(folder) + path[(cut + 1)..];
+        return path;
     }
 }

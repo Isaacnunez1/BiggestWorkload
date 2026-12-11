@@ -178,13 +178,12 @@
                             <StackPanel>
                                 <TextBlock Text="Proof" Style="{StaticResource H3}" />
                                 <UniformGrid Columns="3" Margin="0,12,0,0">
-                                    <StackPanel><TextBlock Text="BOOT" Style="{StaticResource Eyebrow}" /><TextBlock Text="—" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource Faint}" /></StackPanel>
-                                    <StackPanel><TextBlock Text="FPS" Style="{StaticResource Eyebrow}" /><TextBlock Text="—" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource Faint}" /></StackPanel>
-                                    <StackPanel><TextBlock Text="RENDER" Style="{StaticResource Eyebrow}" /><TextBlock Text="—" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource Faint}" /></StackPanel>
+                                    <StackPanel><TextBlock Text="START-UP" Style="{StaticResource Eyebrow}" /><TextBlock Text="{Binding Proof.StartupShort}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" /></StackPanel>
+                                    <StackPanel><TextBlock Text="GB/S" Style="{StaticResource Eyebrow}" /><TextBlock Text="{Binding Proof.MemoryShort}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" /></StackPanel>
+                                    <StackPanel><TextBlock Text="RENDER" Style="{StaticResource Eyebrow}" /><TextBlock Text="{Binding Proof.RenderShort}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" /></StackPanel>
                                 </UniformGrid>
-                                <TextBlock Style="{StaticResource BodyText}" Margin="0,12,0,8"
-                                           Text="Before and after readings from this PC arrive in a later version. Only real numbers, never estimates." />
-                                <Button Content="ABOUT PROOF" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="proof" />
+                                <TextBlock Style="{StaticResource BodyText}" Margin="0,12,0,8" Text="{Binding Proof.CardText}" />
+                                <Button Content="OPEN PROOF" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="proof" />
                             </StackPanel>
                         </Border>
 
@@ -193,12 +192,11 @@
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Right" FontSize="10" Foreground="{StaticResource Sage}" VerticalAlignment="Bottom" Margin="0,0,0,5"
                                                Visibility="{Binding HasWorkModeApp, Converter={StaticResource Visible}}">
-                                        <Run Text="{Binding WorkModeApp, Mode=OneWay}" /><Run Text=" FOUND" />
+                                        <Run Text="{Binding WorkModeBadge, Mode=OneWay}" />
                                     </TextBlock>
                                     <TextBlock Text="Work mode" Style="{StaticResource H3}" />
                                 </DockPanel>
-                                <TextBlock Style="{StaticResource BodyText}" Margin="0,10,0,8"
-                                           Text="When your creative app or game opens, it takes priority and the rest of the PC steps aside. All restored on close." />
+                                <TextBlock Style="{StaticResource BodyText}" Margin="0,10,0,8" Text="{Binding WorkModeText}" />
                                 <Button Content="ABOUT WORK MODES" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="workmodes" />
                             </StackPanel>
                         </Border>
@@ -411,6 +409,116 @@
 
                 <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,16,0,0" Foreground="{StaticResource Muted}"
                            Text="Not touched: Documents, Desktop, Downloads, Pictures, Videos, Music, the Recycle Bin, and anything outside the folders listed above." />
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:ProofViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <TextBlock Style="{StaticResource Eyebrow}" FontSize="11" Margin="0,0,0,26">
+                    <Run Text="OPTIMIZER" /><Run Text="  /  " Foreground="{StaticResource Faint}" /><Run Text="PROOF" />
+                </TextBlock>
+
+                <TextBlock Style="{StaticResource Display}"><Run Text="Proof," /> <Run Text="measured" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Text="{Binding Headline}" FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26"
+                           TextWrapping="Wrap" MaxWidth="680" HorizontalAlignment="Left" />
+
+                <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="16,10" Margin="0,0,0,20"
+                        Visibility="{Binding HasError, Converter={StaticResource Visible}}">
+                    <TextBlock Text="{Binding Error}" Foreground="{StaticResource Amber}" TextWrapping="Wrap" />
+                </Border>
+
+                <Border Style="{StaticResource Card}" Padding="22,16" Margin="0,0,0,22">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="{Binding TakeLabel}" Command="{Binding TakeCommand}" Style="{StaticResource PrimaryButton}"
+                                AutomationProperties.Name="Take a reading" />
+                        <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,24,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource Soft}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource GoldLight}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </DockPanel>
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding Metrics}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:ProofMetricItem}">
+                            <Border Style="{StaticResource Card}" Margin="0,0,16,16">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource H3}" />
+                                    <TextBlock Text="{Binding ValueText}" FontFamily="{StaticResource Serif}" FontSize="44" Margin="0,6,0,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{StaticResource TextBright}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasValue}" Value="False">
+                                                        <Setter Property="Foreground" Value="{StaticResource Faint}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding ChangeText}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{StaticResource Soft}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsBetter}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource Sage}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsWorse}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource Amber}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding BaselineText}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding Explanation}" Style="{StaticResource BodyText}" FontSize="12" Margin="0,12,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="{Binding ChangesText}" Style="{StaticResource BodyText}" Foreground="{StaticResource GoldLight}" Margin="0,4,16,18"
+                           Visibility="{Binding HasChanges, Converter={StaticResource Visible}}" />
+
+                <Border Style="{StaticResource Card}" Padding="24,6" Margin="0,0,16,0" Visibility="{Binding HasReadings, Converter={StaticResource Visible}}">
+                    <StackPanel>
+                        <TextBlock Text="READINGS" Style="{StaticResource Eyebrow}" Margin="0,14,0,4" />
+                        <ItemsControl ItemsSource="{Binding History}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:ProofHistoryItem}">
+                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Tag}" FontSize="10" Foreground="{StaticResource Gold}" />
+                                                <TextBlock Text="{Binding When}" FontFamily="{StaticResource Serif}" FontSize="17" Foreground="{StaticResource TextBright}" />
+                                            </DockPanel>
+                                            <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{StaticResource Text}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                            <TextBlock Text="{Binding Context}" FontSize="11" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,16,16,0" Foreground="{StaticResource Muted}"
+                           Text="Only real measurements from this PC, never estimates. Game frame rates are not measured yet: that needs a helper that runs as administrator, planned for a later version." />
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>
