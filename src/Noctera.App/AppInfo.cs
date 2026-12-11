@@ -9,6 +9,10 @@ public static class AppInfo
     public static string FullVersion { get; } =
         typeof(AppInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
 
+    /// <summary>This build's version number, e.g. 0.1.6.</summary>
+    public static Version Version { get; } = typeof(AppInfo).Assembly.GetName().Version is { } v
+        ? new Version(v.Major, v.Minor, Math.Max(v.Build, 0)) : new Version(0, 0, 0);
+
     /// <summary>e.g. "Version 0.1.6 · ad2416b".</summary>
     public static string VersionText
     {

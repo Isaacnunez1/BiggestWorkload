@@ -111,6 +111,10 @@ Click-Button $root 'Overview'
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-work-mode-active'
 
+Click-Button $root 'Settings'
+Start-Sleep -Seconds 1
+Save-Shot $p 'settings'
+
 $p.Refresh()
 if ($p.HasExited) { throw "Noctera exited while being used (code $($p.ExitCode))." }
 $p.Kill()

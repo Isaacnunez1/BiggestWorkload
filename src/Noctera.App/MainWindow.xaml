@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Noctera.App"
-        Title="Noctera" Width="1280" Height="860" MinWidth="1080" MinHeight="700"
+        Title="Noctera" Icon="pack://application:,,,/Assets/Noctera.ico" Width="1280" Height="860" MinWidth="1080" MinHeight="700"
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
         Background="{StaticResource Ink}" Foreground="{StaticResource Text}"
         FontFamily="{StaticResource Sans}" FontSize="14"
@@ -84,9 +84,17 @@
                     </StackPanel>
                 </Border>
 
+                <Border DockPanel.Dock="Bottom" Background="{StaticResource GoldWash}" BorderBrush="{StaticResource HairlineStrong}" BorderThickness="1"
+                        CornerRadius="4" Padding="12,10" Margin="0,0,0,10" Visibility="{Binding Settings.HasUpdate, Converter={StaticResource Visible}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Settings.UpdateTitle}" FontFamily="{StaticResource Serif}" FontSize="16" Foreground="{StaticResource GoldLight}" TextWrapping="Wrap" />
+                        <Button Content="INSTALL AND RESTART" Style="{StaticResource LinkButton}" Command="{Binding Settings.InstallCommand}" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+
                 <TextBlock DockPanel.Dock="Bottom" Text="{x:Static local:AppInfo.VersionText}" FontSize="11" Foreground="{StaticResource Faint}"
                            Margin="10,6,0,0" ToolTip="{x:Static local:AppInfo.FullVersion}" />
-                <Button DockPanel.Dock="Bottom" Style="{StaticResource NavLink}" Margin="10,0,0,0" IsEnabled="False" ToolTip="Settings arrive in a later version.">
+                <Button DockPanel.Dock="Bottom" Style="{StaticResource NavLink}" Margin="10,0,0,0" Command="{Binding NavigateCommand}" CommandParameter="settings" AutomationProperties.Name="Settings">
                     <StackPanel Orientation="Horizontal">
                         <Path Data="M12,9 A3,3 0 1 1 11.99,9 Z M12,2 L12,5 M12,19 L12,22 M2,12 L5,12 M19,12 L22,12 M5,5 L7,7 M17,17 L19,19 M5,19 L7,17 M17,7 L19,5"
                               Stroke="{StaticResource Soft}" StrokeThickness="1.3" Width="16" Height="16" Stretch="Uniform" />

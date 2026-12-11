@@ -653,6 +653,80 @@
         </ScrollViewer>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32" MaxWidth="820" HorizontalAlignment="Left">
+                <TextBlock Style="{StaticResource Eyebrow}" FontSize="11" Margin="0,0,0,26">
+                    <Run Text="NOCTERA" /><Run Text="  /  " Foreground="{StaticResource Faint}" /><Run Text="SETTINGS" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource Display}" Margin="0,0,0,26"><Run Text="Settings" /></TextBlock>
+
+                <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="16,10" Margin="0,0,0,20"
+                        Visibility="{Binding HasError, Converter={StaticResource Visible}}">
+                    <TextBlock Text="{Binding Error}" Foreground="{StaticResource Amber}" TextWrapping="Wrap" />
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,22">
+                    <StackPanel>
+                        <TextBlock Text="RUNNING" Style="{StaticResource Eyebrow}" Margin="0,0,0,16" />
+                        <DockPanel Margin="0,0,0,16">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding StartWithWindows}" VerticalAlignment="Center" Margin="24,0,0,0" AutomationProperties.Name="Start with Windows" IsEnabled="{Binding CanChangeStartup}" />
+                            <StackPanel>
+                                <TextBlock Text="Start with Windows" Foreground="{StaticResource TextBright}" FontSize="15" />
+                                <TextBlock Text="Opens quietly in the tray when you sign in, so work modes are ready." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,16">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding CloseToTray}" VerticalAlignment="Center" Margin="24,0,0,0" AutomationProperties.Name="Keep running in the tray" />
+                            <StackPanel>
+                                <TextBlock Text="Keep running in the tray when closed" Foreground="{StaticResource TextBright}" FontSize="15" />
+                                <TextBlock Text="Closing the window leaves Noctera by the clock. Right-click its icon to quit." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,16">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding CheckForUpdates}" VerticalAlignment="Center" Margin="24,0,0,0" AutomationProperties.Name="Check for updates" />
+                            <StackPanel>
+                                <TextBlock Text="Check for updates" Foreground="{StaticResource TextBright}" FontSize="15" />
+                                <TextBlock Text="Looks for a new version on GitHub about once a day. It never installs without your click." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,22">
+                    <StackPanel>
+                        <TextBlock Text="UPDATES" Style="{StaticResource Eyebrow}" Margin="0,0,0,16" />
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="CHECK NOW" Command="{Binding CheckNowCommand}" Style="{StaticResource OutlineButton}" Margin="0,0,12,0" />
+                                <Button Content="INSTALL" Command="{Binding InstallCommand}" Style="{StaticResource PrimaryButton}"
+                                        Visibility="{Binding HasUpdate, Converter={StaticResource Visible}}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,24,0">
+                                <TextBlock Text="{Binding VersionText}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
+                                <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource BodyText}" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock Text="{Binding UpdateNotes}" Style="{StaticResource BodyText}" Foreground="{StaticResource GoldLight}" Margin="0,12,0,0"
+                                   Visibility="{Binding HasUpdate, Converter={StaticResource Visible}}" />
+                        <TextBlock Text="{Binding InstallText}" Style="{StaticResource BodyText}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,14,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Padding="22,16">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="OPEN FOLDER" Command="{Binding OpenDataFolderCommand}" Style="{StaticResource OutlineButton}" VerticalAlignment="Center" />
+                        <StackPanel Margin="0,0,24,0">
+                            <TextBlock Text="Your data" Foreground="{StaticResource TextBright}" FontSize="15" />
+                            <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0"
+                                       Text="Restore points, Proof readings and settings stay on this PC, in AppData\Local\Noctera. Uninstalling leaves them, so restore points can still be undone if you reinstall." />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
     <!-- Pages coming in later versions -->
     <DataTemplate DataType="{x:Type vm:ComingSoonPage}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">

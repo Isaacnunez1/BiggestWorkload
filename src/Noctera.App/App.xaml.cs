@@ -1,11 +1,22 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
+using Noctera.App.Platform;
 using Noctera.App.ViewModels;
+using Noctera.Core.Settings;
 
 namespace Noctera.App;
 
 public partial class App : Application
 {
+    private AppServices? _services;
+    private SingleInstance? _instance;
+    private Tray? _tray;
+    private MainWindow? _window;
+    private MainViewModel? _main;
+    private DispatcherTimer? _updateTimer;
+    private bool _quitting;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -13,24 +24,92 @@ public partial class App : Application
 
         // "Noctera.exe --demo" shows a sample PC and changes nothing on this one.
         var demo = e.Args.Any(a => a.Equals("--demo", StringComparison.OrdinalIgnoreCase));
+        // "--background" is how Windows starts it at sign-in: straight to the tray.
+        var background = e.Args.Any(a => a.Equals("--background", StringComparison.OrdinalIgnoreCase));
+
+        if (e.Args.Any(a => a.Equals("--quit", StringComparison.OrdinalIgnoreCase)))
+        {
+            SingleInstance.QuitRunning();
+            Shutdown();
+            return;
+        }
+
+        if (!demo)
+        {
+            _instance = SingleInstance.Claim(() => Dispatcher.BeginInvoke(ShowWindow), () => Dispatcher.BeginInvoke(Quit));
+            if (_instance is null) { Shutdown(); return; } // the copy already running comes to the front instead
+        }
+
         var services = AppServices.Create(demo);
         _services = services;
         services.WorkModes.Recover(); // puts back anything a work mode left if Noctera did not close normally
-        var main = new MainViewModel(services);
-        var window = new MainWindow { DataContext = main };
-        MainWindow = window;
-        window.Show();
-        _ = main.Overview.ScanAsync();
+
+        var settings = new SettingsViewModel(new AppSettingsStore(demo
+            ? System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"Noctera-demo-{Environment.ProcessId}", "settings.json")
+            : AppSettingsStore.DefaultFile), demo);
+        _main = new MainViewModel(services, settings);
+        _window = new MainWindow { DataContext = _main };
+        _window.Closing += OnWindowClosing;
+        MainWindow = _window;
+
+        _tray = new Tray(ShowWindow,
+            () => services.WorkModes.Settings.Enabled,
+            on => _main.WorkModes.Enabled = on,
+            Quit);
+
+        if (!background) _window.Show();
+        _ = _main.Overview.ScanAsync();
         services.Watcher.OnBackground = running => services.WorkModes.Tick(running, DateTimeOffset.Now);
         services.Watcher.Start();
         SessionEnding += (_, _) => EndWorkMode();
+
+        // Looks for a new version shortly after start, then a few times a day while running.
+        _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
+        _updateTimer.Tick += async (_, _) => await settings.CheckAsync();
+        _updateTimer.Start();
+        _ = Dispatcher.InvokeAsync(async () => { await Task.Delay(TimeSpan.FromSeconds(8)); await settings.CheckAsync(); });
     }
 
-    private AppServices? _services;
+    private void ShowWindow()
+    {
+        if (_window is null) return;
+        _window.Show();
+        if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
+        _window.Activate();
+        _window.Topmost = true;  // bring it in front of whatever is open,
+        _window.Topmost = false; // without keeping it there
+    }
+
+    /// <summary>Closing the window hides it to the tray when that is chosen, so work modes keep working.</summary>
+    private void OnWindowClosing(object? sender, CancelEventArgs e)
+    {
+        var settings = _main!.Settings;
+        if (_quitting || !settings.CloseToTray || _tray is null)
+        {
+            Quit();
+            return;
+        }
+        e.Cancel = true;
+        _window!.Hide();
+        if (!settings.Current.TrayNoteShown)
+        {
+            _tray.Note("Noctera is still running", "It keeps work modes going from here, by the clock. Right-click the icon to quit.");
+            settings.Save(settings.Current with { TrayNoteShown = true });
+        }
+    }
+
+    private void Quit()
+    {
+        if (_quitting) return;
+        _quitting = true;
+        Shutdown();
+    }
 
     protected override void OnExit(ExitEventArgs e)
     {
         EndWorkMode();
+        _tray?.Dispose();
+        _instance?.Dispose();
         base.OnExit(e);
     }
 

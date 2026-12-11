@@ -18,9 +18,11 @@ public sealed class MainViewModel : ObservableObject
     private object _current;
     private string _currentKey = "overview";
 
-    public MainViewModel(AppServices services)
+    public MainViewModel(AppServices services, SettingsViewModel settings)
     {
         Services = services;
+        Settings = settings;
+        _pages["settings"] = settings;
         Overview = new OverviewViewModel(services, Navigate);
         RestorePoints = new RestorePointsViewModel(services);
 
@@ -46,6 +48,7 @@ public sealed class MainViewModel : ObservableObject
     public CleanupViewModel Cleanup { get; }
     public ProofViewModel Proof { get; }
     public WorkModesViewModel WorkModes { get; }
+    public SettingsViewModel Settings { get; }
     public ICommand NavigateCommand { get; }
 
     public ObservableCollection<NavItem> OptimizerPages { get; } =

@@ -23,7 +23,11 @@ Noctera recognises 3D apps (Blender, Rhino, ZBrush, Maya, 3ds Max, Cinema 4D, Ho
 
 ## Run it
 
-Download **Noctera-win-x64** from the latest run of the [Build workflow](../../actions/workflows/build.yml) and run `Noctera.exe`. It needs no installer and no admin rights.
+Download **Noctera-Setup-0.1.N.exe** from the [latest release](../../releases/latest) and run it. It installs for your Windows account only (no admin rights), adds a Start menu entry, and can start Noctera with Windows in the tray so work modes are ready. Noctera then offers new versions itself (Settings › Updates), downloading the installer from this repository's releases and checking it against GitHub's SHA-256 before running it.
+
+The installer is not code-signed yet, so Windows SmartScreen shows "Windows protected your PC" the first time: choose **More info › Run anyway**. Signing needs a code-signing certificate.
+
+Prefer no installer? `Noctera.exe` in the **Noctera-win-x64** artifact of any [build](../../actions/workflows/build.yml) runs on its own. Every push to the main branch builds, tests and publishes a release.
 
 ```bash
 Noctera.exe --demo

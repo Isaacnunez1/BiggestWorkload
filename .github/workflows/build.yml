@@ -5,9 +5,14 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write   # to publish releases that the in-app updater reads
+
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      VERSION: 0.1.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
 
@@ -22,17 +27,47 @@ jobs:
         run: >
           dotnet publish src/Noctera.App/Noctera.App.csproj --configuration Release --runtime win-x64
           --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:Version=0.1.${{ github.run_number }} -p:SourceRevisionId=${{ github.sha }}
+          -p:Version=${{ env.VERSION }} -p:SourceRevisionId=${{ github.sha }}
           --output publish
 
       - name: Smoke test and screenshots (demo mode, changes nothing)
         shell: pwsh
         run: ./build/smoke-test.ps1 -Exe publish/Noctera.exe -Out screenshots
 
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Qp "/DAppVersion=$env:VERSION" "/DSourceDir=..\..\publish" build\installer\Noctera.iss
+          if ($LASTEXITCODE -ne 0) { throw "Installer build failed." }
+
+      - name: Install, open, quit and uninstall (checks the installer end to end)
+        shell: pwsh
+        run: ./build/installer-test.ps1 -Setup "installer-out/Noctera-Setup-$env:VERSION.exe"
+
       - uses: actions/upload-artifact@v4
         with:
           name: Noctera-win-x64
           path: publish/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Noctera-Setup
+          path: installer-out/
+
+      - name: Publish release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/claude/noctera-v1'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ github.event.head_commit.message }}
+        run: |
+          $title = ($env:NOTES -split "`n")[0].Trim()
+          $body = ($env:NOTES -split "`n" | Where-Object { $_ -notmatch '^(Co-Authored-By|Claude-Session):' }) -join "`n"
+          Set-Content -Path notes.md -Value $body.Trim() -Encoding utf8
+          gh release create "v$env:VERSION" "installer-out/Noctera-Setup-$env:VERSION.exe" `
+            --title "Noctera $env:VERSION · $title" --notes-file notes.md --target "$env:GITHUB_SHA"
 
       - uses: actions/upload-artifact@v4
         if: always()
