@@ -523,6 +523,136 @@
         </ScrollViewer>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type vm:WorkModesViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <TextBlock Style="{StaticResource Eyebrow}" FontSize="11" Margin="0,0,0,26">
+                    <Run Text="OPTIMIZER" /><Run Text="  /  " Foreground="{StaticResource Faint}" /><Run Text="WORK MODES" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Work" /> <Run Text="modes" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="680" HorizontalAlignment="Left"
+                           Text="When your creative app or a game opens, it goes first and the rest of the PC steps aside. When it closes, everything returns exactly as it was." />
+
+                <Border Style="{StaticResource Card}" Padding="24,20" Margin="0,0,0,22">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding SwitchText}" Style="{StaticResource Eyebrow}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Enabled}" AutomationProperties.Name="Work modes switch" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Status}" FontFamily="{StaticResource Serif}" FontSize="22" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,24,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource TextBright}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource GoldLight}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding Details}" Margin="0,10,0,0" Visibility="{Binding IsActive, Converter={StaticResource Visible}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                        <Rectangle Width="5" Height="5" Fill="{StaticResource Sage}" Margin="2,0,14,0" VerticalAlignment="Center">
+                                            <Rectangle.RenderTransform><RotateTransform Angle="45" CenterX="2.5" CenterY="2.5" /></Rectangle.RenderTransform>
+                                        </Rectangle>
+                                        <TextBlock Text="{Binding}" Foreground="{StaticResource Text}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="22" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <TextBlock Text="STARTS FOR" Style="{StaticResource Eyebrow}" Margin="0,0,0,14" />
+                            <ItemsControl ItemsSource="{Binding Apps}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:WorkModeAppItem}">
+                                        <DockPanel Margin="0,0,0,12">
+                                            <CheckBox DockPanel.Dock="Left" Style="{StaticResource GoldCheck}" IsChecked="{Binding IsOn}" Margin="0,0,16,0" AutomationProperties.Name="{Binding Name}" />
+                                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource TextBright}" FontSize="14" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="No creative apps found yet. Scan again after installing one." Style="{StaticResource BodyText}" Margin="0,0,0,12">
+                                <TextBlock.Visibility><Binding Path="HasApps" Converter="{StaticResource Hidden}" /></TextBlock.Visibility>
+                            </TextBlock>
+                            <DockPanel Margin="0,4,0,0">
+                                <CheckBox DockPanel.Dock="Left" Style="{StaticResource GoldCheck}" IsChecked="{Binding Games}" VerticalAlignment="Top" Margin="0,1,16,0" AutomationProperties.Name="Games" />
+                                <StackPanel>
+                                    <TextBlock Text="Games" Foreground="{StaticResource TextBright}" FontSize="14" />
+                                    <TextBlock Text="Any game from Steam, Epic, GOG, EA, Xbox, Riot or Ubisoft libraries." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <TextBlock Text="WHILE IT RUNS" Style="{StaticResource Eyebrow}" Margin="0,0,0,14" />
+                                <DockPanel Margin="0,0,0,14">
+                                    <CheckBox DockPanel.Dock="Left" Style="{StaticResource GoldCheck}" IsChecked="{Binding RaisePriority}" VerticalAlignment="Top" Margin="0,1,16,0" AutomationProperties.Name="Priority" />
+                                    <StackPanel>
+                                        <TextBlock Text="Your app goes first" Foreground="{StaticResource TextBright}" FontSize="14" />
+                                        <TextBlock Text="Windows runs it ahead of your other programs (above-normal priority, never higher)." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,14">
+                                    <CheckBox DockPanel.Dock="Left" Style="{StaticResource GoldCheck}" IsChecked="{Binding PowerPlan}" VerticalAlignment="Top" Margin="0,1,16,0" AutomationProperties.Name="Power plan" />
+                                    <StackPanel>
+                                        <TextBlock Text="The fastest power plan" Foreground="{StaticResource TextBright}" FontSize="14" />
+                                        <TextBlock Text="Switches to High or Ultimate performance while it runs. Not on battery." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,4">
+                                    <CheckBox DockPanel.Dock="Left" Style="{StaticResource GoldCheck}" IsChecked="{Binding QuietBackground}" VerticalAlignment="Top" Margin="0,1,16,0" AutomationProperties.Name="Background apps" />
+                                    <StackPanel>
+                                        <TextBlock Text="Sync apps step aside" Foreground="{StaticResource TextBright}" FontSize="14" />
+                                        <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0"><Run Text="Lower priority, never closed: " /><Run Text="{Binding BackgroundList, Mode=OneWay}" /><Run Text="." /></TextBlock>
+                                    </StackPanel>
+                                </DockPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Border Style="{StaticResource Card}" Padding="24,6" Margin="0,22,0,0" Visibility="{Binding HasHistory, Converter={StaticResource Visible}}">
+                    <StackPanel>
+                        <TextBlock Text="RECENT" Style="{StaticResource Eyebrow}" Margin="0,14,0,4" />
+                        <ItemsControl ItemsSource="{Binding History}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:WorkModeHistoryItem}">
+                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,10">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Length}" Foreground="{StaticResource Muted}" FontSize="12" />
+                                            <TextBlock Foreground="{StaticResource Text}"><Run Text="{Binding Trigger, Mode=OneWay}" Foreground="{StaticResource TextBright}" /><Run Text="   " /><Run Text="{Binding When, Mode=OneWay}" Foreground="{StaticResource Muted}" FontSize="12" /></TextBlock>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,16,0,0" Foreground="{StaticResource Muted}"
+                           Text="Works while Noctera is open; minimised is fine. Closing Noctera ends any work mode and puts everything back, and if it ever closes unexpectedly, it puts things back the next time it starts. Settings you change yourself meanwhile are left as you set them." />
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
     <!-- Pages coming in later versions -->
     <DataTemplate DataType="{x:Type vm:ComingSoonPage}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">

@@ -1,0 +1,179 @@
+using Noctera.Core.WorkModes;
+using Xunit;
+
+namespace Noctera.Core.Tests;
+
+public class WorkModeTests : IDisposable
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "noctera-wm-" + Guid.NewGuid().ToString("N"));
+    private readonly FakeSystem _pc = new();
+    private static readonly DateTimeOffset T0 = new(2026, 12, 11, 14, 0, 0, TimeSpan.Zero);
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+    }
+
+    private sealed class FakeSystem : IWorkModeSystem
+    {
+        public const string Balanced = "381b4222-f694-41f0-9685-ff5bb260df2e";
+        public const string High = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
+        public string Plan = Balanced;
+        public bool HasFastPlan = true;
+        public bool OnBattery { get; set; }
+        public readonly Dictionary<int, (string Exe, ProcessPriority Priority)> Processes = [];
+
+        public (string Id, string Name)? ActivePowerPlan() => (Plan, Plan == High ? "High performance" : "Balanced");
+        public (string Id, string Name)? FastPowerPlan() => HasFastPlan ? (High, "High performance") : null;
+        public bool SetPowerPlan(string id) { Plan = id; return true; }
+        public ProcessPriority? GetPriority(int pid, string exe) =>
+            Processes.TryGetValue(pid, out var p) && p.Exe == exe ? p.Priority : null;
+        public bool SetPriority(int pid, string exe, ProcessPriority priority)
+        {
+            if (GetPriority(pid, exe) is null) return false;
+            Processes[pid] = (exe, priority);
+            return true;
+        }
+
+        public RunningProcess Run(int pid, string exe, string? path = null, ProcessPriority priority = ProcessPriority.Normal)
+        {
+            Processes[pid] = (exe, priority);
+            return new RunningProcess(pid, exe, path);
+        }
+    }
+
+    private WorkModeController Controller(bool enabled = true)
+    {
+        var c = new WorkModeController(_pc, new WorkModeStore(_folder));
+        c.UpdateSettings(c.Settings with { Enabled = enabled });
+        return c;
+    }
+
+    [Fact]
+    public void Opening_a_creative_app_starts_a_work_mode_and_closing_it_puts_everything_back()
+    {
+        var c = Controller();
+        var zbrush = _pc.Run(10, "ZBrush.exe");
+        var onedrive = _pc.Run(20, "OneDrive.exe");
+        var browser = _pc.Run(30, "chrome.exe");
+
+        c.Tick([zbrush, onedrive, browser], T0);
+        Assert.Equal("ZBrush", c.Session!.Trigger);
+        Assert.Equal(FakeSystem.High, _pc.Plan);
+        Assert.Equal(ProcessPriority.AboveNormal, _pc.Processes[10].Priority);
+        Assert.Equal(ProcessPriority.BelowNormal, _pc.Processes[20].Priority);
+        Assert.Equal(ProcessPriority.Normal, _pc.Processes[30].Priority);
+
+        c.Tick([onedrive, browser], T0.AddMinutes(40));
+        Assert.Null(c.Session);
+        Assert.Equal(FakeSystem.Balanced, _pc.Plan);
+        Assert.Equal(ProcessPriority.Normal, _pc.Processes[20].Priority);
+        Assert.Equal("ZBrush", Assert.Single(new WorkModeStore(_folder).LoadHistory()).Trigger);
+    }
+
+    [Fact]
+    public void Nothing_happens_while_work_modes_are_off()
+    {
+        var c = Controller(enabled: false);
+        c.Tick([_pc.Run(10, "Rhino.exe"), _pc.Run(20, "Dropbox.exe")], T0);
+        Assert.Null(c.Session);
+        Assert.Equal(FakeSystem.Balanced, _pc.Plan);
+        Assert.All(_pc.Processes.Values, p => Assert.Equal(ProcessPriority.Normal, p.Priority));
+    }
+
+    [Fact]
+    public void Turned_off_apps_and_game_launchers_do_not_start_one()
+    {
+        var c = Controller();
+        c.UpdateSettings(c.Settings with { ExcludedApps = ["Rhino"] });
+        c.Tick([_pc.Run(10, "Rhino.exe"), _pc.Run(11, "steam.exe")], T0);
+        Assert.Null(c.Session);
+    }
+
+    [Fact]
+    public void Games_from_a_library_start_one_and_their_helpers_do_not()
+    {
+        var c = Controller();
+        c.Tick([_pc.Run(5, "UnityCrashHandler64.exe", @"D:\SteamLibrary\steamapps\common\Some Game\UnityCrashHandler64.exe")], T0);
+        Assert.Null(c.Session);
+        c.Tick([_pc.Run(6, "Cyberpunk2077.exe", @"C:\Program Files (x86)\Steam\steamapps\common\Cyberpunk 2077\bin\x64\Cyberpunk2077.exe")], T0);
+        Assert.Equal("Cyberpunk 2077", c.Session!.Trigger);
+    }
+
+    [Fact]
+    public void Settings_the_person_changed_meanwhile_are_kept()
+    {
+        var c = Controller();
+        var rhino = _pc.Run(10, "Rhino.exe");
+        var dropbox = _pc.Run(20, "Dropbox.exe");
+        c.Tick([rhino, dropbox], T0);
+
+        _pc.Plan = "my-own-plan";                                   // they picked another plan
+        _pc.Processes[20] = ("Dropbox.exe", ProcessPriority.High);  // and raised Dropbox by hand
+        c.Tick([dropbox], T0.AddMinutes(5));
+
+        Assert.Equal("my-own-plan", _pc.Plan);
+        Assert.Equal(ProcessPriority.High, _pc.Processes[20].Priority);
+    }
+
+    [Fact]
+    public void Programs_not_at_normal_priority_are_left_alone()
+    {
+        var c = Controller();
+        c.Tick([_pc.Run(10, "blender.exe", priority: ProcessPriority.High), _pc.Run(20, "OneDrive.exe", priority: ProcessPriority.Idle)], T0);
+        Assert.NotNull(c.Session);
+        Assert.Equal(ProcessPriority.High, _pc.Processes[10].Priority);
+        Assert.Equal(ProcessPriority.Idle, _pc.Processes[20].Priority);
+        Assert.Empty(c.Session!.Raised);
+        Assert.Empty(c.Session.Lowered);
+    }
+
+    [Fact]
+    public void On_battery_the_power_plan_is_not_touched()
+    {
+        _pc.OnBattery = true;
+        var c = Controller();
+        c.Tick([_pc.Run(10, "Maya.exe")], T0);
+        Assert.NotNull(c.Session);
+        Assert.Equal(FakeSystem.Balanced, _pc.Plan);
+        Assert.Null(c.Session!.PreviousPlan);
+    }
+
+    [Fact]
+    public void A_work_mode_left_by_a_crash_is_put_back_on_the_next_start()
+    {
+        var c = Controller();
+        c.Tick([_pc.Run(10, "ZBrush.exe"), _pc.Run(20, "OneDrive.exe")], T0);
+        Assert.Equal(FakeSystem.High, _pc.Plan);
+        // Noctera is killed here: no Stop(). Next launch:
+        var next = new WorkModeController(_pc, new WorkModeStore(_folder));
+        Assert.True(next.Recover());
+        Assert.Equal(FakeSystem.Balanced, _pc.Plan);
+        Assert.Equal(ProcessPriority.Normal, _pc.Processes[10].Priority);
+        Assert.Equal(ProcessPriority.Normal, _pc.Processes[20].Priority);
+        Assert.False(new WorkModeController(_pc, new WorkModeStore(_folder)).Recover());
+    }
+
+    [Fact]
+    public void Switching_apps_keeps_the_mode_and_raises_the_new_app()
+    {
+        var c = Controller();
+        c.Tick([_pc.Run(10, "ZBrush.exe")], T0);
+        var rhino = _pc.Run(11, "Rhino.exe");
+        c.Tick([rhino], T0.AddMinutes(1));
+        Assert.Equal("Rhino", c.Session!.Trigger);
+        Assert.Equal(ProcessPriority.AboveNormal, _pc.Processes[11].Priority);
+        Assert.Equal(FakeSystem.High, _pc.Plan);
+    }
+
+    [Fact]
+    public void Stop_puts_everything_back()
+    {
+        var c = Controller();
+        c.Tick([_pc.Run(10, "ZBrush.exe")], T0);
+        c.Stop();
+        Assert.Null(c.Session);
+        Assert.Equal(FakeSystem.Balanced, _pc.Plan);
+        Assert.Equal(ProcessPriority.Normal, _pc.Processes[10].Priority);
+    }
+}

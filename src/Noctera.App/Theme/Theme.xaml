@@ -234,6 +234,37 @@
         </Setter>
     </Style>
 
+    <!-- An on/off switch: a gold track with a sliding stone knob. -->
+    <Style x:Key="Switch" TargetType="CheckBox">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Border x:Name="Track" Width="52" Height="28" CornerRadius="14" BorderThickness="1"
+                            BorderBrush="{StaticResource HairlineStrong}" Background="#40000000">
+                        <Ellipse x:Name="Knob" Width="20" Height="20" Fill="{StaticResource Soft}" HorizontalAlignment="Left" Margin="4,0,0,0" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Track" Property="Background" Value="{StaticResource Gold}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Gold}" />
+                            <Setter TargetName="Knob" Property="Fill" Value="{StaticResource Ink}" />
+                            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                            <Setter TargetName="Knob" Property="Margin" Value="0,0,4,0" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource GoldLight}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource GoldLight}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Quiet scrollbars that suit the dark stone. -->
     <Style TargetType="ScrollBar">
         <Setter Property="Width" Value="8" />

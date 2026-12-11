@@ -40,6 +40,13 @@ function Click-Button($root, [string] $name) {
     $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 
+function Toggle-Box($root, [string] $name) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
+    $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+    if (-not $el) { throw "Switch '$name' not found." }
+    $el.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+}
+
 $p = Start-Process -FilePath $Exe -ArgumentList '--demo' -PassThru
 for ($i = 0; $i -lt 60 -and $p.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 500; $p.Refresh() }
 if ($p.HasExited) { throw "Noctera exited during start-up (code $($p.ExitCode))." }
@@ -92,6 +99,17 @@ Save-Shot $p 'proof-compared'
 Click-Button $root 'Overview'
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-with-proof'
+
+# Work modes: switched on, it starts for the sample PC's open ZBrush within a few seconds.
+Click-Button $root 'Work modes'
+Start-Sleep -Seconds 1
+Save-Shot $p 'work-modes-off'
+Toggle-Box $root 'Work modes switch'
+Start-Sleep -Seconds 5
+Save-Shot $p 'work-modes-active'
+Click-Button $root 'Overview'
+Start-Sleep -Seconds 1
+Save-Shot $p 'overview-work-mode-active'
 
 $p.Refresh()
 if ($p.HasExited) { throw "Noctera exited while being used (code $($p.ExitCode))." }

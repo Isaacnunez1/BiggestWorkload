@@ -15,9 +15,7 @@ public sealed class OverviewViewModel : ObservableObject
     private readonly AppServices _services;
     private readonly Action<string> _navigate;
     private readonly DispatcherTimer _clock;
-    private readonly DispatcherTimer _appWatch;
     private HashSet<string> _openApps = [];
-    private bool _checkingApps;
     private HardwareProfile? _profile;
     private bool _isScanning;
     private string _headline = "Your machine,";
@@ -39,33 +37,23 @@ public sealed class OverviewViewModel : ObservableObject
         _clock.Tick += (_, _) => UpdateClock();
         _clock.Start();
         // Notices when you switch creative apps, without a full scan. Not in demo mode: the sample PC's apps are made up.
-        _appWatch = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-        _appWatch.Tick += async (_, _) => await CheckOpenAppsAsync();
-        if (!services.IsDemo) _appWatch.Start();
+        if (!services.IsDemo) services.Watcher.Changed += OnRunningChanged;
+        services.WorkModes.Changed += () => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            Raise(nameof(WorkModeText));
+            Raise(nameof(WorkModeBadge));
+        });
     }
 
-    private async Task CheckOpenAppsAsync()
+    private void OnRunningChanged(IReadOnlyList<Noctera.Core.WorkModes.RunningProcess> running)
     {
-        if (_profile is null || _checkingApps || IsScanning) return;
-        _checkingApps = true;
-        try
-        {
-            var names = await Task.Run(WmiHardwareScanner.RunningAppNames);
-            if (names.SetEquals(_openApps)) return;
-            _openApps = names;
-            var paths = await Task.Run(WmiHardwareScanner.RunningPrograms);
-            if (_profile is null) return;
-            _profile = _profile with { Apps = AppCatalog.WithRunning(_profile.Apps, paths, DateTime.Now) };
-            UpdateWorkMode();
-        }
-        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
-        {
-            // Try again on the next tick.
-        }
-        finally
-        {
-            _checkingApps = false;
-        }
+        if (_profile is null || IsScanning) return;
+        var known = running.Where(p => AppCatalog.ByExe(p.ExeName) is not null).ToList();
+        var names = known.Select(p => AppCatalog.ByExe(p.ExeName)!.Name).ToHashSet();
+        if (names.SetEquals(_openApps)) return;
+        _openApps = names;
+        _profile = _profile with { Apps = AppCatalog.WithRunning(_profile.Apps, known.Select(p => p.Path ?? p.ExeName), DateTime.Now) };
+        UpdateWorkMode();
     }
 
     public ObservableCollection<SpecItem> Specs { get; } = [];
@@ -90,9 +78,17 @@ public sealed class OverviewViewModel : ObservableObject
     public string WorkModeApp { get => _workModeApp; private set => Set(ref _workModeApp, value); }
     public bool HasWorkModeApp => WorkModeApp.Length > 0;
     public string WorkModeBadge { get; private set; } = "";
-    public string WorkModeText => HasWorkModeApp && _profile?.Apps.FirstOrDefault(a => a.Name == WorkModeApp)?.Category != AppCategory.Gaming
-        ? $"When {WorkModeApp} or a game opens, it takes priority and the rest of the PC steps aside. All restored on close."
-        : "When your creative app or game opens, it takes priority and the rest of the PC steps aside. All restored on close.";
+    public string WorkModeText
+    {
+        get
+        {
+            if (_services.WorkModes.Session is { } s) return $"Active for {s.Trigger} since {s.Since.LocalDateTime:HH:mm}. Everything returns as it was when it closes.";
+            var app = HasWorkModeApp && _profile?.Apps.FirstOrDefault(a => a.Name == WorkModeApp)?.Category != AppCategory.Gaming ? WorkModeApp : "your creative app";
+            return _services.WorkModes.Settings.Enabled
+                ? $"On. When {app} or a game opens, it takes priority and the rest of the PC steps aside."
+                : $"Off. Turn it on and {app} gets priority whenever it is open. All restored on close.";
+        }
+    }
 
     private static string DaysAgo(DateTime d) => (DateTime.Today - d.Date).Days switch
     {

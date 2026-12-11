@@ -29,9 +29,8 @@ public sealed class MainViewModel : ObservableObject
         _pages["restore"] = RestorePoints;
         Cleanup = new CleanupViewModel(services, Overview.RefreshHardwareAsync);
         _pages["cleanup"] = Cleanup;
-        _pages["workmodes"] = new ComingSoonPage("Work modes", "Work", "modes",
-            "When your 3D app, a game or Photoshop opens, it takes priority and the rest of the PC steps aside. When it closes, everything returns as it was.",
-            ["Priority for the app you are working in", "Background apps paused, then resumed", "The best power plan while it runs"]);
+        WorkModes = new WorkModesViewModel(services, () => Overview.Profile);
+        _pages["workmodes"] = WorkModes;
         Proof = new ProofViewModel(services, () => Overview.Profile);
         Overview.Proof = Proof;
         _pages["proof"] = Proof;
@@ -46,6 +45,7 @@ public sealed class MainViewModel : ObservableObject
     public RestorePointsViewModel RestorePoints { get; }
     public CleanupViewModel Cleanup { get; }
     public ProofViewModel Proof { get; }
+    public WorkModesViewModel WorkModes { get; }
     public ICommand NavigateCommand { get; }
 
     public ObservableCollection<NavItem> OptimizerPages { get; } =
@@ -66,6 +66,7 @@ public sealed class MainViewModel : ObservableObject
         if (!_pages.TryGetValue(key, out var page)) return;
         if (page is RestorePointsViewModel r) _ = r.LoadAsync();
         if (page is CleanupViewModel c) _ = c.OpenAsync();
+        if (page is WorkModesViewModel w) w.Open();
         CurrentKey = key;
         CurrentPage = page;
     }

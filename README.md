@@ -12,9 +12,10 @@ Version 0.1 contains:
 | Guides | Step-by-step help for fixes Noctera will not make itself, such as turning on XMP/EXPO in the BIOS. |
 | Clean up | Measures temporary files, browser caches, crash reports, the Adobe media cache and shader caches, then clears the ones you tick after a second, confirming click. |
 | Proof | Measured before-and-after readings: start-up time (from Windows' own boot log), a 4K processor render, memory speed, and a fixed test render in Blender when it is installed. The first reading is the baseline; later ones show what changed, with run-to-run noise under 3% shown as no change. |
+| Work modes | Off until you turn it on. When a chosen creative app or a game opens, it gets above-normal priority, the PC switches to its fastest power plan (not on battery), and sync apps such as OneDrive and Dropbox drop to below-normal priority. When it closes, all of it is put back, except anything you changed yourself meanwhile. Closing Noctera ends it; after a crash, the next start puts things back. |
 | Restore points | Every change, with what it replaced. Undo any of them in one click. Clean ups are listed too, marked as not reversible. |
 
-Work modes has its own page in the app, marked as arriving in a later version. Game frame rates are not measured yet: that needs a helper running as administrator.
+Game frame rates are not measured yet: that needs a helper running as administrator.
 
 ### Which creative app you use
 
