@@ -92,7 +92,7 @@ public sealed class OverviewViewModel : ObservableObject
         var app = _profile!.Apps.FirstOrDefault(a => a.Category == AppCategory.ThreeD)
                   ?? _profile.Apps.FirstOrDefault(a => a.Category != AppCategory.Gaming)
                   ?? _profile.Apps.FirstOrDefault();
-        WorkModeApp = app?.Name ?? "";
+        WorkModeApp = app?.Name.ToUpperInvariant() ?? "";
         Raise(nameof(HasWorkModeApp));
         Raise(nameof(HasScanned));
         Raise(nameof(HasFindings));
@@ -124,6 +124,7 @@ public sealed class OverviewViewModel : ObservableObject
         var total = $"{Format.Count(open.Count)} refinement{(open.Count == 1 ? "" : "s")} found.";
         Subline = now switch
         {
+            0 when open.Count == 1 => $"{total} It comes with clear steps; Noctera changes nothing on its own.",
             0 => $"{total} Each comes with clear steps; Noctera changes nothing on its own.",
             1 => $"{total} One can be made now, and undone at any time.",
             _ => $"{total} {Format.Count(now)} can be made now, each one reversible.",

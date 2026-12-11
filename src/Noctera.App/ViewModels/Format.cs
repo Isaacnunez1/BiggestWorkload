@@ -11,6 +11,7 @@ internal static partial class Format
         var s = TradeMarks().Replace(raw, "");
         s = s.Replace("AMD ", "").Replace("Intel Core ", "Core ").Replace("Intel ", "");
         s = CoreCount().Replace(s, "");
+        s = Generation().Replace(s, ""); // "13th Gen Core i9-13900K" -> "Core i9-13900K"
         s = s.Replace(" Processor", "").Replace(" CPU", "");
         s = At().Replace(s, "");
         return Spaces().Replace(s, " ").Trim();
@@ -57,6 +58,7 @@ internal static partial class Format
 
     [GeneratedRegex(@"\((R|TM|C)\)", RegexOptions.IgnoreCase)] private static partial Regex TradeMarks();
     [GeneratedRegex(@"\b\d+-Core\b", RegexOptions.IgnoreCase)] private static partial Regex CoreCount();
+    [GeneratedRegex(@"^\s*\d+(st|nd|rd|th) Gen\s+", RegexOptions.IgnoreCase)] private static partial Regex Generation();
     [GeneratedRegex(@"\s*@.*$")] private static partial Regex At();
     [GeneratedRegex(@"\s+")] private static partial Regex Spaces();
 }
