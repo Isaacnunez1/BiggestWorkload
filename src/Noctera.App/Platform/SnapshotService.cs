@@ -18,6 +18,8 @@ public sealed class SnapshotService : IDisposable
     private readonly Dictionary<string, (DateTime Due, int Tries)> _pending = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
     private DateTime _lastPrune = DateTime.MinValue;
+    private DateTime _lastPlaceCheck = DateTime.Now;
+    private HashSet<string> _watched = new(StringComparer.OrdinalIgnoreCase);
     private bool _working;
 
     internal SnapshotService(SnapshotSettingsStore settingsStore, bool demo, string demoRoot)
@@ -90,6 +92,35 @@ public sealed class SnapshotService : IDisposable
         }
     }
 
+    /// <summary>What can be watched right now: a network drive may not be connected yet.</summary>
+    private List<string> Places() =>
+        (Settings.Enabled && Settings.Everywhere ? Drives() : []).Concat(Settings.Folders.Where(SafeExists))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    private static bool SafeExists(string folder)
+    {
+        try { return Directory.Exists(folder); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>
+    /// Once a minute: a network drive that was not connected when Windows started (or dropped and came back)
+    /// is watched as soon as it appears, and what was saved there meanwhile is copied.
+    /// </summary>
+    private void CheckPlaces()
+    {
+        if (!Settings.Enabled || DateTime.Now - _lastPlaceCheck < TimeSpan.FromMinutes(1)) return;
+        _lastPlaceCheck = DateTime.Now;
+        _ = Task.Run(() =>
+        {
+            var now = Places();
+            if (now.Count == _watched.Count && now.All(_watched.Contains)) return;
+            var back = Settings.Folders.Where(f => now.Contains(f) && !_watched.Contains(f)).ToList();
+            _timer.Dispatcher.BeginInvoke(Rewatch);
+            foreach (var folder in back) QueueRecent(folder);
+        });
+    }
+
     /// <summary>The PC's own drives (not USB sticks, network or optical drives).</summary>
     public static IReadOnlyList<string> Drives()
     {
@@ -101,9 +132,9 @@ public sealed class SnapshotService : IDisposable
     {
         foreach (var w in _watchers) w.Dispose();
         _watchers.Clear();
-        if (!Settings.Enabled) return;
-        var places = (Settings.Everywhere ? Drives() : []).Concat(Settings.Folders.Where(Directory.Exists))
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (!Settings.Enabled) { _watched.Clear(); return; }
+        var places = Places();
+        _watched = new HashSet<string>(places, StringComparer.OrdinalIgnoreCase);
         foreach (var folder in places)
         {
             var w = new FileSystemWatcher(folder)
@@ -135,6 +166,7 @@ public sealed class SnapshotService : IDisposable
     private async Task WorkAsync()
     {
         if (_working) return;
+        CheckPlaces();
         _working = true;
         try
         {
