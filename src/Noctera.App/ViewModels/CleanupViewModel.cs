@@ -28,7 +28,11 @@ public sealed class CleanupViewModel : ObservableObject
         CleanCommand = new RelayCommand(() => Stage = CleanupStage.Confirming, () => Stage is CleanupStage.Ready or CleanupStage.Done && SelectedBytes > 0);
         ConfirmCommand = new AsyncCommand(CleanAsync, () => Stage == CleanupStage.Confirming);
         CancelCommand = new RelayCommand(() => Stage = CleanupStage.Ready, () => Stage == CleanupStage.Confirming);
+        Leftovers = new LeftoversViewModel(services);
     }
+
+    /// <summary>Rhino, ZBrush, Blender and Unreal leftovers, chosen one by one.</summary>
+    public LeftoversViewModel Leftovers { get; }
 
     public ObservableCollection<CleanupItem> Items { get; } = [];
     public ICommand MeasureCommand { get; }
@@ -75,7 +79,9 @@ public sealed class CleanupViewModel : ObservableObject
     };
 
     /// <summary>Measures once, the first time the page opens.</summary>
-    public Task OpenAsync() => Stage == CleanupStage.NotMeasured ? MeasureAsync() : Task.CompletedTask;
+    public Task OpenAsync() => Task.WhenAll(
+        Stage == CleanupStage.NotMeasured ? MeasureAsync() : Task.CompletedTask,
+        Leftovers.OpenAsync());
 
     public async Task MeasureAsync()
     {

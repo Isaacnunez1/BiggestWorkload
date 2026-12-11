@@ -79,6 +79,12 @@ Save-Shot $p 'clean-up-confirm'
 Click-Button $root 'Confirm clean up'
 Start-Sleep -Seconds 3
 Save-Shot $p 'clean-up-done'
+# Creative leftovers: open the Rhino backups and tick one by hand.
+Click-Button $root 'Choose Rhino backups (.3dmbak)'
+Start-Sleep -Milliseconds 500
+Toggle-Box $root 'Competition entry.3dmbak'
+Start-Sleep -Milliseconds 500
+Save-Shot $p 'clean-up-leftovers'
 
 # A guide dialog, and a demo refinement that shows up under Restore points.
 Click-Button $root 'Overview'
