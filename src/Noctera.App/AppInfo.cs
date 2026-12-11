@@ -1,0 +1,23 @@
+using System.Reflection;
+
+namespace Noctera.App;
+
+/// <summary>Which build is running, shown at the foot of the sidebar.</summary>
+public static class AppInfo
+{
+    /// <summary>e.g. "0.1.6+ad2416b0c9…" from CI, or "0.1.0" for a local build.</summary>
+    public static string FullVersion { get; } =
+        typeof(AppInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
+
+    /// <summary>e.g. "Version 0.1.6 · ad2416b".</summary>
+    public static string VersionText
+    {
+        get
+        {
+            var parts = FullVersion.Split('+', 2);
+            return parts.Length == 2 && parts[1].Length > 0
+                ? $"Version {parts[0]} · {parts[1][..Math.Min(7, parts[1].Length)]}"
+                : $"Version {parts[0]}";
+        }
+    }
+}

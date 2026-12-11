@@ -84,6 +84,8 @@
                     </StackPanel>
                 </Border>
 
+                <TextBlock DockPanel.Dock="Bottom" Text="{x:Static local:AppInfo.VersionText}" FontSize="11" Foreground="{StaticResource Faint}"
+                           Margin="10,6,0,0" ToolTip="{x:Static local:AppInfo.FullVersion}" />
                 <Button DockPanel.Dock="Bottom" Style="{StaticResource NavLink}" Margin="10,0,0,0" IsEnabled="False" ToolTip="Settings arrive in a later version.">
                     <StackPanel Orientation="Horizontal">
                         <Path Data="M12,9 A3,3 0 1 1 11.99,9 Z M12,2 L12,5 M12,19 L12,22 M2,12 L5,12 M19,12 L22,12 M5,5 L7,7 M17,17 L19,19 M5,19 L7,17 M17,7 L19,5"

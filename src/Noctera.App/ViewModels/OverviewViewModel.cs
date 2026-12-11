@@ -104,6 +104,42 @@ public sealed class OverviewViewModel : ObservableObject
     {
         UpdateHeadline();
         CommandManager.InvalidateRequerySuggested();
+        _ = RefreshSpecsAsync();
+    }
+
+    private bool _refreshing;
+    private bool _refreshAgain;
+
+    /// <summary>
+    /// After a fix or an undo, reads the hardware again so the spec sheet shows the new state
+    /// (e.g. "75 Hz, full refresh"). The findings list stays as it is, so the Undo buttons remain.
+    /// </summary>
+    private async Task RefreshSpecsAsync()
+    {
+        if (_services.IsDemo) return; // the sample PC never changes
+        if (_refreshing) { _refreshAgain = true; return; }
+        _refreshing = true;
+        try
+        {
+            do
+            {
+                _refreshAgain = false;
+                await Task.Delay(TimeSpan.FromSeconds(1.5)); // let Windows settle after a display change
+                var profile = await _services.Scanner.ScanAsync();
+                _profile = profile;
+                BuildSpecs(profile, _services.Doctor.Examine(profile));
+                UpdateClock();
+            } while (_refreshAgain);
+        }
+        catch (Exception e)
+        {
+            // The sheet keeps its last values; Scan again still works.
+            System.Diagnostics.Debug.WriteLine($"Spec refresh failed: {e.Message}");
+        }
+        finally
+        {
+            _refreshing = false;
+        }
     }
 
     private void UpdateHeadline()
