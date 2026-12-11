@@ -53,7 +53,9 @@ public sealed class SnapshotService : IDisposable
             _settingsStore.Save(settings);
             Rewatch();
             // So there is a copy of current work straight away: files saved in the last three days.
-            foreach (var folder in nowOn ? settings.Folders : added) QueueRecent(folder);
+            // Off the UI thread: a shared drive can hold thousands of folders.
+            var toSearch = (nowOn ? settings.Folders : added).ToList();
+            _ = Task.Run(() => { foreach (var folder in toSearch) QueueRecent(folder); });
             // Every drive is too much to search, so start from the project files Windows and Rhino say were opened lately.
             if (nowEverywhere) _ = Task.Run(QueueRecentlyOpened);
         }
@@ -100,7 +102,8 @@ public sealed class SnapshotService : IDisposable
         foreach (var w in _watchers) w.Dispose();
         _watchers.Clear();
         if (!Settings.Enabled) return;
-        var places = Settings.Everywhere ? Drives() : Settings.Folders.Where(Directory.Exists).ToList();
+        var places = (Settings.Everywhere ? Drives() : []).Concat(Settings.Folders.Where(Directory.Exists))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         foreach (var folder in places)
         {
             var w = new FileSystemWatcher(folder)
@@ -113,6 +116,8 @@ public sealed class SnapshotService : IDisposable
             w.Created += (_, e) => Saw(e.FullPath);
             // Many apps save to a temporary name and then rename it over the original.
             w.Renamed += (_, e) => Saw(e.FullPath);
+            // A shared drive can drop off the network; start watching again a little later.
+            w.Error += (_, _) => _timer.Dispatcher.BeginInvoke(async () => { await Task.Delay(TimeSpan.FromSeconds(30)); Rewatch(); });
             w.EnableRaisingEvents = true;
             _watchers.Add(w);
         }
@@ -121,7 +126,9 @@ public sealed class SnapshotService : IDisposable
     private void Saw(string path)
     {
         if (!SnapshotRules.IsProjectFile(path)) return;
-        if (Settings.Everywhere && SnapshotPlaces.IsSkippedWhenEverywhere(path)) return;
+        // Inside a chosen folder everything counts; across whole drives, Windows, programs and app data do not.
+        var chosen = Settings.Folders.Any(f => path.StartsWith(f.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) && Path.GetPathRoot(f)?.TrimEnd('\\') != f.TrimEnd('\\'));
+        if (!chosen && SnapshotPlaces.IsSkippedWhenEverywhere(path)) return;
         lock (_pending) _pending[path] = (DateTime.Now.AddSeconds(5), 0); // wait for the save to finish
     }
 

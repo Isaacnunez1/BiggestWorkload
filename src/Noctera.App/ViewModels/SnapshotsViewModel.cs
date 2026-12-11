@@ -42,7 +42,7 @@ public sealed class SnapshotsViewModel : ObservableObject
             if (value) Message = "Watching every drive. Project files opened in the last three days are being copied now, and every save from here on.";
         }
     }
-    public bool ChooseFolders => !S.Everywhere;
+    public string FoldersHeading => S.Everywhere ? "ALSO THESE FOLDERS AND SHARED DRIVES" : "OR ONLY THESE FOLDERS AND SHARED DRIVES";
     public string EverywhereText => _demo ? "Watching C: and D:." : $"Watching {string.Join(" and ", SnapshotService.Drives().Select(d => d.TrimEnd('\\')))}.";
     public ObservableCollection<FolderItem> Folders { get; } = [];
     public ObservableCollection<FolderItem> Suggestions { get; } = [];
@@ -99,7 +99,7 @@ public sealed class SnapshotsViewModel : ObservableObject
             : $"Keeping {Format.Count(files.Count).ToLowerInvariant()} files in {copies} copies · {Format.Bytes(size)} of {S.BudgetGb} GB."
               + (_service.LastActivity is { } a ? " " + a : "");
 
-        foreach (var n in new[] { nameof(Enabled), nameof(Everywhere), nameof(ChooseFolders), nameof(EverywhereText), nameof(NoSuggestions), nameof(HasFolders), nameof(HasFiles), nameof(RootText), nameof(BudgetText), nameof(Summary) }) Raise(n);
+        foreach (var n in new[] { nameof(Enabled), nameof(Everywhere), nameof(FoldersHeading), nameof(EverywhereText), nameof(NoSuggestions), nameof(HasFolders), nameof(HasFiles), nameof(RootText), nameof(BudgetText), nameof(Summary) }) Raise(n);
         CommandManager.InvalidateRequerySuggested();
     }
 
@@ -126,7 +126,9 @@ public sealed class SnapshotsViewModel : ObservableObject
     private string? Problem(string folder)
     {
         var full = Path.GetFullPath(folder).TrimEnd('\\');
-        if (Path.GetPathRoot(full)?.TrimEnd('\\') == full) return "Choose a project folder rather than a whole drive.";
+        // A whole shared or second drive is fine (people keep projects all over one); the Windows drive is not.
+        var windowsDrive = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))?.TrimEnd('\\');
+        if (string.Equals(full, windowsDrive, StringComparison.OrdinalIgnoreCase)) return "That is the Windows drive. Turn on Wherever I save instead, or choose a project folder.";
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('\\');
         if (string.Equals(full, home, StringComparison.OrdinalIgnoreCase)) return "Choose a project folder rather than your whole user folder.";
         foreach (var sys in new[] { Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 })
