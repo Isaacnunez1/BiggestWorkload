@@ -14,7 +14,7 @@ public class LeftoverTests : IDisposable
 
     private string Make(string relative, int bytes = 10)
     {
-        var path = Path.Combine(_root, relative);
+        var path = Path.Combine(_root, relative.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllBytes(path, new byte[bytes]);
         return path;

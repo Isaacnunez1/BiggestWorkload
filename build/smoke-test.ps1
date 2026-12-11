@@ -127,6 +127,14 @@ Click-Button $root 'Show copies of Pavilion facade.3dm'
 Start-Sleep -Seconds 1
 Save-Shot $p 'snapshots'
 
+# Start-up apps: turning one off is a restore point; all-users ones explain they need Task Manager.
+Click-Button $root 'Start-up apps'
+Start-Sleep -Seconds 1
+Toggle-Box $root 'Start Steam with Windows'
+Toggle-Box $root 'Start Adobe Creative Cloud with Windows'
+Start-Sleep -Seconds 1
+Save-Shot $p 'startup-apps'
+
 Click-Button $root 'Settings'
 Start-Sleep -Seconds 1
 Save-Shot $p 'settings'

@@ -25,6 +25,7 @@ public sealed class AppServices
     public required IWindowInfo Windows { get; init; }
     public required SnapshotService Snapshots { get; init; }
     public required ILeftoverCleaner Leftovers { get; init; }
+    public required IStartupApps StartupApps { get; init; }
     /// <summary>Demo mode shows a sample PC and changes nothing on this one.</summary>
     public bool IsDemo { get; init; }
 
@@ -35,13 +36,15 @@ public sealed class AppServices
         {
             var folder = Path.Combine(Path.GetTempPath(), "Noctera-demo-" + Environment.ProcessId);
             var store = new RestorePointStore(folder);
+            var sampleStartup = new SampleStartupApps();
             return new AppServices
             {
                 IsDemo = true,
                 Scanner = new SampleScanner(),
                 Doctor = doctor,
                 Store = store,
-                Fixes = new FixRunner([new DemoFix("set-refresh-rate", "Display refresh rate")], store),
+                Fixes = new FixRunner([new DemoFix("set-refresh-rate", "Display refresh rate"), new StartupAppFix(sampleStartup)], store),
+                StartupApps = sampleStartup,
                 Cleaner = new SampleCleaner(),
                 Proof = new ProofStore(Path.Combine(folder, "proof.json")),
                 ProofProbe = new DemoProofProbe(),
@@ -55,12 +58,14 @@ public sealed class AppServices
 
         var realStore = new RestorePointStore(RestorePointStore.DefaultFolder);
         var snapshots = new SnapshotService(new SnapshotSettingsStore(SnapshotSettingsStore.DefaultFile), demo: false, "");
+        var startup = new WindowsStartupApps();
         return new AppServices
         {
             Scanner = new WmiHardwareScanner(),
             Doctor = doctor,
             Store = realStore,
-            Fixes = new FixRunner([new RefreshRateFix()], realStore),
+            Fixes = new FixRunner([new RefreshRateFix(), new StartupAppFix(startup)], realStore),
+            StartupApps = startup,
             Cleaner = new FileCleaner(CleanupCatalog.ForCurrentUser()),
             Proof = new ProofStore(ProofStore.DefaultFile),
             ProofProbe = new WindowsProofProbe(),

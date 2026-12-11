@@ -986,6 +986,57 @@
         </ScrollViewer>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type vm:StartupAppsViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <TextBlock Style="{StaticResource Eyebrow}" FontSize="11" Margin="0,0,0,26">
+                    <Run Text="OPTIMIZER" /><Run Text="  /  " Foreground="{StaticResource Faint}" /><Run Text="START-UP APPS" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Start-up" /> <Run Text="apps" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
+                           Text="Programs that open every time you sign in. Fewer means a faster start and more memory free for your work. Turning one off only stops it starting by itself: it stays installed and opens normally when you need it." />
+
+                <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="16,10" Margin="0,0,0,16"
+                        Visibility="{Binding HasError, Converter={StaticResource Visible}}">
+                    <TextBlock Text="{Binding Error}" Foreground="{StaticResource Amber}" TextWrapping="Wrap" />
+                </Border>
+
+                <Border Style="{StaticResource Card}" Padding="24,20" Margin="0,0,0,22">
+                    <TextBlock Text="{Binding Summary}" FontFamily="{StaticResource Serif}" FontSize="20" Foreground="{StaticResource TextBright}" TextWrapping="Wrap" />
+                </Border>
+
+                <Border Style="{StaticResource Card}" Padding="24,6">
+                    <ItemsControl ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:StartupItem}">
+                                <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,14">
+                                    <DockPanel>
+                                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding IsOn}" VerticalAlignment="Center"
+                                                  AutomationProperties.Name="{Binding SwitchName}" />
+                                        <StackPanel Margin="0,0,24,0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Name}" FontFamily="{StaticResource Serif}" FontSize="19" Foreground="{StaticResource TextBright}" />
+                                                <TextBlock Text="{Binding Tag}" Style="{StaticResource Eyebrow}" FontSize="10" Margin="14,0,0,0" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <TextBlock FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding Running, Mode=OneWay}" Foreground="{StaticResource Sage}" /><Run Text="   ·   " /><Run Text="{Binding Description, Mode=OneWay}" />
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding Note}" Style="{StaticResource BodyText}" FontSize="12" Margin="0,4,0,0"
+                                                       Visibility="{Binding HasNote, Converter={StaticResource Visible}}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+
+                <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,16,0,0" Foreground="{StaticResource Muted}"
+                           Text="Uses the same switch as Task Manager › Startup apps, and each change is a restore point. Changes take effect the next time you sign in; Proof's start-up time shows the difference. Memory is what each program uses right now, if it is running." />
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
     <!-- Pages coming in later versions -->
     <DataTemplate DataType="{x:Type vm:ComingSoonPage}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
