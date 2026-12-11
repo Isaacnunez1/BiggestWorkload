@@ -1,0 +1,120 @@
+// PC Doctor rules: "if this hardware, then this finding".
+// Each rule runs once per item in its scope (system, display or drive).
+// Conditions all have to hold. Operators: eq ne lt lte gt gte in contains exists.
+// Compare with a literal ("value") or with another fact ("otherFact").
+// Facts are listed in src/Noctera.Core/Doctor/Facts.cs.
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "display-below-max-refresh",
+      "scope": "display",
+      "impact": "major",
+      "when": [
+        { "fact": "display.maxHz", "op": "gte", "value": 100 },
+        { "fact": "display.currentHz", "op": "lt", "otherFact": "display.maxHz" }
+      ],
+      "title": "A {display.maxHz} Hz display held at {display.currentHz} Hz",
+      "explanation": "Windows is running {display.name} at {display.currentHz} Hz, but it can do {display.maxHz} Hz. Motion in games and the viewport will be smoother at full refresh.",
+      "fix": { "kind": "automatic", "label": "Refine", "action": "set-refresh-rate" }
+    },
+    {
+      "id": "display-on-integrated-graphics",
+      "scope": "display",
+      "impact": "major",
+      "when": [
+        { "fact": "system.isLaptop", "op": "eq", "value": false },
+        { "fact": "system.hasDiscreteGpu", "op": "eq", "value": true },
+        { "fact": "display.adapterIsDiscrete", "op": "eq", "value": false }
+      ],
+      "title": "{display.name} is plugged into the motherboard",
+      "explanation": "It is running on {display.adapter} instead of your {gpu.name}. Move the cable to a port on the graphics card, lower down on the back of the PC.",
+      "fix": { "kind": "guide", "label": "Guide me", "action": "cable-to-gpu" }
+    },
+    {
+      "id": "ddr5-default-speed",
+      "scope": "system",
+      "impact": "major",
+      "when": [
+        { "fact": "system.isLaptop", "op": "eq", "value": false },
+        { "fact": "memory.type", "op": "eq", "value": "DDR5" },
+        { "fact": "memory.configuredMts", "op": "lte", "value": 4800 }
+      ],
+      "title": "Memory may be running at its default speed",
+      "explanation": "Your DDR5 runs at {memory.configuredMts} MT/s, the safe default. Most kits are rated faster, but only reach it with EXPO or XMP turned on in the BIOS. Noctera never touches the BIOS, so it walks you through it.",
+      "fix": { "kind": "guide", "label": "Guide me", "action": "xmp" }
+    },
+    {
+      "id": "ddr4-default-speed",
+      "scope": "system",
+      "impact": "major",
+      "when": [
+        { "fact": "system.isLaptop", "op": "eq", "value": false },
+        { "fact": "memory.type", "op": "eq", "value": "DDR4" },
+        { "fact": "memory.configuredMts", "op": "lte", "value": 2666 }
+      ],
+      "title": "Memory may be running at its default speed",
+      "explanation": "Your DDR4 runs at {memory.configuredMts} MT/s, the safe default. Most kits are rated for 3200 or more, but only reach it with XMP turned on in the BIOS. Noctera never touches the BIOS, so it walks you through it.",
+      "fix": { "kind": "guide", "label": "Guide me", "action": "xmp" }
+    },
+    {
+      "id": "system-drive-hdd",
+      "scope": "drive",
+      "impact": "major",
+      "when": [
+        { "fact": "drive.isSystem", "op": "eq", "value": true },
+        { "fact": "drive.media", "op": "eq", "value": "Hdd" }
+      ],
+      "title": "Windows is on a hard drive",
+      "explanation": "Drive {drive.letter} spins. Moving Windows to an SSD is the single biggest change for start-up and app load times.",
+      "fix": { "kind": "guide", "label": "Guide me", "action": "move-to-ssd" }
+    },
+    {
+      "id": "single-channel-memory",
+      "scope": "system",
+      "impact": "moderate",
+      "when": [
+        { "fact": "memory.moduleCount", "op": "eq", "value": 1 },
+        { "fact": "memory.slotCount", "op": "gte", "value": 2 }
+      ],
+      "title": "Memory is running in single channel",
+      "explanation": "There is one memory stick in a board with {memory.slotCount} slots. A matching second stick doubles memory bandwidth, which games and renders feel.",
+      "fix": { "kind": "guide", "label": "Guide me", "action": "dual-channel" }
+    },
+    {
+      "id": "gpu-driver-old",
+      "scope": "system",
+      "impact": "moderate",
+      "when": [
+        { "fact": "gpu.isDiscrete", "op": "eq", "value": true },
+        { "fact": "gpu.driverAgeDays", "op": "gt", "value": 180 }
+      ],
+      "title": "Graphics driver is {gpu.driverAgeDays} days old",
+      "explanation": "Newer drivers for the {gpu.name} fix bugs and improve recent games and creative apps.",
+      "fix": { "kind": "open", "label": "Update", "action": "gpu-driver-download" }
+    },
+    {
+      "id": "drive-nearly-full",
+      "scope": "drive",
+      "impact": "moderate",
+      "when": [
+        { "fact": "drive.usedPercent", "op": "gte", "value": 90 }
+      ],
+      "title": "Drive {drive.letter} is {drive.usedPercent}% full",
+      "explanation": "Only {drive.freeGb} GB is left. Windows and creative apps slow down when their drive is nearly full. Personal files are never touched.",
+      "fix": { "kind": "open", "label": "Review", "action": "storage-settings" }
+    },
+    {
+      "id": "low-memory-for-3d",
+      "scope": "system",
+      "impact": "moderate",
+      "when": [
+        { "fact": "apps.has3d", "op": "eq", "value": true },
+        { "fact": "memory.totalGb", "op": "lt", "value": 16 }
+      ],
+      "title": "{memory.totalGb} GB of memory for 3D work",
+      "explanation": "3D apps fill memory fast, and Windows starts using the much slower disk instead. 32 GB is a comfortable amount for Blender and similar apps.",
+      "fix": { "kind": "guide", "label": "Guide me", "action": "more-ram" }
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+# Noctera
+
+A Windows app that reads each PC's hardware, finds what is holding it back, and explains or makes each fix, with an undo for every change. The Optimizer is the first tool in the Noctera suite.
+
+Version 0.1 contains:
+
+| Part | What it does |
+| --- | --- |
+| Hardware scan | Reads the processor, graphics, memory, drives, displays and installed creative apps and games. Read-only. |
+| PC Doctor | Runs the rules in `rules.json` against the scan and lists findings, greatest gains first. |
+| Refine | Sets a display that is held below its refresh rate to its full rate. Saved as a restore point first. |
+| Guides | Step-by-step help for fixes Noctera will not make itself, such as turning on XMP/EXPO in the BIOS. |
+| Restore points | Every change, with what it replaced. Undo any of them in one click. |
+
+Clean up, Work modes and Proof have their own pages in the app, marked as arriving in a later version.
+
+## Run it
+
+Download **Noctera-win-x64** from the latest run of the [Build workflow](../../actions/workflows/build.yml) and run `Noctera.exe`. It needs no installer and no admin rights.
+
+```bash
+Noctera.exe --demo
+```
+
+Demo mode shows a sample PC and changes nothing on the one it runs on.
+
+## Build it
+
+Needs the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). The app runs on Windows 10 and 11; it also compiles on Linux and macOS.
+
+```bash
+dotnet test
+```
+
+```bash
+dotnet run --project src/Noctera.App -- --demo
+```
+
+## How it is put together
+
+```
+src/Noctera.Core      Cross-platform: hardware model, PC Doctor rules engine, guides,
+                      restore points, the marble texture. Fully unit-tested.
+src/Noctera.App       Windows app (WPF): scanner (WMI, registry, display API), fixes, screens.
+tests/                Tests for Noctera.Core.
+build/smoke-test.ps1  Starts the app in demo mode on CI and takes screenshots of each page.
+```
+
+### Adding a PC Doctor rule
+
+Rules live in [`src/Noctera.Core/Doctor/rules.json`](src/Noctera.Core/Doctor/rules.json). Each one says *if this hardware, then this finding*:
+
+```json
+{
+  "id": "drive-nearly-full",
+  "scope": "drive",
+  "impact": "moderate",
+  "when": [ { "fact": "drive.usedPercent", "op": "gte", "value": 90 } ],
+  "title": "Drive {drive.letter} is {drive.usedPercent}% full",
+  "explanation": "Only {drive.freeGb} GB is left. …",
+  "fix": { "kind": "open", "label": "Review", "action": "storage-settings" }
+}
+```
+
+- `scope` is `system`, `display` or `drive`. Display and drive rules run once per display or drive.
+- Every condition in `when` must hold. Operators: `eq ne lt lte gt gte in contains exists`. Compare with `value`, or with another fact using `otherFact`.
+- A fact Noctera could not read never triggers a finding.
+- The facts available are listed in [`Facts.cs`](src/Noctera.Core/Doctor/Facts.cs).
+- `fix.kind` is `automatic` (Noctera makes the change through a fix handler), `guide` (steps in [`Guides.cs`](src/Noctera.Core/Doctor/Guides.cs)), `open` (a web page or Windows setting) or `review`.
+
+### Safety rules the code keeps
+
+- Scanning never changes anything.
+- Every automatic change goes through `FixRunner`, which saves a restore point before reporting success, and every fix handler can undo its change.
+- No overclocking, voltage, fan or BIOS changes. Defender, the firewall, UAC and Windows Update are never turned off.
+- Personal files are never deleted.
+
+## Fonts
+
+Cormorant Garamond and Inter, both under the SIL Open Font License; the licence files are in `src/Noctera.App/Assets/Fonts`.

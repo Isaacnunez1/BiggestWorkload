@@ -1,0 +1,72 @@
+# Starts Noctera in demo mode, checks that it stays up, and saves screenshots of its pages.
+# Demo mode shows a sample PC and changes nothing on the machine it runs on.
+param(
+    [Parameter(Mandatory)] [string] $Exe,
+    [Parameter(Mandatory)] [string] $Out
+)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+New-Item -ItemType Directory -Force -Path $Out | Out-Null
+
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public static class Win {
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    public struct RECT { public int Left, Top, Right, Bottom; }
+}
+"@
+[Win]::SetProcessDPIAware() | Out-Null
+
+function Save-Shot([System.Diagnostics.Process] $p, [string] $name) {
+    $r = New-Object Win+RECT
+    [Win]::GetWindowRect($p.MainWindowHandle, [ref] $r) | Out-Null
+    $w = $r.Right - $r.Left; $h = $r.Bottom - $r.Top
+    $bmp = New-Object System.Drawing.Bitmap $w, $h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($r.Left, $r.Top, 0, 0, $bmp.Size)
+    $bmp.Save((Join-Path $Out "$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+    $g.Dispose(); $bmp.Dispose()
+    Write-Host "Saved $name.png ($w x $h)"
+}
+
+function Click-Button($root, [string] $name) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
+    $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+    if (-not $el) { throw "Button '$name' not found." }
+    $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+
+$p = Start-Process -FilePath $Exe -ArgumentList '--demo' -PassThru
+for ($i = 0; $i -lt 60 -and $p.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 500; $p.Refresh() }
+if ($p.HasExited) { throw "Noctera exited during start-up (code $($p.ExitCode))." }
+if ($p.MainWindowHandle -eq 0) { throw "Noctera opened no window." }
+
+[Win]::SetForegroundWindow($p.MainWindowHandle) | Out-Null
+Start-Sleep -Seconds 4   # sample scan + marble texture
+Save-Shot $p 'overview'
+
+$root = [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+foreach ($page in 'PC Doctor', 'Clean up', 'Restore points') {
+    Click-Button $root $page
+    Start-Sleep -Seconds 1
+    Save-Shot $p ($page -replace ' ', '-').ToLower()
+}
+
+# A guide dialog, and a demo refinement that shows up under Restore points.
+Click-Button $root 'Overview'
+Start-Sleep -Seconds 1
+Click-Button $root 'REFINE NOW'
+Start-Sleep -Seconds 2
+Save-Shot $p 'overview-after-refine'
+Click-Button $root 'Restore points'
+Start-Sleep -Seconds 1
+Save-Shot $p 'restore-points-after-refine'
+
+$p.Refresh()
+if ($p.HasExited) { throw "Noctera exited while being used (code $($p.ExitCode))." }
+$p.Kill()
+Write-Host "Smoke test passed."

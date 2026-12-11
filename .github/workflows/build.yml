@@ -1,0 +1,40 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Test
+        run: dotnet test tests/Noctera.Core.Tests --configuration Release
+
+      - name: Package Noctera.exe
+        run: >
+          dotnet publish src/Noctera.App/Noctera.App.csproj --configuration Release --runtime win-x64
+          --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          --output publish
+
+      - name: Smoke test and screenshots (demo mode, changes nothing)
+        shell: pwsh
+        run: ./build/smoke-test.ps1 -Exe publish/Noctera.exe -Out screenshots
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Noctera-win-x64
+          path: publish/
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots/

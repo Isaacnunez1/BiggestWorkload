@@ -1,0 +1,17 @@
+namespace Noctera.Core.Restore;
+
+/// <summary>What a change replaced, saved before the change is made, so it can be put back.</summary>
+public sealed record RestorePoint
+{
+    public string Id { get; init; } = Guid.NewGuid().ToString("N");
+    public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.Now;
+    /// <summary>The fix handler that made the change and knows how to undo it.</summary>
+    public required string Action { get; init; }
+    /// <summary>What people see in the list, e.g. "Display refresh rate".</summary>
+    public required string Title { get; init; }
+    /// <summary>Before and after, in words, e.g. "60 Hz → 165 Hz".</summary>
+    public required string Change { get; init; }
+    /// <summary>Whatever the handler needs to put things back.</summary>
+    public IReadOnlyDictionary<string, string> Previous { get; init; } = new Dictionary<string, string>();
+    public DateTimeOffset? UndoneAt { get; init; }
+}

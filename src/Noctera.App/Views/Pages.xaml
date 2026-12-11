@@ -1,0 +1,329 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:Noctera.App.ViewModels">
+
+    <!-- One PC Doctor finding: numeral, title, impact, plain explanation, fix button. -->
+    <DataTemplate x:Key="FindingTemplate" DataType="{x:Type vm:FindingItem}">
+        <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,15">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="44" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Numeral}" FontFamily="{StaticResource Serif}" FontStyle="Italic" FontSize="20"
+                           Foreground="{StaticResource Gold}" Margin="0,-3,0,0" />
+                <StackPanel Grid.Column="1" Margin="0,0,18,0">
+                    <WrapPanel>
+                        <TextBlock Text="{Binding Title}" FontWeight="Medium" Foreground="{StaticResource TextBright}" Margin="0,0,10,0" />
+                        <TextBlock Text="{Binding ImpactText}" FontSize="10" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource Body}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsMajor}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource GoldLight}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding Explanation}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding DoneText}" FontSize="12" Foreground="{StaticResource Sage}" Margin="0,6,0,0"
+                               Visibility="{Binding IsDone, Converter={StaticResource Visible}}" />
+                    <TextBlock Text="{Binding Error}" FontSize="12" Foreground="{StaticResource Amber}" Margin="0,6,0,0" TextWrapping="Wrap"
+                               Visibility="{Binding HasError, Converter={StaticResource Visible}}" />
+                </StackPanel>
+                <Grid Grid.Column="2" VerticalAlignment="Top">
+                    <Button Content="{Binding ActionLabel}" Command="{Binding ActCommand}"
+                            Visibility="{Binding IsDone, Converter={StaticResource Hidden}}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding CanRefineNow}" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource Gold}" />
+                                        <Setter Property="BorderBrush" Value="{StaticResource Gold}" />
+                                        <Setter Property="Foreground" Value="{StaticResource Ink}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="UNDO" Command="{Binding UndoCommand}" Style="{StaticResource SmallOutline}"
+                            Visibility="{Binding IsDone, Converter={StaticResource Visible}}" />
+                </Grid>
+            </Grid>
+        </Border>
+    </DataTemplate>
+
+    <!-- The PC Doctor list inside its card. -->
+    <DataTemplate x:Key="DoctorCard" DataType="{x:Type vm:OverviewViewModel}">
+        <Border Style="{StaticResource Card}" Padding="24,22">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <TextBlock DockPanel.Dock="Right" Text="GREATEST GAINS FIRST" Style="{StaticResource Eyebrow}" VerticalAlignment="Bottom" Margin="0,0,0,6" />
+                    <TextBlock Text="PC Doctor" Style="{StaticResource H2}" />
+                </DockPanel>
+                <Grid>
+                    <ItemsControl ItemsSource="{Binding Findings}" ItemTemplate="{StaticResource FindingTemplate}" />
+                    <TextBlock Text="Reading this PC…" Style="{StaticResource BodyText}" Margin="0,16,0,0"
+                               Visibility="{Binding IsScanning, Converter={StaticResource Visible}}" />
+                    <StackPanel Margin="0,16,0,0" Visibility="{Binding IsClean, Converter={StaticResource Visible}}">
+                        <TextBlock Text="Nothing to refine." FontFamily="{StaticResource Serif}" FontStyle="Italic" FontSize="22" Foreground="{StaticResource GoldLight}" />
+                        <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,0"
+                                   Text="Memory speed, refresh rate, drivers, drives and cabling all look right. Scan again after new hardware or a driver update." />
+                    </StackPanel>
+                </Grid>
+            </DockPanel>
+        </Border>
+    </DataTemplate>
+
+    <!-- Overview -->
+    <DataTemplate DataType="{x:Type vm:OverviewViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <DockPanel Margin="0,0,120,26">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding LastScan}" Style="{StaticResource Eyebrow}" FontSize="11" />
+                    <TextBlock Style="{StaticResource Eyebrow}" FontSize="11">
+                        <Run Text="OPTIMIZER" /><Run Text="  /  " Foreground="{StaticResource Faint}" /><Run Text="OVERVIEW" />
+                    </TextBlock>
+                </DockPanel>
+
+                <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="16,10" Margin="0,0,0,20"
+                        Visibility="{Binding HasMessage, Converter={StaticResource Visible}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="DISMISS" Style="{StaticResource LinkButton}" Command="{Binding DismissMessageCommand}" />
+                        <TextBlock Text="{Binding Message}" Foreground="{StaticResource Amber}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+
+                <!-- Headline and main actions -->
+                <Grid Margin="0,0,0,26">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Display}">
+                            <Run Text="{Binding Headline, Mode=OneWay}" />
+                            <Run Text="{Binding HeadlineAccent, Mode=OneWay}" FontStyle="Italic" Foreground="{StaticResource GoldLight}" />
+                        </TextBlock>
+                        <TextBlock Text="{Binding Subline}" FontWeight="Light" FontSize="15" Foreground="{StaticResource Soft}" Margin="0,10,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="24,0,0,0">
+                        <Button Content="SCAN AGAIN" Command="{Binding ScanCommand}" Style="{StaticResource OutlineButton}" Margin="0,0,12,0" />
+                        <Button Content="REFINE NOW" Command="{Binding RefineAllCommand}" Style="{StaticResource PrimaryButton}"
+                                ToolTip="Makes every change that can be made automatically. Each one is saved as a restore point first." />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Specification sheet -->
+                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,22" MinHeight="96">
+                    <ItemsControl ItemsSource="{Binding Specs}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:SpecItem}">
+                                <Border BorderBrush="{StaticResource HairlineSoft}" Padding="18,16">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="BorderThickness" Value="1,0,0,0" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsFirst}" Value="True">
+                                                    <Setter Property="BorderThickness" Value="0" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Label}" Style="{StaticResource Eyebrow}" />
+                                        <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Serif}" FontWeight="Medium" FontSize="19"
+                                                   Foreground="{StaticResource TextBright}" Margin="0,5,0,3" TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding Value}" />
+                                        <TextBlock Text="{Binding Note}" FontSize="12" TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{StaticResource Body}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
+                                                            <Setter Property="Foreground" Value="{StaticResource Amber}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="22" />
+                        <ColumnDefinition Width="300" />
+                    </Grid.ColumnDefinitions>
+
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource DoctorCard}" VerticalAlignment="Top" />
+
+                    <StackPanel Grid.Column="2">
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="Proof" Style="{StaticResource H3}" />
+                                <UniformGrid Columns="3" Margin="0,12,0,0">
+                                    <StackPanel><TextBlock Text="BOOT" Style="{StaticResource Eyebrow}" /><TextBlock Text="—" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource Faint}" /></StackPanel>
+                                    <StackPanel><TextBlock Text="FPS" Style="{StaticResource Eyebrow}" /><TextBlock Text="—" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource Faint}" /></StackPanel>
+                                    <StackPanel><TextBlock Text="RENDER" Style="{StaticResource Eyebrow}" /><TextBlock Text="—" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource Faint}" /></StackPanel>
+                                </UniformGrid>
+                                <TextBlock Style="{StaticResource BodyText}" Margin="0,12,0,8"
+                                           Text="Before and after readings from this PC arrive in a later version. Only real numbers, never estimates." />
+                                <Button Content="ABOUT PROOF" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="proof" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" FontSize="10" Foreground="{StaticResource Sage}" VerticalAlignment="Bottom" Margin="0,0,0,5"
+                                               Visibility="{Binding HasWorkModeApp, Converter={StaticResource Visible}}">
+                                        <Run Text="{Binding WorkModeApp, Mode=OneWay}" /><Run Text=" FOUND" />
+                                    </TextBlock>
+                                    <TextBlock Text="Work mode" Style="{StaticResource H3}" />
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource BodyText}" Margin="0,10,0,8"
+                                           Text="When your creative app or game opens, it takes priority and the rest of the PC steps aside. All restored on close." />
+                                <Button Content="ABOUT WORK MODES" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="workmodes" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Padding="22,16">
+                            <DockPanel>
+                                <Path Data="M12,3 L4,6 L4,12 C4,17 7.5,20 12,21 C16.5,20 20,17 20,12 L20,6 Z M9,12 L11,14 L15,10"
+                                      Stroke="{StaticResource Gold}" StrokeThickness="1.3" Width="20" Height="20" Stretch="Uniform" Margin="0,0,14,0" />
+                                <StackPanel>
+                                    <TextBlock Text="A restore point is kept before every change." FontSize="12" Foreground="{StaticResource Soft}" TextWrapping="Wrap" />
+                                    <Button Content="RESTORE POINTS" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="restore" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
+    <!-- PC Doctor page: the same findings, across the page. -->
+    <DataTemplate DataType="{x:Type vm:DoctorPage}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <DockPanel Margin="0,0,120,26">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Overview.LastScan}" Style="{StaticResource Eyebrow}" FontSize="11" />
+                    <TextBlock Style="{StaticResource Eyebrow}" FontSize="11">
+                        <Run Text="OPTIMIZER" /><Run Text="  /  " Foreground="{StaticResource Faint}" /><Run Text="PC DOCTOR" />
+                    </TextBlock>
+                </DockPanel>
+                <Grid Margin="0,0,0,26">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Display}"><Run Text="PC" /> <Run Text="Doctor" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                        <TextBlock FontWeight="Light" FontSize="15" Foreground="{StaticResource Soft}" Margin="0,10,0,0" TextWrapping="Wrap"
+                                   Text="The setup mistakes that cost the most performance, each explained in plain words. Settings Noctera can change safely have a gold button; the rest come with steps." />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="SCAN AGAIN" Command="{Binding Overview.ScanCommand}" Style="{StaticResource OutlineButton}"
+                            VerticalAlignment="Bottom" Margin="24,0,0,0" />
+                </Grid>
+                <ContentPresenter Content="{Binding Overview}" ContentTemplate="{StaticResource DoctorCard}" />
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
+    <!-- Restore points -->
+    <DataTemplate DataType="{x:Type vm:RestorePointsViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <TextBlock Style="{StaticResource Eyebrow}" FontSize="11" Margin="0,0,0,26">
+                    <Run Text="OPTIMIZER" /><Run Text="  /  " Foreground="{StaticResource Faint}" /><Run Text="RESTORE POINTS" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Restore" /> <Run Text="points" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock FontWeight="Light" FontSize="15" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap"
+                           Text="Every change Noctera makes is recorded here first, with what it replaced. Undo any of them in one click." />
+                <Border Style="{StaticResource Card}" Padding="24,10">
+                    <Grid>
+                        <ItemsControl ItemsSource="{Binding Items}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:RestorePointItem}">
+                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,0,0,1" Padding="0,14">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontFamily="{StaticResource Serif}" FontWeight="Medium" FontSize="19" Foreground="{StaticResource TextBright}" />
+                                                <TextBlock Foreground="{StaticResource Body}" FontSize="13" Margin="0,3,0,0">
+                                                    <Run Text="{Binding Change, Mode=OneWay}" /><Run Text="   ·   " Foreground="{StaticResource Faint}" /><Run Text="{Binding When, Mode=OneWay}" />
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Error}" Foreground="{StaticResource Amber}" FontSize="12" Margin="0,4,0,0"
+                                                           Visibility="{Binding HasError, Converter={StaticResource Visible}}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding State}" Style="{StaticResource Eyebrow}" VerticalAlignment="Center" Margin="0,0,18,0" />
+                                            <Button Grid.Column="2" Content="UNDO" Command="{Binding UndoCommand}" Style="{StaticResource SmallOutline}" VerticalAlignment="Center"
+                                                    Visibility="{Binding IsUndone, Converter={StaticResource Hidden}}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource BodyText}" Margin="0,14" Visibility="{Binding IsEmpty, Converter={StaticResource Visible}}"
+                                   Text="No changes yet. When you refine something, it appears here first." />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
+    <!-- Pages coming in later versions -->
+    <DataTemplate DataType="{x:Type vm:ComingSoonPage}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32" MaxWidth="760" HorizontalAlignment="Left">
+                <TextBlock Style="{StaticResource Eyebrow}" FontSize="11" Margin="0,0,0,26">
+                    <Run Text="OPTIMIZER" /><Run Text="  /  " Foreground="{StaticResource Faint}" /><Run Text="{Binding Section, Mode=OneWay}" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource Display}">
+                    <Run Text="{Binding Title, Mode=OneWay}" /> <Run Text="{Binding TitleAccent, Mode=OneWay}" FontStyle="Italic" Foreground="{StaticResource GoldLight}" />
+                </TextBlock>
+                <TextBlock Text="{Binding Description}" FontWeight="Light" FontSize="15" LineHeight="24" Foreground="{StaticResource Soft}" Margin="0,12,0,26" TextWrapping="Wrap" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="ARRIVING IN A LATER VERSION" Style="{StaticResource Eyebrow}" Margin="0,0,0,8" />
+                        <ItemsControl ItemsSource="{Binding Points}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Rectangle Width="6" Height="6" Fill="{StaticResource Gold}" Margin="0,0,16,0" VerticalAlignment="Center">
+                                                <Rectangle.RenderTransform><RotateTransform Angle="45" CenterX="3" CenterY="3" /></Rectangle.RenderTransform>
+                                            </Rectangle>
+                                            <TextBlock Text="{Binding}" Foreground="{StaticResource Text}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+</ResourceDictionary>
