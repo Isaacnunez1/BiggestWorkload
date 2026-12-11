@@ -1,0 +1,227 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace Noctera.Core.Snapshots;
+
+/// <summary>What the person chose on the Snapshots page.</summary>
+public sealed record SnapshotSettings
+{
+    public bool Enabled { get; init; }
+    /// <summary>Folders whose project files are kept, subfolders included.</summary>
+    public List<string> Folders { get; init; } = [];
+    /// <summary>Where the copies go. Null means the default, in AppData\Local\Noctera\Snapshots.</summary>
+    public string? Root { get; init; }
+    /// <summary>The most space snapshots may take, in GB. The oldest go first; the newest of each file never does.</summary>
+    public int BudgetGb { get; init; } = 25;
+}
+
+/// <summary>Which files are project files worth keeping, and which are temporary or the apps' own backups.</summary>
+public static class SnapshotRules
+{
+    public static readonly IReadOnlyDictionary<string, string> ProjectTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        [".3dm"] = "Rhino", [".gh"] = "Grasshopper", [".ghx"] = "Grasshopper",
+        [".zpr"] = "ZBrush", [".ztl"] = "ZBrush",
+        [".blend"] = "Blender",
+        [".max"] = "3ds Max", [".ma"] = "Maya", [".mb"] = "Maya",
+        [".c4d"] = "Cinema 4D", [".hip"] = "Houdini", [".hiplc"] = "Houdini", [".hipnc"] = "Houdini",
+        [".skp"] = "SketchUp", [".spp"] = "Substance 3D Painter", [".bip"] = "KeyShot",
+        [".psd"] = "Photoshop", [".psb"] = "Photoshop", [".ai"] = "Illustrator",
+        [".prproj"] = "Premiere Pro", [".aep"] = "After Effects",
+    };
+
+    public static bool IsProjectFile(string path)
+    {
+        var name = Path.GetFileName(path.Replace('\\', '/'));
+        if (name.Length == 0 || name.StartsWith("~$") || name.StartsWith('.') || name.StartsWith("~")) return false;
+        if (!ProjectTypes.ContainsKey(Path.GetExtension(name))) return false;
+        // Apps' own autosave and backup folders, and anything inside Noctera's snapshots.
+        var p = path.Replace('/', '\\');
+        return !p.Contains(@"\QuickSave\", StringComparison.OrdinalIgnoreCase)
+               && !p.Contains(@"\AutoSave\", StringComparison.OrdinalIgnoreCase)
+               && !p.Contains(@"\Noctera\Snapshots\", StringComparison.OrdinalIgnoreCase)
+               && !p.Contains(@"\Noctera Snapshots\", StringComparison.OrdinalIgnoreCase);
+    }
+}
+
+public sealed record SnapshotVersion(string Path, DateTime TakenAt, long Size);
+
+/// <summary>One project file and its kept copies, newest first.</summary>
+public sealed record SnapshotFile(string Source, string Folder, IReadOnlyList<SnapshotVersion> Versions)
+{
+    public string Name => System.IO.Path.GetFileName(Source.Replace('\\', '/'));
+    public long Size => Versions.Sum(v => v.Size);
+}
+
+public enum SnapshotOutcome { Taken, Replaced, Unchanged, Busy, Missing }
+
+/// <summary>
+/// Keeps timed copies of project files: a folder per file, a copy per version named by its time.
+/// Never touches the original files except to read them.
+/// </summary>
+public sealed class SnapshotStore(string root)
+{
+    private const string TimeFormat = "yyyy-MM-dd HH-mm-ss";
+    public static readonly TimeSpan Burst = TimeSpan.FromMinutes(10);
+
+    public static string DefaultRoot => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Noctera", "Snapshots");
+
+    public string Root { get; } = root;
+
+    /// <summary>
+    /// Copies the file. Saves within ten minutes of the last copy replace it, so each ten minutes keeps its latest save.
+    /// A file the app is still writing is reported Busy, to be tried again shortly.
+    /// </summary>
+    public async Task<SnapshotOutcome> TakeAsync(string source, DateTime now, CancellationToken ct = default)
+    {
+        var info = new FileInfo(source);
+        if (!info.Exists) return SnapshotOutcome.Missing;
+        var folder = FolderFor(source);
+        Directory.CreateDirectory(folder);
+        await File.WriteAllTextAsync(Path.Combine(folder, "source.txt"), source, ct);
+
+        var stamp = Path.Combine(folder, "last-write.txt");
+        var written = info.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture);
+        if (File.Exists(stamp) && await File.ReadAllTextAsync(stamp, ct) == written) return SnapshotOutcome.Unchanged;
+
+        var target = Path.Combine(folder, now.ToString(TimeFormat, CultureInfo.InvariantCulture) + info.Extension.ToLowerInvariant());
+        var partial = target + ".partial";
+        try
+        {
+            await using (var from = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 20, useAsync: true))
+            await using (var to = new FileStream(partial, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20, useAsync: true))
+                await from.CopyToAsync(to, ct);
+            // If the app saved again while copying, this copy may be half old and half new: try again later.
+            info.Refresh();
+            if (info.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture) != written) { File.Delete(partial); return SnapshotOutcome.Busy; }
+            File.Move(partial, target, overwrite: true);
+        }
+        catch (IOException)
+        {
+            if (File.Exists(partial)) File.Delete(partial);
+            return SnapshotOutcome.Busy;
+        }
+
+        await File.WriteAllTextAsync(stamp, written, ct);
+        var previous = Versions(folder).Where(v => v.Path != target).FirstOrDefault();
+        if (previous is not null && now - previous.TakenAt < Burst && now >= previous.TakenAt)
+        {
+            File.Delete(previous.Path);
+            return SnapshotOutcome.Replaced;
+        }
+        return SnapshotOutcome.Taken;
+    }
+
+    public IReadOnlyList<SnapshotFile> List()
+    {
+        if (!Directory.Exists(Root)) return [];
+        var files = new List<SnapshotFile>();
+        foreach (var folder in Directory.GetDirectories(Root))
+        {
+            var sourceFile = Path.Combine(folder, "source.txt");
+            if (!File.Exists(sourceFile)) continue;
+            var versions = Versions(folder);
+            if (versions.Count > 0) files.Add(new SnapshotFile(File.ReadAllText(sourceFile).Trim(), folder, versions));
+        }
+        return files.OrderByDescending(f => f.Versions[0].TakenAt).ToList();
+    }
+
+    /// <summary>
+    /// Thins old copies: every copy from the last day; the last of each day for 30 days; the last of each week after that.
+    /// Then, if over the budget, removes the oldest copies anywhere, but never the newest copy of a file.
+    /// Returns the bytes freed.
+    /// </summary>
+    public long Prune(DateTime now, long budgetBytes)
+    {
+        long freed = 0;
+        var keep = new List<SnapshotVersion>();
+        var newest = new HashSet<string>();
+        foreach (var file in List())
+        {
+            newest.Add(file.Versions[0].Path);
+            var seenDays = new HashSet<DateTime>();
+            var seenWeeks = new HashSet<(int, int)>();
+            foreach (var v in file.Versions) // newest first, so the first of each day or week seen is its last copy
+            {
+                var age = now - v.TakenAt;
+                var kept = age <= TimeSpan.FromDays(1) || v.Path == file.Versions[0].Path
+                    || (age <= TimeSpan.FromDays(30) ? seenDays.Add(v.TakenAt.Date)
+                        : seenWeeks.Add((ISOWeek.GetYear(v.TakenAt), ISOWeek.GetWeekOfYear(v.TakenAt))));
+                if (kept) keep.Add(v);
+                else freed += Delete(v);
+            }
+        }
+
+        var total = keep.Sum(v => v.Size);
+        foreach (var v in keep.Where(v => !newest.Contains(v.Path)).OrderBy(v => v.TakenAt))
+        {
+            if (total <= budgetBytes) break;
+            total -= v.Size;
+            freed += Delete(v);
+        }
+        return freed;
+    }
+
+    /// <summary>Puts a copy of a version next to the original, named so it never replaces it.</summary>
+    public string RestoreCopy(SnapshotFile file, SnapshotVersion version)
+    {
+        var dir = Path.GetDirectoryName(file.Source);
+        if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir))
+            dir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        var name = Path.GetFileNameWithoutExtension(file.Source);
+        var ext = Path.GetExtension(file.Source);
+        var label = version.TakenAt.ToString("d MMM HH-mm", CultureInfo.InvariantCulture);
+        var target = Path.Combine(dir, $"{name} (snapshot {label}){ext}");
+        for (var i = 2; File.Exists(target); i++) target = Path.Combine(dir, $"{name} (snapshot {label}) {i}{ext}");
+        File.Copy(version.Path, target);
+        return target;
+    }
+
+    private string FolderFor(string source)
+    {
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source.ToLowerInvariant())))[..8];
+        var name = Path.GetFileName(source.Replace('\\', '/'));
+        foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+        return Path.Combine(Root, $"{name}-{hash}");
+    }
+
+    private static List<SnapshotVersion> Versions(string folder) =>
+        Directory.GetFiles(folder)
+            .Select(f => (Path: f, Name: Path.GetFileNameWithoutExtension(f)))
+            .Where(f => !f.Path.EndsWith(".txt") && !f.Path.EndsWith(".partial"))
+            .Select(f => DateTime.TryParseExact(f.Name, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)
+                ? new SnapshotVersion(f.Path, t, new FileInfo(f.Path).Length) : null)
+            .OfType<SnapshotVersion>()
+            .OrderByDescending(v => v.TakenAt)
+            .ToList();
+
+    private static long Delete(SnapshotVersion v)
+    {
+        try { File.Delete(v.Path); return v.Size; }
+        catch (IOException) { return 0; }
+        catch (UnauthorizedAccessException) { return 0; }
+    }
+}
+
+public sealed class SnapshotSettingsStore(string file)
+{
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+
+    public static string DefaultFile => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Noctera", "snapshot-settings.json");
+
+    public SnapshotSettings Load()
+    {
+        try { return File.Exists(file) ? JsonSerializer.Deserialize<SnapshotSettings>(File.ReadAllText(file), Json) ?? new() : new(); }
+        catch (Exception e) when (e is JsonException or IOException) { return new(); }
+    }
+
+    public void Save(SnapshotSettings s)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, JsonSerializer.Serialize(s, Json));
+    }
+}

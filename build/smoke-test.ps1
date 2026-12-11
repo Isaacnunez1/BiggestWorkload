@@ -115,6 +115,12 @@ Click-Button $root 'Overview'
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-work-mode-active'
 
+Click-Button $root 'Snapshots'
+Start-Sleep -Seconds 1
+Click-Button $root 'Show copies of Pavilion facade.3dm'
+Start-Sleep -Seconds 1
+Save-Shot $p 'snapshots'
+
 Click-Button $root 'Settings'
 Start-Sleep -Seconds 1
 Save-Shot $p 'settings'

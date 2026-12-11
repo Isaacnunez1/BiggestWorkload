@@ -779,6 +779,139 @@
         </ScrollViewer>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type vm:SnapshotsViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <TextBlock Style="{StaticResource Eyebrow}" FontSize="11" Margin="0,0,0,26">
+                    <Run Text="OPTIMIZER" /><Run Text="  /  " Foreground="{StaticResource Faint}" /><Run Text="SNAPSHOTS" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Project" /> <Run Text="snapshots" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
+                           Text="Every time you save a project, Noctera keeps a timed copy, so a crash or a bad save costs minutes, not days. Your files are only read, never changed." />
+
+                <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="16,10" Margin="0,0,0,16"
+                        Visibility="{Binding HasError, Converter={StaticResource Visible}}">
+                    <TextBlock Text="{Binding Error}" Foreground="{StaticResource Amber}" TextWrapping="Wrap" />
+                </Border>
+                <Border Background="#14B9C4B0" BorderBrush="#33B9C4B0" BorderThickness="1" CornerRadius="3" Padding="16,10" Margin="0,0,0,16"
+                        Visibility="{Binding HasMessage, Converter={StaticResource Visible}}">
+                    <TextBlock Text="{Binding Message}" Foreground="{StaticResource Sage}" TextWrapping="Wrap" />
+                </Border>
+
+                <Border Style="{StaticResource Card}" Padding="24,20" Margin="0,0,0,22">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Enabled}" AutomationProperties.Name="Snapshots switch" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Summary}" FontFamily="{StaticResource Serif}" FontSize="20" Foreground="{StaticResource TextBright}" TextWrapping="Wrap" Margin="0,0,24,0" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+
+                <Grid Margin="0,0,0,22">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="22" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <TextBlock Text="WATCHED FOLDERS" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
+                            <ItemsControl ItemsSource="{Binding Folders}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:FolderItem}">
+                                        <DockPanel Margin="0,0,0,10">
+                                            <Button DockPanel.Dock="Right" Content="{Binding Action}" Command="{Binding Command}" Style="{StaticResource LinkButton}"
+                                                    AutomationProperties.Name="{Binding ActionName}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                            <TextBlock Text="{Binding Path}" Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Path}" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Content="ADD A FOLDER" Command="{Binding AddFolderCommand}" Style="{StaticResource OutlineButton}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+                            <StackPanel Margin="0,18,0,0" Visibility="{Binding HasSuggestions, Converter={StaticResource Visible}}">
+                                <TextBlock Text="WHERE YOU HAVE BEEN WORKING" Style="{StaticResource Eyebrow}" Margin="0,0,0,8" />
+                                <ItemsControl ItemsSource="{Binding Suggestions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:FolderItem}">
+                                            <DockPanel Margin="0,0,0,8">
+                                                <Button DockPanel.Dock="Right" Content="{Binding Action}" Command="{Binding Command}" Style="{StaticResource LinkButton}"
+                                                        AutomationProperties.Name="{Binding ActionName}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                                <TextBlock Text="{Binding Path}" Foreground="{StaticResource Soft}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Path}" />
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                        <StackPanel>
+                            <TextBlock Text="KEPT IN" Style="{StaticResource Eyebrow}" Margin="0,0,0,8" />
+                            <TextBlock Text="{Binding RootText}" Foreground="{StaticResource Text}" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="CHANGE" Command="{Binding ChangeRootCommand}" Style="{StaticResource LinkButton}" Margin="0,0,18,0" />
+                                <Button Content="OPEN" Command="{Binding OpenRootCommand}" Style="{StaticResource LinkButton}" />
+                            </StackPanel>
+                            <TextBlock Text="Another drive is safest: copies there survive this one failing." Style="{StaticResource BodyText}" FontSize="12" Margin="0,6,0,18" />
+
+                            <TextBlock Text="SPACE THEY MAY USE" Style="{StaticResource Eyebrow}" Margin="0,0,0,8" />
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="−" Command="{Binding LessSpaceCommand}" Style="{StaticResource OutlineButton}" Padding="14,4" AutomationProperties.Name="Less space" />
+                                <TextBlock Text="{Binding BudgetText}" FontFamily="{StaticResource Serif}" FontSize="26" Foreground="{StaticResource TextBright}" Margin="18,0" VerticalAlignment="Center" MinWidth="80" TextAlignment="Center" />
+                                <Button Content="+" Command="{Binding MoreSpaceCommand}" Style="{StaticResource OutlineButton}" Padding="14,4" AutomationProperties.Name="More space" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,10,0,0"
+                                       Text="A copy every 10 minutes from the last day, one a day for a month, then one a week. At the limit the oldest go first; the newest copy of each file always stays." />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <Border Style="{StaticResource Card}" Padding="24,6" Visibility="{Binding HasFiles, Converter={StaticResource Visible}}">
+                    <StackPanel>
+                        <TextBlock Text="KEPT FILES" Style="{StaticResource Eyebrow}" Margin="0,14,0,4" />
+                        <ItemsControl ItemsSource="{Binding Files}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:SnapshotFileItem}">
+                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,14">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" Style="{StaticResource LinkButton}"
+                                                        AutomationProperties.Name="{Binding ToggleName}" VerticalAlignment="Center" />
+                                                <StackPanel Margin="0,0,24,0">
+                                                    <TextBlock Text="{Binding Name}" FontFamily="{StaticResource Serif}" FontSize="19" Foreground="{StaticResource TextBright}" />
+                                                    <TextBlock FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
+                                                        <Run Text="{Binding Latest, Mode=OneWay}" Foreground="{StaticResource Sage}" /><Run Text="   ·   " /><Run Text="{Binding CountText, Mode=OneWay}" /><Run Text="   ·   " /><Run Text="{Binding Folder, Mode=OneWay}" />
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <ItemsControl ItemsSource="{Binding Versions}" Margin="0,10,0,0" Visibility="{Binding IsExpanded, Converter={StaticResource Visible}}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="{x:Type vm:VersionItem}">
+                                                        <DockPanel Margin="18,4,0,4">
+                                                            <Button DockPanel.Dock="Right" Content="RESTORE A COPY" Command="{Binding RestoreCommand}" Style="{StaticResource LinkButton}"
+                                                                    AutomationProperties.Name="{Binding RestoreName}" />
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,24,0" VerticalAlignment="Center" />
+                                                            <TextBlock Text="{Binding When}" Foreground="{StaticResource Text}" VerticalAlignment="Center" />
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,16,0,0" Foreground="{StaticResource Muted}"
+                           Text="Restoring puts the copy next to your file with the time in its name; your file is never replaced. Kept: Rhino, Grasshopper, ZBrush, Blender, Maya, 3ds Max, Cinema 4D, Houdini, SketchUp, Substance, KeyShot, Photoshop, Illustrator, Premiere Pro and After Effects files. Works while Noctera is running, including from the tray." />
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
     <!-- Pages coming in later versions -->
     <DataTemplate DataType="{x:Type vm:ComingSoonPage}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">

@@ -5,6 +5,7 @@ using Noctera.Core.Doctor;
 using Noctera.Core.Hardware;
 using Noctera.Core.Proof;
 using Noctera.Core.Restore;
+using Noctera.Core.Snapshots;
 using Noctera.Core.WorkModes;
 
 namespace Noctera.App;
@@ -22,6 +23,7 @@ public sealed class AppServices
     public required WorkModeController WorkModes { get; init; }
     public required ProcessWatcher Watcher { get; init; }
     public required IWindowInfo Windows { get; init; }
+    public required SnapshotService Snapshots { get; init; }
     /// <summary>Demo mode shows a sample PC and changes nothing on this one.</summary>
     public bool IsDemo { get; init; }
 
@@ -45,6 +47,7 @@ public sealed class AppServices
                 WorkModes = new WorkModeController(new DemoWorkModeSystem(), new WorkModeStore(folder)),
                 Watcher = new ProcessWatcher(demo: true),
                 Windows = new DemoWindowInfo(),
+                Snapshots = new SnapshotService(new SnapshotSettingsStore(Path.Combine(folder, "snapshot-settings.json")), demo: true, Path.Combine(folder, "Snapshots")),
             };
         }
 
@@ -61,6 +64,7 @@ public sealed class AppServices
             WorkModes = new WorkModeController(new WindowsWorkModeSystem(), new WorkModeStore(WorkModeStore.DefaultFolder)),
             Watcher = new ProcessWatcher(demo: false),
             Windows = new WindowsWindowInfo(),
+            Snapshots = new SnapshotService(new SnapshotSettingsStore(SnapshotSettingsStore.DefaultFile), demo: false, ""),
         };
     }
 

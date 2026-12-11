@@ -1,0 +1,212 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using System.Windows.Input;
+using Noctera.App.Platform;
+using Noctera.Core.Snapshots;
+
+namespace Noctera.App.ViewModels;
+
+/// <summary>The Snapshots page: which folders are kept, where the copies go, and every kept version.</summary>
+public sealed class SnapshotsViewModel : ObservableObject
+{
+    private static readonly int[] Budgets = [5, 10, 25, 50, 100, 250, 500];
+    private readonly SnapshotService _service;
+    private readonly bool _demo;
+    private string? _message;
+    private string? _error;
+
+    public SnapshotsViewModel(SnapshotService service, bool demo)
+    {
+        _service = service;
+        _demo = demo;
+        service.Changed += Refresh;
+        AddFolderCommand = new RelayCommand(AddFolder);
+        ChangeRootCommand = new RelayCommand(ChangeRoot, () => !_demo);
+        MoreSpaceCommand = new RelayCommand(() => StepBudget(+1), () => S.BudgetGb < Budgets[^1]);
+        LessSpaceCommand = new RelayCommand(() => StepBudget(-1), () => S.BudgetGb > Budgets[0]);
+        OpenRootCommand = new RelayCommand(() => Open(_service.Store.Root), () => !_demo);
+        Refresh();
+    }
+
+    private SnapshotSettings S => _service.Settings;
+
+    public bool Enabled { get => S.Enabled; set => _service.Update(S with { Enabled = value }); }
+    public ObservableCollection<FolderItem> Folders { get; } = [];
+    public ObservableCollection<FolderItem> Suggestions { get; } = [];
+    public ObservableCollection<SnapshotFileItem> Files { get; } = [];
+    public bool HasFolders => Folders.Count > 0;
+    public bool HasSuggestions => Suggestions.Count > 0;
+    public bool HasFiles => Files.Count > 0;
+    public string RootText => _demo ? @"C:\Users\you\AppData\Local\Noctera\Snapshots" : _service.Store.Root;
+    public string BudgetText => $"{S.BudgetGb} GB";
+    public string Summary { get; private set; } = "";
+    public string? Message { get => _message; private set { Set(ref _message, value); Raise(nameof(HasMessage)); } }
+    public bool HasMessage => Message is not null;
+    public string? Error { get => _error; private set { Set(ref _error, value); Raise(nameof(HasError)); } }
+    public bool HasError => Error is not null;
+
+    public ICommand AddFolderCommand { get; }
+    public ICommand ChangeRootCommand { get; }
+    public ICommand MoreSpaceCommand { get; }
+    public ICommand LessSpaceCommand { get; }
+    public ICommand OpenRootCommand { get; }
+
+    public void Open()
+    {
+        if (_demo) { Refresh(); return; }
+        _ = Task.Run(SnapshotService.SuggestFolders).ContinueWith(t =>
+        {
+            Suggestions.Clear();
+            foreach (var f in t.Result.Where(f => !S.Folders.Any(x => IsInside(f, x))))
+                Suggestions.Add(new FolderItem(f, "ADD", () => AddPath(f)));
+            Raise(nameof(HasSuggestions));
+        }, TaskScheduler.FromCurrentSynchronizationContext());
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        Folders.Clear();
+        foreach (var f in S.Folders) Folders.Add(new FolderItem(f, "REMOVE", () => _service.Update(S with { Folders = S.Folders.Where(x => x != f).ToList() })));
+
+        var files = _service.Store.List();
+        Files.Clear();
+        foreach (var f in files) Files.Add(new SnapshotFileItem(f, Restore, _demo));
+        var size = files.Sum(f => f.Size);
+        var copies = files.Sum(f => f.Versions.Count);
+        Summary = !S.Enabled ? "Off. Nothing is copied."
+            : S.Folders.Count == 0 ? "On, but no folders chosen yet. Add the folders you keep projects in."
+            : $"Keeping {Format.Count(files.Count).ToLowerInvariant()} files in {copies} copies · {Format.Bytes(size)} of {S.BudgetGb} GB."
+              + (_service.LastActivity is { } a ? " " + a : "");
+
+        foreach (var n in new[] { nameof(Enabled), nameof(HasFolders), nameof(HasFiles), nameof(RootText), nameof(BudgetText), nameof(Summary) }) Raise(n);
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private void AddFolder()
+    {
+        if (_demo) { Message = "Demo mode: folders are not added."; return; }
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Choose a folder you keep projects in" };
+        if (dialog.ShowDialog() == true) AddPath(dialog.FolderName);
+    }
+
+    private void AddPath(string folder)
+    {
+        var problem = Problem(folder);
+        if (problem is not null) { Error = problem; return; }
+        Error = null;
+        _service.Update(S with { Enabled = true, Folders = S.Folders.Where(x => !IsInside(x, folder)).Append(folder).ToList() });
+        Message = $"Watching {folder}. Files saved there in the last three days are being copied now.";
+        foreach (var s in Suggestions.Where(s => IsInside(s.Path, folder)).ToList()) Suggestions.Remove(s);
+        Raise(nameof(HasSuggestions));
+    }
+
+    /// <summary>Whole drives and system folders are refused: watching them would copy far too much.</summary>
+    private string? Problem(string folder)
+    {
+        var full = Path.GetFullPath(folder).TrimEnd('\\');
+        if (Path.GetPathRoot(full)?.TrimEnd('\\') == full) return "Choose a project folder rather than a whole drive.";
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('\\');
+        if (string.Equals(full, home, StringComparison.OrdinalIgnoreCase)) return "Choose a project folder rather than your whole user folder.";
+        foreach (var sys in new[] { Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 })
+            if (IsInside(full, Environment.GetFolderPath(sys))) return "Choose a folder of your own projects, not a program or Windows folder.";
+        if (IsInside(full, _service.Store.Root) || IsInside(_service.Store.Root, full)) return "That folder holds the snapshots themselves. Choose another.";
+        if (S.Folders.Any(x => IsInside(full, x))) return "That folder is already watched.";
+        return null;
+    }
+
+    private static bool IsInside(string path, string folder)
+    {
+        var p = Path.GetFullPath(path).TrimEnd('\\') + "\\";
+        var f = Path.GetFullPath(folder).TrimEnd('\\') + "\\";
+        return p.StartsWith(f, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void ChangeRoot()
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Choose where snapshots are kept (another drive is safest)" };
+        if (dialog.ShowDialog() != true) return;
+        if (S.Folders.Any(f => IsInside(dialog.FolderName, f))) { Error = "Keep snapshots outside the folders being watched."; return; }
+        Error = null;
+        _service.Update(S with { Root = Path.Combine(dialog.FolderName, "Noctera Snapshots") });
+        Message = "New snapshots go to the new place. Earlier ones stay where they were.";
+    }
+
+    private void StepBudget(int step)
+    {
+        var i = Array.IndexOf(Budgets, S.BudgetGb);
+        if (i < 0) i = 2;
+        _service.Update(S with { BudgetGb = Budgets[Math.Clamp(i + step, 0, Budgets.Length - 1)] });
+    }
+
+    private void Restore(SnapshotFile file, SnapshotVersion version)
+    {
+        if (_demo) { Message = $"Demo mode: would put {file.Name} from {version.TakenAt:d MMM HH:mm} next to the original."; return; }
+        try
+        {
+            var path = _service.Store.RestoreCopy(file, version);
+            Error = null;
+            Message = $"Restored as \"{Path.GetFileName(path)}\" next to the original, which is unchanged.";
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Error = "Could not restore it: " + e.Message;
+        }
+    }
+
+    private static void Open(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+    }
+}
+
+public sealed class FolderItem(string path, string action, Action run)
+{
+    public string Path { get; } = path;
+    public string Action { get; } = action;
+    public string ActionName => $"{Action.ToLowerInvariant()} {Path}";
+    public ICommand Command { get; } = new RelayCommand(run);
+}
+
+public sealed class SnapshotFileItem : ObservableObject
+{
+    private bool _expanded;
+
+    public SnapshotFileItem(SnapshotFile file, Action<SnapshotFile, SnapshotVersion> restore, bool demo)
+    {
+        Name = file.Name;
+        Folder = System.IO.Path.GetDirectoryName(file.Source) ?? "";
+        var latest = file.Versions[0].TakenAt;
+        Latest = latest.Date == DateTime.Today ? $"Last kept {latest:HH:mm} today"
+            : latest.Date == DateTime.Today.AddDays(-1) ? $"Last kept {latest:HH:mm} yesterday"
+            : $"Last kept {latest:d MMM}";
+        CountText = $"{file.Versions.Count} {(file.Versions.Count == 1 ? "copy" : "copies")} · {Format.Bytes(file.Size)}";
+        Versions = file.Versions.Select(v => new VersionItem(
+            v.TakenAt.Date == DateTime.Today ? $"Today {v.TakenAt:HH:mm}" : v.TakenAt.Date == DateTime.Today.AddDays(-1) ? $"Yesterday {v.TakenAt:HH:mm}" : v.TakenAt.ToString("ddd d MMM · HH:mm"),
+            Format.Bytes(v.Size), () => restore(file, v), $"Restore {Name} from {v.TakenAt:d MMM HH:mm}")).ToList();
+        ToggleCommand = new RelayCommand(() => IsExpanded = !IsExpanded);
+        OpenFolderCommand = new RelayCommand(() =>
+        {
+            if (!demo) Process.Start(new ProcessStartInfo("explorer.exe", $"\"{file.Folder}\"") { UseShellExecute = true });
+        });
+    }
+
+    public string Name { get; }
+    public string Folder { get; }
+    public string Latest { get; }
+    public string CountText { get; }
+    public IReadOnlyList<VersionItem> Versions { get; }
+    public bool IsExpanded { get => _expanded; set { Set(ref _expanded, value); Raise(nameof(ToggleText)); } }
+    public string ToggleText => IsExpanded ? "HIDE COPIES" : "SHOW COPIES";
+    public string ToggleName => $"Show copies of {Name}";
+    public ICommand ToggleCommand { get; }
+    public ICommand OpenFolderCommand { get; }
+}
+
+public sealed record VersionItem(string When, string Size, Action Restore, string RestoreName)
+{
+    public ICommand RestoreCommand { get; } = new RelayCommand(Restore);
+}

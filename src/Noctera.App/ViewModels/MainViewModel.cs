@@ -33,6 +33,8 @@ public sealed class MainViewModel : ObservableObject
         _pages["cleanup"] = Cleanup;
         WorkModes = new WorkModesViewModel(services, () => Overview.Profile);
         _pages["workmodes"] = WorkModes;
+        Snapshots = new SnapshotsViewModel(services.Snapshots, services.IsDemo);
+        _pages["snapshots"] = Snapshots;
         Proof = new ProofViewModel(services, () => Overview.Profile);
         Overview.Proof = Proof;
         _pages["proof"] = Proof;
@@ -49,6 +51,7 @@ public sealed class MainViewModel : ObservableObject
     public ProofViewModel Proof { get; }
     public WorkModesViewModel WorkModes { get; }
     public SettingsViewModel Settings { get; }
+    public SnapshotsViewModel Snapshots { get; }
     public ICommand NavigateCommand { get; }
 
     public ObservableCollection<NavItem> OptimizerPages { get; } =
@@ -57,6 +60,7 @@ public sealed class MainViewModel : ObservableObject
         new("doctor", "PC Doctor"),
         new("cleanup", "Clean up"),
         new("workmodes", "Work modes"),
+        new("snapshots", "Snapshots"),
         new("proof", "Proof"),
         new("restore", "Restore points"),
     ];
@@ -70,6 +74,7 @@ public sealed class MainViewModel : ObservableObject
         if (page is RestorePointsViewModel r) _ = r.LoadAsync();
         if (page is CleanupViewModel c) _ = c.OpenAsync();
         if (page is WorkModesViewModel w) w.Open();
+        if (page is SnapshotsViewModel sn) sn.Open();
         CurrentKey = key;
         CurrentPage = page;
     }

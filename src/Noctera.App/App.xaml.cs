@@ -61,6 +61,7 @@ public partial class App : Application
         _ = _main.Overview.ScanAsync();
         services.Watcher.OnBackground = running => services.WorkModes.Tick(running, DateTimeOffset.Now);
         services.Watcher.Start();
+        services.Snapshots.Start();
         SessionEnding += (_, _) => EndWorkMode();
 
         // Looks for a new version shortly after start, then a few times a day while running.
@@ -108,6 +109,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         EndWorkMode();
+        _services?.Snapshots.Dispose();
         _tray?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);
