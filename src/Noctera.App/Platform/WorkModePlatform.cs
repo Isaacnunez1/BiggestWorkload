@@ -86,6 +86,52 @@ internal sealed partial class WindowsWorkModeSystem : IWorkModeSystem
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { return null; }
     }
 
+    // Efficiency mode, through the same Windows setting Task Manager uses (power throttling of execution speed).
+    private const int ProcessPowerThrottling = 4;
+    private const uint ThrottleExecutionSpeed = 0x1;
+    private const uint QueryLimited = 0x1000, SetInformation = 0x0200;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PowerThrottlingState { public uint Version, ControlMask, StateMask; }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+    [DllImport("kernel32.dll")]
+    private static extern bool CloseHandle(IntPtr handle);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetProcessInformation(IntPtr process, int cls, ref PowerThrottlingState info, int size);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetProcessInformation(IntPtr process, int cls, ref PowerThrottlingState info, int size);
+
+    public bool? GetEfficiencyMode(int pid, string exeName)
+    {
+        if (GetPriority(pid, exeName) is null) return null;
+        var h = OpenProcess(QueryLimited, false, pid);
+        if (h == IntPtr.Zero) return null;
+        try
+        {
+            var state = new PowerThrottlingState { Version = 1 };
+            if (!GetProcessInformation(h, ProcessPowerThrottling, ref state, Marshal.SizeOf<PowerThrottlingState>()))
+                return false; // this Windows cannot report it; treat as off
+            return (state.ControlMask & ThrottleExecutionSpeed) != 0 && (state.StateMask & ThrottleExecutionSpeed) != 0;
+        }
+        finally { CloseHandle(h); }
+    }
+
+    public bool SetEfficiencyMode(int pid, string exeName, bool on)
+    {
+        if (GetPriority(pid, exeName) is null) return false;
+        var h = OpenProcess(SetInformation, false, pid);
+        if (h == IntPtr.Zero) return false;
+        try
+        {
+            // "Off" hands the decision back to Windows rather than forcing full speed.
+            var state = new PowerThrottlingState { Version = 1, ControlMask = on ? ThrottleExecutionSpeed : 0, StateMask = on ? ThrottleExecutionSpeed : 0 };
+            return SetProcessInformation(h, ProcessPowerThrottling, ref state, Marshal.SizeOf<PowerThrottlingState>());
+        }
+        finally { CloseHandle(h); }
+    }
+
     public bool SetPriority(int pid, string exeName, ProcessPriority priority)
     {
         // Never above AboveNormal: High and RealTime can starve Windows itself.
@@ -119,6 +165,61 @@ internal sealed class DemoWorkModeSystem : IWorkModeSystem
     public bool SetPowerPlan(string id) { _plan = id; return true; }
     public ProcessPriority? GetPriority(int pid, string exeName) => _priority.GetValueOrDefault(pid, ProcessPriority.Normal);
     public bool SetPriority(int pid, string exeName, ProcessPriority priority) { _priority[pid] = priority; return true; }
+    private readonly HashSet<int> _efficient = [];
+    public bool? GetEfficiencyMode(int pid, string exeName) => _efficient.Contains(pid);
+    public bool SetEfficiencyMode(int pid, string exeName, bool on) { if (on) _efficient.Add(pid); else _efficient.Remove(pid); return true; }
+}
+
+/// <summary>Window titles and how busy each program is, to tell several copies of one app apart.</summary>
+public interface IWindowInfo
+{
+    string? Title(int pid);
+    /// <summary>Total processor time the program has used so far, or null if it has exited.</summary>
+    TimeSpan? CpuTime(int pid);
+}
+
+internal sealed class WindowsWindowInfo : IWindowInfo
+{
+    private delegate bool EnumProc(IntPtr hwnd, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc proc, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hwnd, uint cmd);
+    [DllImport("user32.dll")] private static extern int GetWindowThreadProcessId(IntPtr hwnd, out int pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int max);
+
+    public string? Title(int pid)
+    {
+        string? best = null;
+        EnumWindows((hwnd, _) =>
+        {
+            if (!IsWindowVisible(hwnd) || GetWindow(hwnd, 4 /* GW_OWNER */) != IntPtr.Zero) return true;
+            GetWindowThreadProcessId(hwnd, out var owner);
+            if (owner != pid) return true;
+            var sb = new StringBuilder(512);
+            if (GetWindowText(hwnd, sb, sb.Capacity) > 0 && (best is null || sb.Length > best.Length)) best = sb.ToString();
+            return true;
+        }, IntPtr.Zero);
+        return best;
+    }
+
+    public TimeSpan? CpuTime(int pid)
+    {
+        try { using var p = Process.GetProcessById(pid); return p.TotalProcessorTime; }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { return null; }
+    }
+}
+
+internal sealed class DemoWindowInfo : IWindowInfo
+{
+    private static readonly Dictionary<int, (string Title, double Cores)> Windows = new()
+    {
+        [7101] = ("Pavilion facade.3dm (1.2 GB) - Rhino 8 Commercial - Perspective", 1.0),
+        [7102] = ("Chair study.3dm (36 MB) - Rhino 8 Commercial - Top", 0.0),
+        [7103] = ("Site model.3dm (410 MB) - Rhino 8 Commercial - Perspective", 3.6),
+    };
+    private readonly DateTime _start = DateTime.UtcNow;
+    public string? Title(int pid) => Windows.TryGetValue(pid, out var w) ? w.Title : null;
+    public TimeSpan? CpuTime(int pid) => Windows.TryGetValue(pid, out var w) ? (DateTime.UtcNow - _start) * w.Cores : null;
 }
 
 /// <summary>
@@ -177,7 +278,9 @@ public sealed class ProcessWatcher
 
     private static IReadOnlyList<RunningProcess> DemoList() =>
     [
-        new(4242, "ZBrush.exe", @"C:\Program Files\Maxon ZBrush 2025\ZBrush.exe"),
+        new(7101, "Rhino.exe", @"C:\Program Files\Rhino 8\System\Rhino.exe"),
+        new(7102, "Rhino.exe", @"C:\Program Files\Rhino 8\System\Rhino.exe"),
+        new(7103, "Rhino.exe", @"C:\Program Files\Rhino 8\System\Rhino.exe"),
         new(5151, "OneDrive.exe", @"C:\Program Files\Microsoft OneDrive\OneDrive.exe"),
         new(5252, "Dropbox.exe", @"C:\Program Files (x86)\Dropbox\Client\Dropbox.exe"),
     ];

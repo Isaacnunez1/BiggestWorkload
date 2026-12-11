@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Input;
+using Noctera.App.Platform;
 using Noctera.Core.Hardware;
 using Noctera.Core.WorkModes;
 
@@ -11,15 +13,71 @@ public sealed class WorkModesViewModel : ObservableObject
     private readonly WorkModeController _controller;
     private readonly Func<HardwareProfile?> _profile;
     private readonly bool _demo;
+    private readonly IWindowInfo _windows;
+    private readonly Dictionary<int, (TimeSpan Cpu, DateTime At)> _lastCpu = [];
 
     public WorkModesViewModel(AppServices services, Func<HardwareProfile?> profile)
     {
         _controller = services.WorkModes;
         _profile = profile;
         _demo = services.IsDemo;
+        _windows = services.Windows;
         _controller.Changed += () => Application.Current?.Dispatcher.BeginInvoke(Refresh);
+        services.Watcher.Changed += _ => UpdateActivity(); // every few seconds: how busy each window is
         Refresh();
     }
+
+    /// <summary>The app's windows, when it has more than one (Rhino opens each file in its own).</summary>
+    public ObservableCollection<FocusItem> Windows { get; } = [];
+    public bool HasWindows => Windows.Count > 1;
+    public string FocusIntro => _controller.Session is { } s
+        ? $"{s.Trigger} has {Format.Count(Windows.Count).ToLowerInvariant()} windows open. Focus one and it gets the fastest cores; the others wait in Windows' efficiency mode until you release it or close that file."
+        : "";
+
+    private void RebuildWindows()
+    {
+        var s = _controller.Session;
+        var procs = s?.AppProcesses ?? [];
+        if (!procs.Select(p => p.Pid).SequenceEqual(Windows.Select(w => w.Pid)))
+        {
+            Windows.Clear();
+            foreach (var p in procs.OrderBy(p => p.Pid))
+                Windows.Add(new FocusItem(p.Pid, Clean(_windows.Title(p.Pid), s!.Trigger, p.Pid), Focus, Release));
+        }
+        foreach (var w in Windows) w.IsFocused = s?.FocusPid == w.Pid;
+        UpdateActivity();
+        Raise(nameof(HasWindows));
+        Raise(nameof(FocusIntro));
+    }
+
+    /// <summary>"Chair.3dm (36 MB) - Rhino 8 Commercial - Top" → "Chair.3dm (36 MB)".</summary>
+    private static string Clean(string? title, string app, int pid)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return $"{app} window {pid}";
+        var cut = title.IndexOf(" - ", StringComparison.Ordinal);
+        var name = cut > 0 ? title[..cut] : title;
+        return name.Length > 70 ? name[..67] + "…" : name;
+    }
+
+    private void UpdateActivity()
+    {
+        if (Windows.Count < 2) return;
+        var now = DateTime.UtcNow;
+        foreach (var w in Windows)
+        {
+            if (_windows.CpuTime(w.Pid) is not { } cpu) { w.Activity = "Closing…"; continue; }
+            if (_lastCpu.TryGetValue(w.Pid, out var last) && now > last.At)
+            {
+                var cores = (cpu - last.Cpu).TotalSeconds / (now - last.At).TotalSeconds;
+                w.Activity = cores < 0.15 ? "Idle" : cores < 1.5 ? "Working · about 1 core" : $"Working hard · about {cores:0} cores";
+                w.IsBusy = cores >= 0.15;
+            }
+            _lastCpu[w.Pid] = (cpu, now);
+        }
+    }
+
+    private void Focus(int pid) => _ = Task.Run(() => _controller.Focus(pid));
+    private void Release() => _ = Task.Run(_controller.Release);
 
     private WorkModeSettings S => _controller.Settings;
 
@@ -73,6 +131,7 @@ public sealed class WorkModesViewModel : ObservableObject
             foreach (var name in found) Apps.Add(new WorkModeAppItem(name, !S.ExcludedApps.Contains(name), SetApp));
         }
 
+        RebuildWindows();
         Details.Clear();
         if (_controller.Session is { } s)
         {
@@ -80,6 +139,8 @@ public sealed class WorkModesViewModel : ObservableObject
             Details.Add(s.SetPlanName is { } plan
                 ? $"Power plan set to {plan}, from {s.PreviousPlanName}."
                 : S.PowerPlan ? "Power plan left as it was: already the fastest, on battery, or this PC has no faster plan." : "Power plan left as it was.");
+            if (s.FocusPid is { } f)
+                Details.Add($"Focused on {Windows.FirstOrDefault(w => w.Pid == f)?.Title ?? "one window"}. The other {s.Trigger} windows wait in efficiency mode.");
             var quiet = s.Lowered.Select(l => BackgroundApps.Known.GetValueOrDefault(l.ExeName, l.ExeName)).Distinct().ToList();
             if (quiet.Count > 0) Details.Add($"Stepped aside: {string.Join(", ", quiet)}. Still running, just after your app.");
         }
@@ -105,6 +166,30 @@ public sealed class WorkModeAppItem(string name, bool isOn, Action<string, bool>
     private bool _isOn = isOn;
     public string Name { get; } = name;
     public bool IsOn { get => _isOn; set { if (Set(ref _isOn, value)) changed(Name, value); } }
+}
+
+public sealed class FocusItem : ObservableObject
+{
+    private bool _isFocused;
+    private bool _isBusy;
+    private string _activity = "Measuring…";
+
+    public FocusItem(int pid, string title, Action<int> focus, Action release)
+    {
+        Pid = pid;
+        Title = title;
+        FocusCommand = new RelayCommand(() => focus(Pid));
+        ReleaseCommand = new RelayCommand(release);
+    }
+
+    public int Pid { get; }
+    public string Title { get; }
+    public string FocusName => "Focus " + Title;
+    public ICommand FocusCommand { get; }
+    public ICommand ReleaseCommand { get; }
+    public bool IsFocused { get => _isFocused; set => Set(ref _isFocused, value); }
+    public bool IsBusy { get => _isBusy; set => Set(ref _isBusy, value); }
+    public string Activity { get => _activity; set => Set(ref _activity, value); }
 }
 
 public sealed record WorkModeHistoryItem(string Trigger, string When, string Length);

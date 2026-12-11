@@ -35,6 +35,15 @@ public class WorkModeTests : IDisposable
             return true;
         }
 
+        public readonly HashSet<int> Efficient = [];
+        public bool? GetEfficiencyMode(int pid, string exe) => GetPriority(pid, exe) is null ? null : Efficient.Contains(pid);
+        public bool SetEfficiencyMode(int pid, string exe, bool on)
+        {
+            if (GetPriority(pid, exe) is null) return false;
+            if (on) Efficient.Add(pid); else Efficient.Remove(pid);
+            return true;
+        }
+
         public RunningProcess Run(int pid, string exe, string? path = null, ProcessPriority priority = ProcessPriority.Normal)
         {
             Processes[pid] = (exe, priority);
@@ -175,5 +184,92 @@ public class WorkModeTests : IDisposable
         Assert.Null(c.Session);
         Assert.Equal(FakeSystem.Balanced, _pc.Plan);
         Assert.Equal(ProcessPriority.Normal, _pc.Processes[10].Priority);
+    }
+
+    [Fact]
+    public void Focusing_one_rhino_file_slows_the_others_until_released()
+    {
+        var c = Controller();
+        var chair = _pc.Run(10, "Rhino.exe");
+        var facade = _pc.Run(11, "Rhino.exe");
+        var site = _pc.Run(12, "Rhino.exe");
+        c.Tick([chair, facade, site], T0);
+        Assert.All(new[] { 10, 11, 12 }, pid => Assert.Equal(ProcessPriority.AboveNormal, _pc.Processes[pid].Priority));
+
+        Assert.True(c.Focus(11));
+        Assert.Equal(ProcessPriority.AboveNormal, _pc.Processes[11].Priority);
+        Assert.Equal(ProcessPriority.BelowNormal, _pc.Processes[10].Priority);
+        Assert.Equal(ProcessPriority.BelowNormal, _pc.Processes[12].Priority);
+        Assert.Equal([10, 12], _pc.Efficient.Order());
+
+        c.Release();
+        Assert.Null(c.Session!.FocusPid);
+        Assert.All(new[] { 10, 11, 12 }, pid => Assert.Equal(ProcessPriority.AboveNormal, _pc.Processes[pid].Priority));
+        Assert.Empty(_pc.Efficient);
+    }
+
+    [Fact]
+    public void Closing_the_focused_file_gives_the_others_their_speed_back()
+    {
+        var c = Controller();
+        var a = _pc.Run(10, "Rhino.exe");
+        var b = _pc.Run(11, "Rhino.exe");
+        c.Tick([a, b], T0);
+        c.Focus(10);
+        _pc.Processes.Remove(10);
+        c.Tick([b], T0.AddMinutes(2));
+        Assert.Null(c.Session!.FocusPid);
+        Assert.Equal(ProcessPriority.AboveNormal, _pc.Processes[11].Priority);
+        Assert.Empty(_pc.Efficient);
+    }
+
+    [Fact]
+    public void A_file_opened_while_focused_waits_behind_the_focused_one()
+    {
+        var c = Controller();
+        var a = _pc.Run(10, "Rhino.exe");
+        c.Tick([a], T0);
+        c.Focus(10);
+        var late = _pc.Run(13, "Rhino.exe");
+        c.Tick([a, late], T0.AddMinutes(1));
+        Assert.Equal(ProcessPriority.BelowNormal, _pc.Processes[13].Priority);
+        Assert.Contains(13, _pc.Efficient);
+    }
+
+    [Fact]
+    public void Ending_the_work_mode_while_focused_puts_everything_back_to_normal()
+    {
+        var c = Controller();
+        var a = _pc.Run(10, "Rhino.exe");
+        var b = _pc.Run(11, "Rhino.exe");
+        c.Tick([a, b], T0);
+        c.Focus(10);
+        c.Stop();
+        Assert.All(new[] { 10, 11 }, pid => Assert.Equal(ProcessPriority.Normal, _pc.Processes[pid].Priority));
+        Assert.Empty(_pc.Efficient);
+        Assert.Equal(FakeSystem.Balanced, _pc.Plan);
+    }
+
+    [Fact]
+    public void Only_the_apps_own_windows_can_be_focused()
+    {
+        var c = Controller();
+        c.Tick([_pc.Run(10, "Rhino.exe"), _pc.Run(20, "OneDrive.exe")], T0);
+        Assert.False(c.Focus(20));
+        Assert.False(c.Focus(999));
+        Assert.Null(c.Session!.FocusPid);
+    }
+
+    [Fact]
+    public void Efficiency_mode_the_person_set_themselves_is_left_alone()
+    {
+        var c = Controller();
+        var a = _pc.Run(10, "Rhino.exe");
+        var b = _pc.Run(11, "Rhino.exe");
+        _pc.Efficient.Add(11);   // they had put this one in efficiency mode already
+        c.Tick([a, b], T0);
+        c.Focus(10);
+        c.Release();
+        Assert.Contains(11, _pc.Efficient);
     }
 }

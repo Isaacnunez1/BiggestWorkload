@@ -107,6 +107,10 @@ Save-Shot $p 'work-modes-off'
 Toggle-Box $root 'Work modes switch'
 Start-Sleep -Seconds 5
 Save-Shot $p 'work-modes-active'
+# The sample PC has three Rhino files open: focus the big one.
+Click-Button $root 'Focus Pavilion facade.3dm (1.2 GB)'
+Start-Sleep -Seconds 4
+Save-Shot $p 'work-modes-focused'
 Click-Button $root 'Overview'
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-work-mode-active'

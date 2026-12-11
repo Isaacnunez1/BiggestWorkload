@@ -26,7 +26,8 @@ public static class SampleProfiles
         Apps =
         [
             new InstalledApp("Blender", AppCategory.ThreeD) { LastUsed = today.AddDays(-2), TimeInFront = TimeSpan.FromHours(120), TimesOpened = 210 },
-            new InstalledApp("ZBrush", AppCategory.ThreeD) { IsRunning = true, LastUsed = today, TimeInFront = TimeSpan.FromHours(340), TimesOpened = 380 },
+            new InstalledApp("Rhino", AppCategory.ThreeD) { IsRunning = true, LastUsed = today, TimeInFront = TimeSpan.FromHours(520), TimesOpened = 640 },
+            new InstalledApp("ZBrush", AppCategory.ThreeD) { LastUsed = today.AddDays(-1), TimeInFront = TimeSpan.FromHours(340), TimesOpened = 380 },
             new InstalledApp("Steam", AppCategory.Gaming),
         ],
         ScannedAt = today,

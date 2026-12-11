@@ -32,6 +32,14 @@ public sealed record WorkModeSession
     public string? SetPlanName { get; init; }
     public List<PriorityChange> Raised { get; init; } = [];
     public List<PriorityChange> Lowered { get; init; } = [];
+    /// <summary>The app's own programs right now: one per open file for apps such as Rhino.</summary>
+    public List<RunningProcess> AppProcesses { get; init; } = [];
+    /// <summary>The one window the person chose to focus on, when they did.</summary>
+    public int? FocusPid { get; init; }
+    /// <summary>The app's other windows, slowed while one is focused.</summary>
+    public List<PriorityChange> Demoted { get; init; } = [];
+    /// <summary>The app's other windows put in efficiency mode while one is focused.</summary>
+    public List<RunningProcess> Throttled { get; init; } = [];
 }
 
 public sealed record PriorityChange(int Pid, string ExeName, ProcessPriority From, ProcessPriority To);
@@ -50,6 +58,12 @@ public interface IWorkModeSystem
     /// <summary>Priority of a process, or null if it has exited or is no longer that program.</summary>
     ProcessPriority? GetPriority(int pid, string exeName);
     bool SetPriority(int pid, string exeName, ProcessPriority priority);
+    /// <summary>
+    /// Windows' efficiency mode (as in Task Manager): the program runs on the efficiency cores
+    /// of hybrid processors such as Intel 12th gen and later. Null if it has exited or is not that program.
+    /// </summary>
+    bool? GetEfficiencyMode(int pid, string exeName);
+    bool SetEfficiencyMode(int pid, string exeName, bool on);
 }
 
 /// <summary>Sync and backup apps that can wait while you work or play. They are slowed, never closed.</summary>
@@ -226,14 +240,90 @@ public sealed class WorkModeController
             else
             {
                 // Same mode, perhaps a new app or new windows of it: raise those too, and catch new background apps.
-                var s = _session with { Trigger = trigger.Value.Name };
-                changed |= s.Trigger != _session.Trigger;
-                changed |= Raise(s, trigger.Value.Processes) | Quiet(s, running);
+                var app = trigger.Value.Processes;
+                if (_session.Trigger != trigger.Value.Name || (_session.FocusPid is { } f && app.All(p => p.Pid != f)))
+                {
+                    Unfocus(_session); // another app, or the focused file was closed
+                    changed = true;
+                }
+                var s = _session with { Trigger = trigger.Value.Name, AppProcesses = app.ToList(), FocusPid = _session.FocusPid };
+                changed |= s.Trigger != _session.Trigger || !s.AppProcesses.Select(p => p.Pid).SequenceEqual(_session.AppProcesses.Select(p => p.Pid));
+                changed |= Raise(s, app) | Quiet(s, running);
+                if (s.FocusPid is not null) changed |= Demote(s, app);
                 _session = s;
                 if (changed) _store.SaveSession(s);
             }
         }
         if (changed) Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Puts one of the app's windows first: it gets above-normal priority, and the app's other
+    /// windows drop to below normal and efficiency mode, until released, that file closes, or the work mode ends.
+    /// </summary>
+    public bool Focus(int pid)
+    {
+        lock (_gate)
+        {
+            if (_session is not { } s || s.AppProcesses.FirstOrDefault(p => p.Pid == pid) is not { } target) return false;
+            if (s.FocusPid is not null) Unfocus(s);
+            s = _session!;
+            if (_system.GetPriority(target.Pid, target.ExeName) == ProcessPriority.Normal &&
+                _system.SetPriority(target.Pid, target.ExeName, ProcessPriority.AboveNormal))
+                s.Raised.Add(new PriorityChange(target.Pid, target.ExeName, ProcessPriority.Normal, ProcessPriority.AboveNormal));
+            s = s with { FocusPid = pid };
+            Demote(s, s.AppProcesses);
+            _session = s;
+            _store.SaveSession(s);
+        }
+        Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>Gives every window of the app the same footing again.</summary>
+    public void Release()
+    {
+        lock (_gate)
+        {
+            if (_session is not { FocusPid: not null }) return;
+            Unfocus(_session);
+            _store.SaveSession(_session!);
+        }
+        Changed?.Invoke();
+    }
+
+    private bool Demote(WorkModeSession s, IReadOnlyList<RunningProcess> app)
+    {
+        var any = false;
+        foreach (var p in app.Where(p => p.Pid != s.FocusPid))
+        {
+            if (s.Demoted.All(d => d.Pid != p.Pid) &&
+                _system.GetPriority(p.Pid, p.ExeName) is { } now and (ProcessPriority.Normal or ProcessPriority.AboveNormal) &&
+                _system.SetPriority(p.Pid, p.ExeName, ProcessPriority.BelowNormal))
+            {
+                s.Demoted.Add(new PriorityChange(p.Pid, p.ExeName, now, ProcessPriority.BelowNormal));
+                any = true;
+            }
+            if (s.Throttled.All(t => t.Pid != p.Pid) &&
+                _system.GetEfficiencyMode(p.Pid, p.ExeName) == false &&
+                _system.SetEfficiencyMode(p.Pid, p.ExeName, true))
+            {
+                s.Throttled.Add(p);
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    private void Unfocus(WorkModeSession s)
+    {
+        foreach (var d in s.Demoted)
+            if (_system.GetPriority(d.Pid, d.ExeName) == d.To)
+                _system.SetPriority(d.Pid, d.ExeName, d.From);
+        foreach (var t in s.Throttled)
+            if (_system.GetEfficiencyMode(t.Pid, t.ExeName) is not false)
+                _system.SetEfficiencyMode(t.Pid, t.ExeName, false);
+        _session = s with { FocusPid = null, Demoted = [], Throttled = [] };
     }
 
     /// <summary>Ends any work mode now, for when Noctera closes or work modes are turned off.</summary>
@@ -250,7 +340,7 @@ public sealed class WorkModeController
 
     private void Start(string name, IReadOnlyList<RunningProcess> app, IReadOnlyList<RunningProcess> running, DateTimeOffset now)
     {
-        var s = new WorkModeSession { Trigger = name, Since = now };
+        var s = new WorkModeSession { Trigger = name, Since = now, AppProcesses = app.ToList() };
         if (Settings.PowerPlan && !_system.OnBattery && _system.FastPowerPlan() is { } fast && _system.ActivePowerPlan() is { } current
             && !string.Equals(current.Id, fast.Id, StringComparison.OrdinalIgnoreCase))
         {
@@ -296,6 +386,7 @@ public sealed class WorkModeController
 
     private void End(DateTimeOffset now)
     {
+        Unfocus(_session!);
         var s = _session!;
         if (s.PreviousPlan is { } previous &&
             string.Equals(_system.ActivePowerPlan()?.Id, s.SetPlan, StringComparison.OrdinalIgnoreCase))
