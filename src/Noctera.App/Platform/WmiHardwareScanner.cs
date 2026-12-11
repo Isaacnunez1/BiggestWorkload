@@ -228,8 +228,18 @@ internal sealed class WmiHardwareScanner : IHardwareScanner
         return AppCatalog.Merge(installed, Safe(RunningPrograms, []), Safe(UsageRecord, []));
     }
 
-    /// <summary>Program files of everything open right now.</summary>
-    private static IReadOnlyList<string> RunningPrograms()
+    /// <summary>Names of the known apps open right now. Cheap enough to check every few seconds.</summary>
+    internal static HashSet<string> RunningAppNames()
+    {
+        var names = new HashSet<string>();
+        foreach (var p in System.Diagnostics.Process.GetProcesses())
+            using (p)
+                if (AppCatalog.ByExe(p.ProcessName + ".exe") is { } k) names.Add(k.Name);
+        return names;
+    }
+
+    /// <summary>Program files of the known apps open right now.</summary>
+    internal static IReadOnlyList<string> RunningPrograms()
     {
         var paths = new List<string>();
         foreach (var p in System.Diagnostics.Process.GetProcesses())

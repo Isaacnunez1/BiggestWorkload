@@ -90,6 +90,36 @@ public class HardwareTests
     }
 
     [Fact]
+    public void Switching_from_zbrush_to_rhino_makes_rhino_the_main_app()
+    {
+        var zbrush = @"C:\Program Files\Maxon ZBrush 2025\ZBrush.exe";
+        var rhino = @"C:\Program Files\Rhino 8\System\Rhino.exe";
+        var apps = AppCatalog.Merge(AppCatalog.Recognise(["Rhino 8", "Maxon ZBrush 2025"]), [zbrush], []);
+        Assert.Equal("ZBrush", AppCatalog.MainCreativeApp(apps, Now)!.Name);
+
+        apps = AppCatalog.WithRunning(apps, [], Now.AddMinutes(5));          // ZBrush closed
+        Assert.Equal("ZBrush", AppCatalog.MainCreativeApp(apps, Now)!.Name);
+        Assert.False(apps.Single(a => a.Name == "ZBrush").IsRunning);
+
+        apps = AppCatalog.WithRunning(apps, [rhino], Now.AddMinutes(6));     // Rhino opened
+        Assert.Equal("Rhino", AppCatalog.MainCreativeApp(apps, Now)!.Name);
+
+        apps = AppCatalog.WithRunning(apps, [rhino, zbrush], Now.AddMinutes(9)); // ZBrush opened again alongside
+        Assert.Equal("ZBrush", AppCatalog.MainCreativeApp(apps, Now)!.Name);
+
+        apps = AppCatalog.WithRunning(apps, [rhino], Now.AddMinutes(12));    // ZBrush closed, Rhino still open
+        Assert.Equal("Rhino", AppCatalog.MainCreativeApp(apps, Now)!.Name);
+    }
+
+    [Fact]
+    public void An_app_opened_between_scans_is_added()
+    {
+        var apps = AppCatalog.WithRunning([], [@"D:\Portable\blender.exe"], Now);
+        Assert.Equal("Blender", Assert.Single(apps).Name);
+        Assert.True(apps[0].IsRunning);
+    }
+
+    [Fact]
     public void Games_are_never_the_main_creative_app()
     {
         var apps = AppCatalog.Merge(AppCatalog.Recognise(["Steam", "Blender 4.2"]), [@"C:\Steam\steam.exe"], []);

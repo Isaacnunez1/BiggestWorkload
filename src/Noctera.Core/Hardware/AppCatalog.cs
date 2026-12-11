@@ -103,14 +103,38 @@ public static class AppCatalog
     }
 
     /// <summary>
-    /// The creative app this person works in: one open right now; else the one used most recently
+    /// Updates which apps are open, between scans. An app that has just opened or just closed
+    /// counts as used now, so switching from ZBrush to Rhino makes Rhino the main app at once,
+    /// and after closing everything the one closed last stays the main app.
+    /// </summary>
+    public static IReadOnlyList<InstalledApp> WithRunning(IEnumerable<InstalledApp> apps, IEnumerable<string> runningExePaths, DateTime now)
+    {
+        var running = new Dictionary<string, string>();
+        foreach (var path in runningExePaths)
+            if (ByExe(path) is { } k) running.TryAdd(k.Name, path);
+
+        var result = apps.Select(a => running.ContainsKey(a.Name)
+                ? a.IsRunning ? a : a with { IsRunning = true, LastUsed = now }
+                : a.IsRunning ? a with { IsRunning = false, LastUsed = now } : a)
+            .ToList();
+        foreach (var (name, path) in running)
+            if (result.All(a => a.Name != name))
+            {
+                var k = Known.First(x => x.Name == name);
+                result.Add(new InstalledApp(k.Name, k.Category) { IsRunning = true, LastUsed = now, ExePath = IsFullPath(path) ? path : null });
+            }
+        return Order(result);
+    }
+
+    /// <summary>
+    /// The creative app this person works in: one open right now (the one opened last, if several); else the one used most recently
     /// in the last month (ties go to more time in front); else the one with the most time in front;
     /// else the first 3D app installed.
     /// </summary>
     public static InstalledApp? MainCreativeApp(IEnumerable<InstalledApp> apps, DateTime now)
     {
         var creative = apps.Where(a => a.Category != AppCategory.Gaming).ToList();
-        return creative.Where(a => a.IsRunning).OrderByDescending(a => a.TimeInFront).FirstOrDefault()
+        return creative.Where(a => a.IsRunning).OrderByDescending(a => a.LastUsed).ThenByDescending(a => a.TimeInFront).FirstOrDefault()
                ?? creative.Where(a => a.LastUsed is { } d && now - d < TimeSpan.FromDays(30))
                    .OrderByDescending(a => a.LastUsed!.Value.Date).ThenByDescending(a => a.TimeInFront).FirstOrDefault()
                ?? creative.Where(a => a.TimeInFront > TimeSpan.Zero).OrderByDescending(a => a.TimeInFront).FirstOrDefault()

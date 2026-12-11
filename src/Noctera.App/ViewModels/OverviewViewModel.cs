@@ -15,6 +15,9 @@ public sealed class OverviewViewModel : ObservableObject
     private readonly AppServices _services;
     private readonly Action<string> _navigate;
     private readonly DispatcherTimer _clock;
+    private readonly DispatcherTimer _appWatch;
+    private HashSet<string> _openApps = [];
+    private bool _checkingApps;
     private HardwareProfile? _profile;
     private bool _isScanning;
     private string _headline = "Your machine,";
@@ -35,6 +38,34 @@ public sealed class OverviewViewModel : ObservableObject
         _clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
         _clock.Tick += (_, _) => UpdateClock();
         _clock.Start();
+        // Notices when you switch creative apps, without a full scan. Not in demo mode: the sample PC's apps are made up.
+        _appWatch = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        _appWatch.Tick += async (_, _) => await CheckOpenAppsAsync();
+        if (!services.IsDemo) _appWatch.Start();
+    }
+
+    private async Task CheckOpenAppsAsync()
+    {
+        if (_profile is null || _checkingApps || IsScanning) return;
+        _checkingApps = true;
+        try
+        {
+            var names = await Task.Run(WmiHardwareScanner.RunningAppNames);
+            if (names.SetEquals(_openApps)) return;
+            _openApps = names;
+            var paths = await Task.Run(WmiHardwareScanner.RunningPrograms);
+            if (_profile is null) return;
+            _profile = _profile with { Apps = AppCatalog.WithRunning(_profile.Apps, paths, DateTime.Now) };
+            UpdateWorkMode();
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
+        {
+            // Try again on the next tick.
+        }
+        finally
+        {
+            _checkingApps = false;
+        }
     }
 
     public ObservableCollection<SpecItem> Specs { get; } = [];
@@ -105,6 +136,17 @@ public sealed class OverviewViewModel : ObservableObject
             Findings.Add(new FindingItem(f, Format.Numeral(++n), _services, OnFindingChanged, _navigate));
 
         BuildSpecs(_profile!, findings);
+        _openApps = _profile!.Apps.Where(a => a.IsRunning).Select(a => a.Name).ToHashSet();
+        UpdateWorkMode();
+        Raise(nameof(HasScanned));
+        Raise(nameof(HasFindings));
+        Raise(nameof(IsClean));
+        UpdateHeadline();
+    }
+
+    /// <summary>Names the creative app in use on the Work mode card.</summary>
+    private void UpdateWorkMode()
+    {
         var app = _profile!.MainCreativeApp ?? _profile.Apps.FirstOrDefault();
         WorkModeApp = app?.Name ?? "";
         WorkModeBadge = app is null ? ""
@@ -115,10 +157,6 @@ public sealed class OverviewViewModel : ObservableObject
         Raise(nameof(WorkModeBadge));
         Raise(nameof(WorkModeText));
         Raise(nameof(HasWorkModeApp));
-        Raise(nameof(HasScanned));
-        Raise(nameof(HasFindings));
-        Raise(nameof(IsClean));
-        UpdateHeadline();
     }
 
     private void OnFindingChanged()
@@ -147,7 +185,8 @@ public sealed class OverviewViewModel : ObservableObject
                 _refreshAgain = false;
                 await Task.Delay(TimeSpan.FromSeconds(1.5)); // let Windows settle after a display change
                 var profile = await _services.Scanner.ScanAsync();
-                _profile = profile;
+                // Keep the app list the watcher has been updating since the last full scan.
+                _profile = _profile is null ? profile : profile with { Apps = _profile.Apps };
                 BuildSpecs(profile, _services.Doctor.Examine(profile));
                 UpdateClock();
             } while (_refreshAgain);
