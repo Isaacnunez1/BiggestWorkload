@@ -16,7 +16,9 @@ function Wait-Gone([int] $seconds) {
 }
 
 Write-Host "Installing $Setup"
-$p = Start-Process $Setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=startup' -PassThru -Wait
+# Not "-Wait": that would also wait for Noctera, which setup opens afterwards and which keeps running.
+$p = Start-Process $Setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/TASKS=startup' -PassThru
+if (-not $p.WaitForExit(180000)) { throw "Setup did not finish within 3 minutes." }
 if ($p.ExitCode -ne 0) { throw "Setup failed with code $($p.ExitCode)." }
 if (-not (Test-Path $exe)) { throw "Noctera.exe was not installed to $dir." }
 if (-not (Test-Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Noctera.lnk'))) { throw "No Start menu shortcut." }
@@ -34,13 +36,15 @@ $count = @(Get-Process Noctera -ErrorAction SilentlyContinue).Count
 if ($count -ne 1) { throw "Expected one running Noctera, found $count." }
 Write-Host "Opened after install; a second launch handed over to the first."
 
-& $exe --quit | Out-Null
+$q = Start-Process $exe -ArgumentList '--quit' -PassThru
+if (-not $q.WaitForExit(30000)) { throw "Noctera --quit did not return." }
 if (-not (Wait-Gone 25)) { throw "Noctera did not quit when asked." }
 Write-Host "Quit properly when asked."
 
 Start-Process $exe | Out-Null
 Start-Sleep -Seconds 5
-$p = Start-Process (Join-Path $dir 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru -Wait
+$p = Start-Process (Join-Path $dir 'unins000.exe') -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
+if (-not $p.WaitForExit(180000)) { throw "Uninstall did not finish within 3 minutes." }
 if (-not (Wait-Gone 25)) { throw "Uninstall left Noctera running." }
 for ($i = 0; $i -lt 20 -and (Test-Path $exe); $i++) { Start-Sleep -Milliseconds 500 }   # the uninstaller finishes in the background
 if (Test-Path $exe) { throw "Uninstall left Noctera.exe behind." }

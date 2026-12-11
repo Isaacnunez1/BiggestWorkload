@@ -32,6 +32,7 @@ jobs:
 
       - name: Smoke test and screenshots (demo mode, changes nothing)
         shell: pwsh
+        timeout-minutes: 10
         run: ./build/smoke-test.ps1 -Exe publish/Noctera.exe -Out screenshots
 
       - name: Build the installer
@@ -44,6 +45,7 @@ jobs:
 
       - name: Install, open, quit and uninstall (checks the installer end to end)
         shell: pwsh
+        timeout-minutes: 10
         run: ./build/installer-test.ps1 -Setup "installer-out/Noctera-Setup-$env:VERSION.exe"
 
       - uses: actions/upload-artifact@v4
