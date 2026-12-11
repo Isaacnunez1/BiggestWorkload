@@ -34,7 +34,7 @@ public class DoctorEngineTests
             ["display-below-max-refresh", "ddr5-default-speed", "gpu-driver-old", "drive-nearly-full"],
             findings.Select(f => f.RuleId));
         Assert.Equal("A 165 Hz display held at 60 Hz", findings[0].Title);
-        Assert.Equal("Graphics driver is 214 days old", findings[2].Title);
+        Assert.Equal("Graphics driver 560.94 is 214 days old", findings[2].Title);
         Assert.Equal("Drive C: is 91% full", findings[3].Title);
         Assert.Equal("C:", findings[3].Subject);
     }

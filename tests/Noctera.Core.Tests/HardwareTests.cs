@@ -201,4 +201,26 @@ public class RestoreTests : IDisposable
         var runner = new FixRunner([new FakeHandler()], new RestorePointStore(_folder));
         Assert.False(runner.CanApply(FakeFinding() with { Fix = new Fix { Kind = FixKind.Guide, Label = "Guide me", Action = "fake" } }));
     }
+
+    [Theory]
+    [InlineData("32.0.15.6094", "560.94")]
+    [InlineData("31.0.15.5222", "552.22")]
+    [InlineData("32.0.15.6614", "566.14")]
+    [InlineData("", null)]
+    public void Nvidia_release_numbers_come_from_the_windows_version(string version, string? release) =>
+        Assert.Equal(release, Noctera.Core.Doctor.NvidiaDriver.Release(version));
+
+    [Fact]
+    public void Creators_with_a_few_months_old_nvidia_driver_hear_about_studio_drivers()
+    {
+        var today = new DateTime(2026, 12, 11);
+        var p = SampleProfiles.HealthyDesktop(today) with
+        {
+            Gpus = [new GpuInfo { Name = "NVIDIA GeForce RTX 4090", Vendor = GpuVendor.Nvidia, IsDiscrete = true, DriverVersion = "32.0.15.6094", DriverDate = today.AddDays(-90) }],
+        };
+        var findings = new Noctera.Core.Doctor.DoctorEngine(Noctera.Core.Doctor.RuleSet.BuiltIn()).Examine(p, today);
+        var f = Assert.Single(findings, f => f.RuleId == "gpu-studio-driver");
+        Assert.Equal("NVIDIA driver 560.94 is 90 days old", f.Title);
+        Assert.DoesNotContain(findings, f => f.RuleId == "gpu-driver-old");
+    }
 }

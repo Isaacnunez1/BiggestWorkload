@@ -240,10 +240,23 @@ public sealed class OverviewViewModel : ObservableObject
         Specs.Add(new SpecItem("PROCESSOR", Format.CpuName(p.Cpu.Name),
             p.Cpu.Cores > 0 ? $"{p.Cpu.Cores} cores · {p.Cpu.Threads} threads" : "", false, true));
 
+        static string DriverText(Noctera.Core.Hardware.GpuInfo? gpu, int? age)
+        {
+            var release = gpu?.Vendor == Noctera.Core.Hardware.GpuVendor.Nvidia ? Noctera.Core.Doctor.NvidiaDriver.Release(gpu.DriverVersion) : null;
+            var when = age is null ? null : age < 31 ? "this month" : $"{age / 30} months old";
+            return (release, when) switch
+            {
+                (null, null) => "",
+                (null, _) => "Driver " + when,
+                (_, null) => "Driver " + release,
+                _ => $"Driver {release} · {when}",
+            };
+        }
+
         var gpu = p.PrimaryGpu;
         var age = gpu?.DriverAgeDays(DateTime.Today);
         Specs.Add(new SpecItem("GRAPHICS", gpu is null ? "Not found" : Format.GpuName(gpu.Name),
-            age is null ? "" : age < 31 ? "Driver this month" : $"Driver {age / 30} months old",
+            DriverText(gpu, age),
             Flagged("gpu-"), false));
 
         var mem = p.Memory;

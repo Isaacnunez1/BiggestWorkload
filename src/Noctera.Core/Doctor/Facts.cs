@@ -32,8 +32,10 @@ public static class Facts
             ["gpu.vendor"] = gpu?.Vendor.ToString(),
             ["gpu.isDiscrete"] = gpu?.IsDiscrete,
             ["gpu.driverVersion"] = gpu?.DriverVersion,
+            ["gpu.release"] = gpu is null ? null : gpu.Vendor == GpuVendor.Nvidia ? NvidiaDriver.Release(gpu.DriverVersion) ?? gpu.DriverVersion : gpu.DriverVersion,
             ["gpu.driverAgeDays"] = gpu?.DriverAgeDays(today) is int age ? (double)age : null,
             ["apps.has3d"] = p.Apps.Any(a => a.Category == AppCategory.ThreeD),
+            ["apps.hasCreative"] = p.Apps.Any(a => a.Category is AppCategory.ThreeD or AppCategory.Design or AppCategory.Video),
             ["apps.hasGames"] = p.Apps.Any(a => a.Category == AppCategory.Gaming),
         };
     }
@@ -84,5 +86,21 @@ public static class Facts
         var merged = new Dictionary<string, object?>(a);
         foreach (var (k, v) in b) merged[k] = v;
         return merged;
+    }
+}
+
+public static class NvidiaDriver
+{
+    /// <summary>
+    /// The release number NVIDIA shows people, from the version Windows reports:
+    /// 32.0.15.6094 → 560.94 (the last five digits).
+    /// </summary>
+    public static string? Release(string? windowsVersion)
+    {
+        if (string.IsNullOrWhiteSpace(windowsVersion)) return null;
+        var digits = new string(windowsVersion.Replace(".", "").Where(char.IsDigit).ToArray());
+        if (digits.Length < 5) return null;
+        var last = digits[^5..];
+        return $"{int.Parse(last[..3])}.{last[3..]}";
     }
 }
