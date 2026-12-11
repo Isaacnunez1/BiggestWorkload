@@ -115,8 +115,8 @@
         { "fact": "drive.usedPercent", "op": "gte", "value": 90 }
       ],
       "title": "Drive {drive.letter} is {drive.usedPercent}% full",
-      "explanation": "Only {drive.freeGb} GB is left. Windows and creative apps slow down when their drive is nearly full. Personal files are never touched.",
-      "fix": { "kind": "open", "label": "Review", "action": "storage-settings" }
+      "explanation": "Only {drive.freeGb} GB is left. Windows and creative apps slow down when their drive is nearly full. Clean up shows what can go first; personal files are never touched.",
+      "fix": { "kind": "review", "label": "Clean up", "action": "cleanup" }
     },
     {
       "id": "low-memory-for-3d",

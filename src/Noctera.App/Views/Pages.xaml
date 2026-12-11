@@ -279,7 +279,7 @@
                                             </StackPanel>
                                             <TextBlock Grid.Column="1" Text="{Binding State}" Style="{StaticResource Eyebrow}" VerticalAlignment="Center" Margin="0,0,18,0" />
                                             <Button Grid.Column="2" Content="UNDO" Command="{Binding UndoCommand}" Style="{StaticResource SmallOutline}" VerticalAlignment="Center"
-                                                    Visibility="{Binding IsUndone, Converter={StaticResource Hidden}}" />
+                                                    Visibility="{Binding CanUndo, Converter={StaticResource Visible}}" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -289,6 +289,128 @@
                                    Text="No changes yet. When you refine something, it appears here first." />
                     </Grid>
                 </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
+    <!-- Clean up: measure, choose, confirm, clear. -->
+    <DataTemplate DataType="{x:Type vm:CleanupViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <TextBlock Style="{StaticResource Eyebrow}" FontSize="11" Margin="0,0,0,26">
+                    <Run Text="OPTIMIZER" /><Run Text="  /  " Foreground="{StaticResource Faint}" /><Run Text="CLEAN UP" />
+                </TextBlock>
+
+                <Grid Margin="0,0,0,26">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Display}"><Run Text="Clean" /> <Run Text="up" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                        <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,0" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left"
+                                   Text="Caches and leftovers that Windows and your apps rebuild on their own. You choose what goes, and personal files are never touched." />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="24,0,0,0">
+                        <TextBlock Text="SELECTED TO CLEAR" Style="{StaticResource Eyebrow}" HorizontalAlignment="Right" />
+                        <TextBlock Text="{Binding SelectedText}" FontFamily="{StaticResource Serif}" FontSize="46" Foreground="{StaticResource TextBright}" HorizontalAlignment="Right" />
+                    </StackPanel>
+                </Grid>
+
+                <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="16,10" Margin="0,0,0,20"
+                        Visibility="{Binding HasError, Converter={StaticResource Visible}}">
+                    <TextBlock Text="{Binding Error}" Foreground="{StaticResource Amber}" TextWrapping="Wrap" />
+                </Border>
+
+                <!-- Action bar: changes to a confirmation before anything is removed. -->
+                <Border Style="{StaticResource Card}" Padding="22,16" Margin="0,0,0,22">
+                    <Grid>
+                        <DockPanel Visibility="{Binding ShowActions, Converter={StaticResource Visible}}">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="MEASURE AGAIN" Command="{Binding MeasureCommand}" Style="{StaticResource OutlineButton}" Margin="0,0,12,0" />
+                                <Button Content="CLEAN SELECTED" Command="{Binding CleanCommand}" Style="{StaticResource PrimaryButton}" />
+                            </StackPanel>
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding StatusText}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource Soft}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsDone}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource Sage}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </DockPanel>
+                        <DockPanel Visibility="{Binding IsConfirming, Converter={StaticResource Visible}}">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="CANCEL" Command="{Binding CancelCommand}" Style="{StaticResource OutlineButton}" Margin="0,0,12,0" IsCancel="True" />
+                                <Button Content="{Binding CleanLabel}" Command="{Binding ConfirmCommand}" Style="{StaticResource PrimaryButton}" AutomationProperties.Name="Confirm clean up" />
+                            </StackPanel>
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource Text}" Margin="0,0,24,0"
+                                       Text="These files are removed for good, so this cannot be undone. Apps rebuild them when they need them." />
+                        </DockPanel>
+                        <TextBlock Text="Clearing… files in use are left in place." Foreground="{StaticResource Soft}" VerticalAlignment="Center" MinHeight="44" Padding="0,13,0,0"
+                                   Visibility="{Binding IsCleaning, Converter={StaticResource Visible}}" />
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Padding="24,6">
+                    <Grid>
+                        <ItemsControl ItemsSource="{Binding Items}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:CleanupItem}">
+                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,0,0,1" Padding="0,16">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="44" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="150" />
+                                            </Grid.ColumnDefinitions>
+                                            <CheckBox Style="{StaticResource GoldCheck}" IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                      AutomationProperties.Name="{Binding Name}">
+                                                <CheckBox.IsEnabled>
+                                                    <Binding Path="IsEmpty" Converter="{StaticResource Not}" />
+                                                </CheckBox.IsEnabled>
+                                            </CheckBox>
+                                            <StackPanel Grid.Column="1" Margin="0,0,24,0">
+                                                <TextBlock Text="{Binding Name}" FontFamily="{StaticResource Serif}" FontWeight="Medium" FontSize="20" Foreground="{StaticResource TextBright}" />
+                                                <TextBlock Text="{Binding Description}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
+                                                <TextBlock Text="{Binding Note}" FontSize="12" LineHeight="18" Foreground="{StaticResource GoldLight}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                                           Visibility="{Binding HasNote, Converter={StaticResource Visible}}" />
+                                                <Button Command="{Binding OpenFolderCommand}" Style="{StaticResource LinkButton}" Margin="0,6,0,0"
+                                                        ToolTip="Open this folder in File Explorer to see exactly what is in it.">
+                                                    <TextBlock Text="{Binding FolderText}" FontSize="11" FontWeight="Normal" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
+                                                </Button>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding SizeText}" FontFamily="{StaticResource Serif}" FontSize="24" HorizontalAlignment="Right">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{StaticResource TextBright}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{StaticResource Faint}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding FilesText}" FontSize="12" Foreground="{StaticResource Muted}" HorizontalAlignment="Right" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="Measuring what can be cleared…" Style="{StaticResource BodyText}" Margin="0,16"
+                                   Visibility="{Binding IsMeasuring, Converter={StaticResource Visible}}" />
+                    </Grid>
+                </Border>
+
+                <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,16,0,0" Foreground="{StaticResource Muted}"
+                           Text="Not touched: Documents, Desktop, Downloads, Pictures, Videos, Music, the Recycle Bin, and anything outside the folders listed above." />
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

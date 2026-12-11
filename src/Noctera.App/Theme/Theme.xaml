@@ -30,6 +30,7 @@
     <BooleanToVisibilityConverter x:Key="Visible" />
     <theme:InverseVisibilityConverter x:Key="Hidden" />
     <theme:EqualsConverter x:Key="Equals" />
+    <theme:NotConverter x:Key="Not" />
 
     <!-- Type -->
     <Style x:Key="Display" TargetType="TextBlock">
@@ -191,6 +192,41 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Box" Property="Background" Value="#8A2A22" />
                             <Setter Property="Foreground" Value="White" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Gold checkbox: hairline square, filled gold with a dark tick when chosen. -->
+    <Style x:Key="GoldCheck" TargetType="CheckBox">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Border Background="Transparent" Padding="2">
+                        <Border x:Name="Box" Width="20" Height="20" CornerRadius="3" BorderThickness="1"
+                                BorderBrush="{StaticResource HairlineStrong}" Background="Transparent">
+                            <Path x:Name="Tick" Data="M4,10 L8,14 L16,6" Stroke="{StaticResource Ink}" StrokeThickness="2"
+                                  Visibility="Collapsed" Width="20" Height="20" />
+                        </Border>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="{StaticResource Gold}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Gold}" />
+                            <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource GoldLight}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource GoldLight}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Box" Property="Opacity" Value="0.35" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

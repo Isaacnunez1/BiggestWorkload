@@ -10,9 +10,10 @@ Version 0.1 contains:
 | PC Doctor | Runs the rules in `rules.json` against the scan and lists findings, greatest gains first. |
 | Refine | Sets a display that is held below its refresh rate to its full rate. Saved as a restore point first. |
 | Guides | Step-by-step help for fixes Noctera will not make itself, such as turning on XMP/EXPO in the BIOS. |
-| Restore points | Every change, with what it replaced. Undo any of them in one click. |
+| Clean up | Measures temporary files, browser caches, crash reports, the Adobe media cache and shader caches, then clears the ones you tick after a second, confirming click. |
+| Restore points | Every change, with what it replaced. Undo any of them in one click. Clean ups are listed too, marked as not reversible. |
 
-Clean up, Work modes and Proof have their own pages in the app, marked as arriving in a later version.
+Work modes and Proof have their own pages in the app, marked as arriving in a later version.
 
 ## Run it
 
@@ -73,7 +74,7 @@ Rules live in [`src/Noctera.Core/Doctor/rules.json`](src/Noctera.Core/Doctor/rul
 - Scanning never changes anything.
 - Every automatic change goes through `FixRunner`, which saves a restore point before reporting success, and every fix handler can undo its change.
 - No overclocking, voltage, fan or BIOS changes. Defender, the firewall, UAC and Windows Update are never turned off.
-- Personal files are never deleted.
+- Personal files are never deleted. Clean up only reaches the folders in [`CleanupCatalog.cs`](src/Noctera.Core/Cleanup/CleanupCatalog.cs), never follows links out of them, refuses personal and system folders outright, and leaves files in use alone.
 
 ## Fonts
 

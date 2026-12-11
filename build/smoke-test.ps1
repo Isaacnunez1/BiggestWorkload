@@ -52,9 +52,19 @@ Save-Shot $p 'overview'
 $root = [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
 foreach ($page in 'PC Doctor', 'Clean up', 'Restore points') {
     Click-Button $root $page
-    Start-Sleep -Seconds 1
+    Start-Sleep -Seconds 2
     Save-Shot $p ($page -replace ' ', '-').ToLower()
 }
+
+# Clean up asks before removing anything; in demo mode the clean only pretends.
+Click-Button $root 'Clean up'
+Start-Sleep -Seconds 1
+Click-Button $root 'CLEAN SELECTED'
+Start-Sleep -Milliseconds 500
+Save-Shot $p 'clean-up-confirm'
+Click-Button $root 'Confirm clean up'
+Start-Sleep -Seconds 3
+Save-Shot $p 'clean-up-done'
 
 # A guide dialog, and a demo refinement that shows up under Restore points.
 Click-Button $root 'Overview'

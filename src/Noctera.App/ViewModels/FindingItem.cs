@@ -12,12 +12,14 @@ public sealed class FindingItem : ObservableObject
 {
     private readonly AppServices _services;
     private readonly Action _changed;
+    private readonly Action<string> _navigate;
     private RestorePoint? _restorePoint;
     private bool _isBusy;
     private string? _error;
 
-    public FindingItem(Finding finding, string numeral, AppServices services, Action changed)
+    public FindingItem(Finding finding, string numeral, AppServices services, Action changed, Action<string> navigate)
     {
+        _navigate = navigate;
         Finding = finding;
         Numeral = numeral;
         _services = services;
@@ -64,6 +66,9 @@ public sealed class FindingItem : ObservableObject
             case FixKind.Open when Launcher.CanOpen(Finding):
                 if (_services.IsDemo) Error = "Demo mode: this would open the right page or setting.";
                 else Launcher.Open(Finding);
+                break;
+            case FixKind.Review:
+                _navigate(Finding.Fix.Action);
                 break;
             default:
                 Error = "This fix is not available yet.";

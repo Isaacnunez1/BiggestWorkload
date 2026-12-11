@@ -86,7 +86,7 @@ public sealed class OverviewViewModel : ObservableObject
         Findings.Clear();
         var n = 0;
         foreach (var f in findings)
-            Findings.Add(new FindingItem(f, Format.Numeral(++n), _services, OnFindingChanged));
+            Findings.Add(new FindingItem(f, Format.Numeral(++n), _services, OnFindingChanged, _navigate));
 
         BuildSpecs(_profile!, findings);
         var app = _profile!.Apps.FirstOrDefault(a => a.Category == AppCategory.ThreeD)
@@ -104,17 +104,17 @@ public sealed class OverviewViewModel : ObservableObject
     {
         UpdateHeadline();
         CommandManager.InvalidateRequerySuggested();
-        _ = RefreshSpecsAsync();
+        _ = RefreshHardwareAsync();
     }
 
     private bool _refreshing;
     private bool _refreshAgain;
 
     /// <summary>
-    /// After a fix or an undo, reads the hardware again so the spec sheet shows the new state
+    /// After a fix, an undo or a clean up, reads the hardware again so the spec sheet shows the new state
     /// (e.g. "75 Hz, full refresh"). The findings list stays as it is, so the Undo buttons remain.
     /// </summary>
-    private async Task RefreshSpecsAsync()
+    public async Task RefreshHardwareAsync()
     {
         if (_services.IsDemo) return; // the sample PC never changes
         if (_refreshing) { _refreshAgain = true; return; }

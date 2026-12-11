@@ -1,5 +1,6 @@
 using System.IO;
 using Noctera.App.Platform;
+using Noctera.Core.Cleanup;
 using Noctera.Core.Doctor;
 using Noctera.Core.Hardware;
 using Noctera.Core.Restore;
@@ -13,6 +14,7 @@ public sealed class AppServices
     public required DoctorEngine Doctor { get; init; }
     public required FixRunner Fixes { get; init; }
     public required RestorePointStore Store { get; init; }
+    public required ICleaner Cleaner { get; init; }
     /// <summary>Demo mode shows a sample PC and changes nothing on this one.</summary>
     public bool IsDemo { get; init; }
 
@@ -30,6 +32,7 @@ public sealed class AppServices
                 Doctor = doctor,
                 Store = store,
                 Fixes = new FixRunner([new DemoFix("set-refresh-rate", "Display refresh rate")], store),
+                Cleaner = new SampleCleaner(),
             };
         }
 
@@ -40,6 +43,7 @@ public sealed class AppServices
             Doctor = doctor,
             Store = realStore,
             Fixes = new FixRunner([new RefreshRateFix()], realStore),
+            Cleaner = new FileCleaner(CleanupCatalog.ForCurrentUser()),
         };
     }
 
@@ -49,6 +53,38 @@ public sealed class AppServices
         {
             await Task.Delay(900, ct);
             return SampleProfiles.CreatorDesktop(DateTime.Today);
+        }
+    }
+
+    /// <summary>Demo mode: sizes from a made-up PC; clearing only pretends.</summary>
+    private sealed class SampleCleaner : ICleaner
+    {
+        private readonly Dictionary<string, (long Bytes, int Files)> _sizes = new()
+        {
+            ["adobe-media-cache"] = (7_301_444_403, 2_184),
+            ["temp"] = (2_254_857_830, 11_920),
+            ["browser"] = (1_503_238_553, 8_431),
+            ["crash"] = (398_458_880, 37),
+            ["shader"] = (1_181_116_006, 4_502),
+        };
+
+        public async Task<IReadOnlyList<CleanupEstimate>> EstimateAsync(CancellationToken ct = default)
+        {
+            await Task.Delay(700, ct);
+            var root = @"C:\Users\you\AppData";
+            return CleanupCatalog.ForWindows(root + @"\Local", root + @"\Roaming", root + @"\Local\Temp")
+                .Select(c => new CleanupEstimate(c, [c.Roots[0].Replace("*", "Default")], _sizes[c.Id].Bytes, _sizes[c.Id].Files))
+                .ToList();
+        }
+
+        public async Task<CleanupResult> CleanAsync(IReadOnlyCollection<string> ids, CancellationToken ct = default)
+        {
+            await Task.Delay(1200, ct);
+            var chosen = _sizes.Where(s => ids.Contains(s.Key)).ToList();
+            var result = new CleanupResult(chosen.Sum(s => s.Value.Bytes), chosen.Sum(s => s.Value.Files), 0,
+                CleanupCatalog.ForWindows("a", "b", "c").Where(c => ids.Contains(c.Id)).Select(c => c.Name).ToList());
+            foreach (var (id, _) in chosen) _sizes[id] = (0, 0);
+            return result;
         }
     }
 }

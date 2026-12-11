@@ -33,6 +33,7 @@ public sealed class FixRunner(IEnumerable<IFixHandler> handlers, RestorePointSto
     public async Task UndoAsync(RestorePoint point, CancellationToken ct = default)
     {
         if (point.UndoneAt is not null) return;
+        if (!point.CanUndo) throw new InvalidOperationException($"'{point.Title}' cannot be undone.");
         if (!_handlers.TryGetValue(point.Action, out var handler))
             throw new InvalidOperationException($"No handler can undo '{point.Action}'.");
         await handler.UndoAsync(point, ct);

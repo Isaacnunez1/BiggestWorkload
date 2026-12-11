@@ -14,6 +14,13 @@ public sealed class InverseVisibilityConverter : IValueConverter
     public object ConvertBack(object value, Type t, object p, CultureInfo c) => throw new NotSupportedException();
 }
 
+/// <summary>Flips a bool.</summary>
+public sealed class NotConverter : IValueConverter
+{
+    public object Convert(object value, Type t, object p, CultureInfo c) => value is not true;
+    public object ConvertBack(object value, Type t, object p, CultureInfo c) => value is not true;
+}
+
 /// <summary>True when both bound values are equal. Used to light up the current page in the sidebar.</summary>
 public sealed class EqualsConverter : IMultiValueConverter
 {

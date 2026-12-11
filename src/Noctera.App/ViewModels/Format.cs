@@ -22,6 +22,14 @@ internal static partial class Format
 
     public static string Size(double gb) => gb >= 1000 ? $"{Math.Round(gb / 1000d, 1):0.#} TB" : $"{gb:0} GB";
 
+    public static string Bytes(long bytes) => bytes switch
+    {
+        >= 1L << 30 => $"{bytes / (double)(1L << 30):0.0} GB",
+        >= 1L << 20 => $"{bytes / (double)(1L << 20):0} MB",
+        >= 1L << 10 => $"{bytes / 1024d:0} KB",
+        _ => $"{bytes} bytes",
+    };
+
     public static string Media(DriveMedia m) => m switch
     {
         DriveMedia.Nvme => "NVMe",

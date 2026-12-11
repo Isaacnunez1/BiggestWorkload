@@ -14,4 +14,9 @@ public sealed record RestorePoint
     /// <summary>Whatever the handler needs to put things back.</summary>
     public IReadOnlyDictionary<string, string> Previous { get; init; } = new Dictionary<string, string>();
     public DateTimeOffset? UndoneAt { get; init; }
+    /// <summary>
+    /// False for changes that are recorded but cannot be reversed, such as clearing caches
+    /// (the files are gone; apps rebuild them). The list says so instead of offering Undo.
+    /// </summary>
+    public bool CanUndo { get; init; } = true;
 }

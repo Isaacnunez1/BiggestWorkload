@@ -27,9 +27,8 @@ public sealed class MainViewModel : ObservableObject
         _pages["overview"] = Overview;
         _pages["doctor"] = new DoctorPage(Overview);
         _pages["restore"] = RestorePoints;
-        _pages["cleanup"] = new ComingSoonPage("Clean up", "Clean", "up",
-            "Clears temporary files, old caches and update leftovers, chosen for this machine. You see every item before it goes, and personal files are never touched.",
-            ["Windows and app caches", "Update leftovers", "Shader caches for games and creative apps"]);
+        Cleanup = new CleanupViewModel(services, Overview.RefreshHardwareAsync);
+        _pages["cleanup"] = Cleanup;
         _pages["workmodes"] = new ComingSoonPage("Work modes", "Work", "modes",
             "When Blender, a game or Photoshop opens, it takes priority and the rest of the PC steps aside. When it closes, everything returns as it was.",
             ["Priority for the app you are working in", "Background apps paused, then resumed", "The best power plan while it runs"]);
@@ -44,6 +43,7 @@ public sealed class MainViewModel : ObservableObject
     public AppServices Services { get; }
     public OverviewViewModel Overview { get; }
     public RestorePointsViewModel RestorePoints { get; }
+    public CleanupViewModel Cleanup { get; }
     public ICommand NavigateCommand { get; }
 
     public ObservableCollection<NavItem> OptimizerPages { get; } =
@@ -63,6 +63,7 @@ public sealed class MainViewModel : ObservableObject
     {
         if (!_pages.TryGetValue(key, out var page)) return;
         if (page is RestorePointsViewModel r) _ = r.LoadAsync();
+        if (page is CleanupViewModel c) _ = c.OpenAsync();
         CurrentKey = key;
         CurrentPage = page;
     }
@@ -94,14 +95,18 @@ public sealed class RestorePointItem : ObservableObject
     {
         _point = point;
         _services = services;
-        UndoCommand = new AsyncCommand(UndoAsync, () => !IsUndone);
+        UndoCommand = new AsyncCommand(UndoAsync, () => CanUndo);
     }
 
     public string Title => _point.Title;
     public string Change => _point.Change;
     public string When => _point.CreatedAt.ToString("d MMMM yyyy · HH:mm");
     public bool IsUndone => _point.UndoneAt is not null;
-    public string State => IsUndone ? $"UNDONE {_point.UndoneAt:d MMM}".ToUpperInvariant() : "IN EFFECT";
+    /// <summary>Shows the Undo button: the change is in effect and can be reversed.</summary>
+    public bool CanUndo => _point.CanUndo && !IsUndone;
+    public string State => !_point.CanUndo ? "CANNOT BE UNDONE"
+        : IsUndone ? $"UNDONE {_point.UndoneAt:d MMM}".ToUpperInvariant()
+        : "IN EFFECT";
     public string? Error { get => _error; private set { Set(ref _error, value); Raise(nameof(HasError)); } }
     public bool HasError => Error is not null;
     public ICommand UndoCommand { get; }
@@ -113,6 +118,7 @@ public sealed class RestorePointItem : ObservableObject
             await _services.Fixes.UndoAsync(_point);
             _point = _point with { UndoneAt = DateTimeOffset.Now };
             Raise(nameof(IsUndone));
+            Raise(nameof(CanUndo));
             Raise(nameof(State));
         }
         catch (Exception e)
