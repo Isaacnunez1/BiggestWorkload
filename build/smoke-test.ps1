@@ -135,6 +135,15 @@ Toggle-Box $root 'Start Adobe Creative Cloud with Windows'
 Start-Sleep -Seconds 1
 Save-Shot $p 'startup-apps'
 
+# Temperatures: the demo sensors warm up faster than real time.
+Click-Button $root 'Temperatures'
+Start-Sleep -Seconds 2
+Click-Button $root 'START RECORDING'
+Start-Sleep -Seconds 9
+Click-Button $root 'STOP AND SEE'
+Start-Sleep -Seconds 1
+Save-Shot $p 'temperatures'
+
 Click-Button $root 'Settings'
 Start-Sleep -Seconds 1
 Save-Shot $p 'settings'

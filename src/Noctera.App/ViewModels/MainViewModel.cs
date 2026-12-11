@@ -37,6 +37,8 @@ public sealed class MainViewModel : ObservableObject
         _pages["snapshots"] = Snapshots;
         StartupApps = new StartupAppsViewModel(services);
         _pages["startup"] = StartupApps;
+        Heat = new HeatViewModel(services);
+        _pages["heat"] = Heat;
         Proof = new ProofViewModel(services, () => Overview.Profile);
         Overview.Proof = Proof;
         _pages["proof"] = Proof;
@@ -55,6 +57,7 @@ public sealed class MainViewModel : ObservableObject
     public SettingsViewModel Settings { get; }
     public SnapshotsViewModel Snapshots { get; }
     public StartupAppsViewModel StartupApps { get; }
+    public HeatViewModel Heat { get; }
     public ICommand NavigateCommand { get; }
 
     public ObservableCollection<NavItem> OptimizerPages { get; } =
@@ -65,6 +68,7 @@ public sealed class MainViewModel : ObservableObject
         new("workmodes", "Work modes"),
         new("snapshots", "Snapshots"),
         new("startup", "Start-up apps"),
+        new("heat", "Temperatures"),
         new("proof", "Proof"),
         new("restore", "Restore points"),
     ];
@@ -80,6 +84,7 @@ public sealed class MainViewModel : ObservableObject
         if (page is WorkModesViewModel w) w.Open();
         if (page is SnapshotsViewModel sn) sn.Open();
         if (page is StartupAppsViewModel st) st.Open();
+        if (page is HeatViewModel h) h.Open(); else Heat.Leave();
         CurrentKey = key;
         CurrentPage = page;
     }
