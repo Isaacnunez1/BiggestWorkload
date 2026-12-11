@@ -61,7 +61,7 @@ internal sealed class WindowsStartupApps : IStartupApps
         foreach (var file in Directory.GetFiles(folder).Where(f => !Path.GetFileName(f).Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)))
         {
             var name = Path.GetFileName(file);
-            var exe = file.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? ShortcutTarget(file) : file;
+            var exe = file.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? Shortcut.Target(file) : file;
             var approval = $@"{hiveName}\{StartupApproval.Root}\StartupFolder";
             list.Add(Describe(new StartupEntry
             {
@@ -82,19 +82,6 @@ internal sealed class WindowsStartupApps : IStartupApps
             return e with { Description = string.Join(" · ", parts) };
         }
         catch (FileNotFoundException) { return e; }
-    }
-
-    private static string? ShortcutTarget(string lnk)
-    {
-        try
-        {
-            var shellType = Type.GetTypeFromProgID("WScript.Shell");
-            if (shellType is null) return null;
-            dynamic shell = Activator.CreateInstance(shellType)!;
-            var target = (string)shell.CreateShortcut(lnk).TargetPath;
-            return string.IsNullOrEmpty(target) ? null : target;
-        }
-        catch (Exception) { return null; } // a broken shortcut just shows without details
     }
 
     private static (RegistryKey Hive, string Path) Split(string key) =>
@@ -212,5 +199,22 @@ internal sealed class StartupAppFix(IStartupApps apps) : IFixHandler
         var bytes = point.Previous["bytes"];
         apps.WriteApproval(point.Previous["key"], point.Previous["value"], bytes.Length == 0 ? null : Convert.FromBase64String(bytes));
         return Task.CompletedTask;
+    }
+}
+
+internal static class Shortcut
+{
+    /// <summary>Where a .lnk points, or null if it cannot be read.</summary>
+    public static string? Target(string lnk)
+    {
+        try
+        {
+            var shellType = Type.GetTypeFromProgID("WScript.Shell");
+            if (shellType is null) return null;
+            dynamic shell = Activator.CreateInstance(shellType)!;
+            var target = (string)shell.CreateShortcut(lnk).TargetPath;
+            return string.IsNullOrEmpty(target) ? null : target;
+        }
+        catch (Exception) { return null; } // a broken shortcut is just skipped
     }
 }

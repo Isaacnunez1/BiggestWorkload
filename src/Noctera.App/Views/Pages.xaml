@@ -890,7 +890,20 @@
 
                     <Border Style="{StaticResource Card}" VerticalAlignment="Top">
                         <StackPanel>
-                            <TextBlock Text="WATCHED FOLDERS" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
+                            <TextBlock Text="WHAT IS KEPT" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
+                            <DockPanel Margin="0,0,0,14">
+                                <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Everywhere}" VerticalAlignment="Center"
+                                          AutomationProperties.Name="Wherever I save switch" />
+                                <StackPanel Margin="0,0,18,0">
+                                    <TextBlock Text="Wherever I save" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" />
+                                    <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0"
+                                               Text="Any project file saved on this PC's drives, in any folder. Skips Windows, programs, app data and the Recycle Bin." />
+                                    <TextBlock Text="{Binding EverywhereText}" FontSize="12" Foreground="{StaticResource Sage}" Margin="0,4,0,0"
+                                               Visibility="{Binding Everywhere, Converter={StaticResource Visible}}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <StackPanel Visibility="{Binding ChooseFolders, Converter={StaticResource Visible}}">
+                            <TextBlock Text="OR ONLY THESE FOLDERS" Style="{StaticResource Eyebrow}" FontSize="10" Margin="0,0,0,10" />
                             <ItemsControl ItemsSource="{Binding Folders}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:FolderItem}">
@@ -903,6 +916,8 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <Button Content="ADD A FOLDER" Command="{Binding AddFolderCommand}" Style="{StaticResource OutlineButton}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+                            <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,12,0,0" Visibility="{Binding NoSuggestions, Converter={StaticResource Visible}}"
+                                       Text="No recently opened project folders were found to suggest. Add the folder where you keep your projects." />
                             <StackPanel Margin="0,18,0,0" Visibility="{Binding HasSuggestions, Converter={StaticResource Visible}}">
                                 <TextBlock Text="WHERE YOU HAVE BEEN WORKING" Style="{StaticResource Eyebrow}" Margin="0,0,0,8" />
                                 <ItemsControl ItemsSource="{Binding Suggestions}">
@@ -916,6 +931,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                            </StackPanel>
                             </StackPanel>
                         </StackPanel>
                     </Border>

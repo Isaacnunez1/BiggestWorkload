@@ -138,4 +138,16 @@ public class SnapshotTests : IDisposable
         Assert.StartsWith("Pavilion (snapshot ", Path.GetFileName(restored));
         Assert.NotEqual(restored, _store.RestoreCopy(kept, kept.Versions[0])); // a second restore gets its own name
     }
+
+    [Theory]
+    [InlineData(@"C:\Users\isaac\Desktop\Pavilion.3dm", false)]
+    [InlineData(@"D:\Clients\Windows\Facade windows.3dm", false)]
+    [InlineData(@"E:\Temp\study.zpr", true)]
+    [InlineData(@"C:\Windows\System32\x.3dm", true)]
+    [InlineData(@"C:\Program Files\Rhino 8\Samples\Teapot.3dm", true)]
+    [InlineData(@"C:\Users\isaac\AppData\Local\Temp\RhinoAutoSave.3dm", true)]
+    [InlineData(@"D:\$Recycle.Bin\S-1-5\$R1.3dm", true)]
+    [InlineData(@"D:\Projects\Temp\idea.3dm", false)]
+    public void Watching_everywhere_skips_system_and_app_places(string path, bool skipped) =>
+        Assert.Equal(skipped, SnapshotPlaces.IsSkippedWhenEverywhere(path));
 }

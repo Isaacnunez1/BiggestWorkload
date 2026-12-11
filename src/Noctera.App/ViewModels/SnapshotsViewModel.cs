@@ -32,11 +32,26 @@ public sealed class SnapshotsViewModel : ObservableObject
     private SnapshotSettings S => _service.Settings;
 
     public bool Enabled { get => S.Enabled; set => _service.Update(S with { Enabled = value }); }
+    /// <summary>Keep project files saved anywhere on the PC's drives. Turning it on also turns snapshots on.</summary>
+    public bool Everywhere
+    {
+        get => S.Everywhere;
+        set
+        {
+            _service.Update(S with { Everywhere = value, Enabled = value || S.Enabled });
+            if (value) Message = "Watching every drive. Project files opened in the last three days are being copied now, and every save from here on.";
+        }
+    }
+    public bool ChooseFolders => !S.Everywhere;
+    public string EverywhereText => _demo ? "Watching C: and D:." : $"Watching {string.Join(" and ", SnapshotService.Drives().Select(d => d.TrimEnd('\\')))}.";
     public ObservableCollection<FolderItem> Folders { get; } = [];
     public ObservableCollection<FolderItem> Suggestions { get; } = [];
     public ObservableCollection<SnapshotFileItem> Files { get; } = [];
     public bool HasFolders => Folders.Count > 0;
     public bool HasSuggestions => Suggestions.Count > 0;
+    private bool _looked;
+    /// <summary>Looked for recent project folders and found none: say so rather than show nothing.</summary>
+    public bool NoSuggestions => _looked && Suggestions.Count == 0 && Folders.Count == 0 && !S.Everywhere;
     public bool HasFiles => Files.Count > 0;
     public string RootText => _demo ? @"C:\Users\you\AppData\Local\Noctera\Snapshots" : _service.Store.Root;
     public string BudgetText => $"{S.BudgetGb} GB";
@@ -58,9 +73,12 @@ public sealed class SnapshotsViewModel : ObservableObject
         _ = Task.Run(SnapshotService.SuggestFolders).ContinueWith(t =>
         {
             Suggestions.Clear();
-            foreach (var f in t.Result.Where(f => !S.Folders.Any(x => IsInside(f, x))))
-                Suggestions.Add(new FolderItem(f, "ADD", () => AddPath(f)));
+            if (t.IsCompletedSuccessfully)
+                foreach (var f in t.Result.Where(f => !S.Folders.Any(x => IsInside(f, x))))
+                    Suggestions.Add(new FolderItem(f, "ADD", () => AddPath(f)));
+            _looked = true;
             Raise(nameof(HasSuggestions));
+            Raise(nameof(NoSuggestions));
         }, TaskScheduler.FromCurrentSynchronizationContext());
         Refresh();
     }
@@ -69,6 +87,7 @@ public sealed class SnapshotsViewModel : ObservableObject
     {
         Folders.Clear();
         foreach (var f in S.Folders) Folders.Add(new FolderItem(f, "REMOVE", () => _service.Update(S with { Folders = S.Folders.Where(x => x != f).ToList() })));
+        Raise(nameof(NoSuggestions));
 
         var files = _service.Store.List();
         Files.Clear();
@@ -76,11 +95,11 @@ public sealed class SnapshotsViewModel : ObservableObject
         var size = files.Sum(f => f.Size);
         var copies = files.Sum(f => f.Versions.Count);
         Summary = !S.Enabled ? "Off. Nothing is copied."
-            : S.Folders.Count == 0 ? "On, but no folders chosen yet. Add the folders you keep projects in."
+            : S.Folders.Count == 0 && !S.Everywhere ? "On, but nothing is watched yet. Choose Wherever I save, or add folders."
             : $"Keeping {Format.Count(files.Count).ToLowerInvariant()} files in {copies} copies · {Format.Bytes(size)} of {S.BudgetGb} GB."
               + (_service.LastActivity is { } a ? " " + a : "");
 
-        foreach (var n in new[] { nameof(Enabled), nameof(HasFolders), nameof(HasFiles), nameof(RootText), nameof(BudgetText), nameof(Summary) }) Raise(n);
+        foreach (var n in new[] { nameof(Enabled), nameof(Everywhere), nameof(ChooseFolders), nameof(EverywhereText), nameof(NoSuggestions), nameof(HasFolders), nameof(HasFiles), nameof(RootText), nameof(BudgetText), nameof(Summary) }) Raise(n);
         CommandManager.InvalidateRequerySuggested();
     }
 
@@ -100,6 +119,7 @@ public sealed class SnapshotsViewModel : ObservableObject
         Message = $"Watching {folder}. Files saved there in the last three days are being copied now.";
         foreach (var s in Suggestions.Where(s => IsInside(s.Path, folder)).ToList()) Suggestions.Remove(s);
         Raise(nameof(HasSuggestions));
+        Raise(nameof(NoSuggestions));
     }
 
     /// <summary>Whole drives and system folders are refused: watching them would copy far too much.</summary>

@@ -46,6 +46,7 @@ public sealed class SnapshotService : IDisposable
     {
         var added = settings.Folders.Except(Settings.Folders, StringComparer.OrdinalIgnoreCase).ToList();
         var nowOn = settings.Enabled && !Settings.Enabled;
+        var nowEverywhere = settings.Enabled && settings.Everywhere && !(Settings.Enabled && Settings.Everywhere);
         Settings = settings;
         if (!_demo)
         {
@@ -53,6 +54,8 @@ public sealed class SnapshotService : IDisposable
             Rewatch();
             // So there is a copy of current work straight away: files saved in the last three days.
             foreach (var folder in nowOn ? settings.Folders : added) QueueRecent(folder);
+            // Every drive is too much to search, so start from the project files Windows and Rhino say were opened lately.
+            if (nowEverywhere) _ = Task.Run(QueueRecentlyOpened);
         }
         Changed?.Invoke();
     }
@@ -71,12 +74,34 @@ public sealed class SnapshotService : IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
+    private void QueueRecentlyOpened()
+    {
+        var since = DateTime.Now.AddDays(-3);
+        foreach (var f in RecentProjectFiles().Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                if (SnapshotRules.IsProjectFile(f) && !SnapshotPlaces.IsSkippedWhenEverywhere(f) && File.Exists(f) && File.GetLastWriteTime(f) > since)
+                    lock (_pending) _pending[f] = (DateTime.Now, 0);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
+        }
+    }
+
+    /// <summary>The PC's own drives (not USB sticks, network or optical drives).</summary>
+    public static IReadOnlyList<string> Drives()
+    {
+        try { return DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => d.RootDirectory.FullName).ToList(); }
+        catch (IOException) { return []; }
+    }
+
     private void Rewatch()
     {
         foreach (var w in _watchers) w.Dispose();
         _watchers.Clear();
         if (!Settings.Enabled) return;
-        foreach (var folder in Settings.Folders.Where(Directory.Exists))
+        var places = Settings.Everywhere ? Drives() : Settings.Folders.Where(Directory.Exists).ToList();
+        foreach (var folder in places)
         {
             var w = new FileSystemWatcher(folder)
             {
@@ -96,6 +121,7 @@ public sealed class SnapshotService : IDisposable
     private void Saw(string path)
     {
         if (!SnapshotRules.IsProjectFile(path)) return;
+        if (Settings.Everywhere && SnapshotPlaces.IsSkippedWhenEverywhere(path)) return;
         lock (_pending) _pending[path] = (DateTime.Now.AddSeconds(5), 0); // wait for the save to finish
     }
 
@@ -136,31 +162,67 @@ public sealed class SnapshotService : IDisposable
         finally { _working = false; }
     }
 
-    /// <summary>Folders the person has worked in lately, from Rhino's and Blender's recent-files lists.</summary>
-    public static IReadOnlyList<string> SuggestFolders()
+    /// <summary>
+    /// Folders where project files were opened lately: Windows' own Recent list (files opened
+    /// through any Open or Save dialog), Rhino's settings files and registry, and Blender's recent files.
+    /// </summary>
+    public static IReadOnlyList<string> SuggestFolders() =>
+        RecentProjectFiles().Where(f => f.Length > 3 && SnapshotRules.IsProjectFile(f))
+            .Select(f => { try { return Path.GetDirectoryName(f); } catch (ArgumentException) { return null; } }).OfType<string>()
+            .Where(Directory.Exists)
+            .GroupBy(d => d.TrimEnd('\\'), StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(g => g.Count())
+            .Select(g => g.Key).Take(6).ToList();
+
+    /// <summary>Project files opened lately, from Windows' Recent list, Rhino and Blender. May name files that no longer exist.</summary>
+    public static List<string> RecentProjectFiles()
     {
         var files = new List<string>();
-        try
+        void Try(Action read)
+        {
+            try { read(); }
+            catch (Exception e) when (e is System.Security.SecurityException or UnauthorizedAccessException or IOException) { }
+        }
+
+        Try(() => files.AddRange(WindowsRecent()));
+        Try(() =>
         {
             using var mcneel = Registry.CurrentUser.OpenSubKey(@"Software\McNeel\Rhinoceros");
             if (mcneel is not null) CollectPaths(mcneel, files, depth: 0);
-        }
-        catch (Exception e) when (e is System.Security.SecurityException or UnauthorizedAccessException or IOException) { }
-        try
+        });
+        Try(() =>
+        {
+            // Rhino 6 and later keep their recent files in XML settings, not the registry.
+            var rhino = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "McNeel", "Rhinoceros");
+            if (!Directory.Exists(rhino)) return;
+            foreach (var xml in Directory.GetFiles(rhino, "*.xml", SearchOption.AllDirectories).Where(f => new FileInfo(f).Length < 8_000_000))
+                foreach (System.Text.RegularExpressions.Match m in ProjectPath.Matches(File.ReadAllText(xml)))
+                    files.Add(System.Net.WebUtility.HtmlDecode(m.Value));
+        });
+        Try(() =>
         {
             var blender = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Blender Foundation", "Blender");
             if (Directory.Exists(blender))
                 foreach (var list in Directory.GetFiles(blender, "recent-files.txt", SearchOption.AllDirectories))
                     files.AddRange(File.ReadAllLines(list));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        });
 
-        return files.Where(SnapshotRules.IsProjectFile)
-            .Select(Path.GetDirectoryName).OfType<string>()
-            .Where(Directory.Exists)
-            .GroupBy(d => d, StringComparer.OrdinalIgnoreCase)
-            .OrderByDescending(g => g.Count())
-            .Select(g => g.Key).Take(6).ToList();
+        return files;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex ProjectPath = new(
+        @"[A-Za-z]:\\[^""<>|\r\n*?]+?\.(3dm|gh|ghx)(?![A-Za-z0-9])", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>Targets of Windows' Recent shortcuts named like "Pavilion.3dm.lnk", newest first.</summary>
+    private static IEnumerable<string> WindowsRecent()
+    {
+        var recent = Environment.GetFolderPath(Environment.SpecialFolder.Recent);
+        if (!Directory.Exists(recent)) yield break;
+        var links = new DirectoryInfo(recent).GetFiles("*.lnk")
+            .Where(f => SnapshotRules.IsProjectFile(Path.GetFileNameWithoutExtension(f.Name)))
+            .OrderByDescending(f => f.LastWriteTimeUtc).Take(60);
+        foreach (var link in links)
+            if (Shortcut.Target(link.FullName) is { } target) yield return target;
     }
 
     private static void CollectPaths(RegistryKey key, List<string> into, int depth)

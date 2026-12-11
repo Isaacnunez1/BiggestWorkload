@@ -126,6 +126,9 @@ Start-Sleep -Seconds 1
 Click-Button $root 'Show copies of Pavilion facade.3dm'
 Start-Sleep -Seconds 1
 Save-Shot $p 'snapshots'
+Toggle-Box $root 'Wherever I save switch'
+Start-Sleep -Seconds 1
+Save-Shot $p 'snapshots-everywhere'
 
 # Start-up apps: turning one off is a restore point; all-users ones explain they need Task Manager.
 Click-Button $root 'Start-up apps'

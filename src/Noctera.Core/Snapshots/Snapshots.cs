@@ -11,6 +11,8 @@ public sealed record SnapshotSettings
     public bool Enabled { get; init; }
     /// <summary>Folders whose project files are kept, subfolders included.</summary>
     public List<string> Folders { get; init; } = [];
+    /// <summary>Keep project files saved anywhere on the PC's own drives, not only in chosen folders.</summary>
+    public bool Everywhere { get; init; }
     /// <summary>Where the copies go. Null means the default, in AppData\Local\Noctera\Snapshots.</summary>
     public string? Root { get; init; }
     /// <summary>The most space snapshots may take, in GB. The oldest go first; the newest of each file never does.</summary>
@@ -43,6 +45,24 @@ public static class SnapshotRules
                && !p.Contains(@"\AutoSave\", StringComparison.OrdinalIgnoreCase)
                && !p.Contains(@"\Noctera\Snapshots\", StringComparison.OrdinalIgnoreCase)
                && !p.Contains(@"\Noctera Snapshots\", StringComparison.OrdinalIgnoreCase);
+    }
+}
+
+public static class SnapshotPlaces
+{
+    // Only at the top of a drive, so a project folder called "Windows" or "Temp" is still kept.
+    private static readonly string[] RootOnly = [@"\Windows\", @"\Program Files\", @"\Program Files (x86)\", @"\ProgramData\", @"\Recovery\", @"\Temp\", @"\$WinREAgent\"];
+    private static readonly string[] Anywhere = [@"\AppData\", @"\$Recycle.Bin\", @"\System Volume Information\", @"\node_modules\", @"\steamapps\"];
+
+    /// <summary>
+    /// When watching every drive: places that hold Windows, programs, app data or the Recycle Bin, never someone's own projects.
+    /// </summary>
+    public static bool IsSkippedWhenEverywhere(string path)
+    {
+        var p = path.Replace('/', '\\');
+        var rest = p.Length > 2 && p[1] == ':' ? p[2..] : p;
+        return RootOnly.Any(r => rest.StartsWith(r, StringComparison.OrdinalIgnoreCase))
+               || Anywhere.Any(s => p.Contains(s, StringComparison.OrdinalIgnoreCase));
     }
 }
 
