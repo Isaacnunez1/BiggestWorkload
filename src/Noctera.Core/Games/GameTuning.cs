@@ -99,4 +99,5 @@ public interface IGameProfile
     GamePlan Plan(string file, string content, GamingPower pc);
 }
 
-public sealed record GamePlaces(string LocalAppData, string RoamingAppData, string Documents);
+/// <summary>Where games keep their settings. Steam is the Steam folder, when Steam is installed.</summary>
+public sealed record GamePlaces(string LocalAppData, string RoamingAppData, string Documents, string? Steam = null);

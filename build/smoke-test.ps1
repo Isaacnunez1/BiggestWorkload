@@ -164,6 +164,9 @@ Save-Shot $p 'game-settings'
 Click-Button $root 'Apply Roblox settings'
 Start-Sleep -Seconds 1
 Save-Shot $p 'game-settings-applied'
+Click-Button $root 'Apply Fortnite settings'
+Click-Button $root 'Apply Minecraft settings'
+Start-Sleep -Seconds 1
 
 # Temperatures: the demo sensors warm up faster than real time.
 Go $root 'Focus' 'Heat check'

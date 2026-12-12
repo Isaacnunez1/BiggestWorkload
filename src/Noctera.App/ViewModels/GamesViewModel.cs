@@ -38,7 +38,9 @@ public sealed class GamesViewModel : ObservableObject
         PowerTitle = $"{power.TierName} for games · aiming for {power.TargetFps} frames a second";
         PowerWhy = $"{power.Why} Your screen is {power.Width}×{power.Height} at {power.RefreshHz} Hz, so frames beyond {power.TargetFps} would never be seen: the rest goes into how games look.";
         Games.Clear();
-        foreach (var game in services.Games.Profiles) Games.Add(new GameItem(game, power, services, Open));
+        // Games on this PC first; the others say how to get them listed.
+        var items = services.Games.Profiles.Select(game => new GameItem(game, power, services, Open)).ToList();
+        foreach (var item in items.OrderBy(i => i.IsFound ? 0 : 1)) Games.Add(item);
         _watch.Start();
     }
 }
@@ -74,12 +76,14 @@ public sealed class GameItem : ObservableObject
     public string Status { get => _status; private set => Set(ref _status, value); }
     public string? Message { get => _message; private set { Set(ref _message, value); Raise(nameof(HasMessage)); } }
     public bool HasMessage => Message is not null;
+    public bool IsFound { get; private set; }
     public bool CanApply { get => _canApply; private set { Set(ref _canApply, value); CommandManager.InvalidateRequerySuggested(); } }
     public ICommand ApplyCommand { get; }
 
     private void Load(GamingPower power)
     {
         var file = _game.FindFile(_services.Games.Places);
+        IsFound = file is not null;
         if (file is null)
         {
             Status = $"Not found. Start {Name} once, so it creates its settings, then come back.";

@@ -17,14 +17,29 @@ public sealed class GameSettingsService
     {
         _demo = demo;
         Places = demo
-            ? new GamePlaces(demoFolder, demoFolder, demoFolder)
+            ? new GamePlaces(demoFolder, demoFolder, demoFolder, demoFolder)
             : new GamePlaces(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                SteamFolder());
         if (demo) DemoGames.Create(demoFolder);
     }
 
-    public IReadOnlyList<IGameProfile> Profiles { get; } = [new RobloxProfile()];
+    public IReadOnlyList<IGameProfile> Profiles { get; } =
+        [new RobloxProfile(), new FortniteProfile(), new MinecraftProfile(), new CounterStrikeProfile()];
+
+    /// <summary>Steam records where it is installed; most people keep the default folder.</summary>
+    private static string? SteamFolder()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
+            if (key?.GetValue("SteamPath") is string path && Directory.Exists(path)) return Path.GetFullPath(path);
+        }
+        catch (Exception e) when (e is System.Security.SecurityException or UnauthorizedAccessException or IOException) { }
+        var fallback = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Steam");
+        return Directory.Exists(fallback) ? fallback : null;
+    }
     public GamePlaces Places { get; }
 
     public bool IsRunning(IGameProfile game) =>
@@ -96,6 +111,16 @@ internal static class DemoGames
 {
     public static void Create(string folder)
     {
+        void Write(string file, string text)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            if (!File.Exists(file)) File.WriteAllText(file, text);
+        }
+        Write(Path.Combine(folder, ".minecraft", "options.txt"),
+            "version:3955\nautoJump:false\nrenderDistance:12\nsimulationDistance:12\nentityDistanceScaling:1.0\ngraphicsMode:1\nao:true\nmaxFps:120\nenableVsync:true\nfov:0.0\n");
+        Write(Path.Combine(folder, "FortniteGame", "Saved", "Config", "WindowsClient", "GameUserSettings.ini"),
+            "[ScalabilityGroups]\r\nsg.ResolutionQuality=100.000000\r\nsg.ViewDistanceQuality=1\r\nsg.AntiAliasingQuality=1\r\nsg.ShadowQuality=1\r\nsg.GlobalIlluminationQuality=1\r\nsg.ReflectionQuality=1\r\nsg.PostProcessQuality=1\r\nsg.TextureQuality=1\r\nsg.EffectsQuality=1\r\nsg.FoliageQuality=1\r\nsg.ShadingQuality=1\r\n\r\n[/Script/FortniteGame.FortGameUserSettings]\r\nFrameRateLimit=60.000000\r\nbUseVSync=False\r\n");
+
         var roblox = Path.Combine(folder, "Roblox");
         Directory.CreateDirectory(roblox);
         var file = Path.Combine(roblox, "GlobalBasicSettings_13.xml");
