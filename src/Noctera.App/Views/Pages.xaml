@@ -343,6 +343,17 @@
                     <TextBlock Text="{Binding Error}" Foreground="{StaticResource Amber}" TextWrapping="Wrap" />
                 </Border>
 
+                <Border Style="{StaticResource Card}" Padding="22,16" Margin="0,0,0,22">
+                    <DockPanel>
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding TuneUp.Enabled}" VerticalAlignment="Center"
+                                  AutomationProperties.Name="Weekly tune-up" />
+                        <StackPanel Margin="0,0,24,0">
+                            <TextBlock Text="Weekly tune-up" FontFamily="{StaticResource Serif}" FontSize="19" Foreground="{StaticResource TextBright}" />
+                            <TextBlock Text="{Binding TuneUp.Text}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
                 <!-- Action bar: changes to a confirmation before anything is removed. -->
                 <Border Style="{StaticResource Card}" Padding="22,16" Margin="0,0,0,22">
                     <Grid>

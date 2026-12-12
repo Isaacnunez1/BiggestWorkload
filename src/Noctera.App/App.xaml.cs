@@ -63,6 +63,7 @@ public partial class App : Application
             _tray.Note(offer.Title, offer.IsGame ? "Open Noctera to use Work mode for games." : $"Open Noctera to use Work mode for {offer.Name}.");
         };
 
+        _main.TuneUp.Done += summary => _tray.Note("Weekly tune-up done", summary + ". Details in Noctera.");
         _main.Games.AutoMatched += names => _tray.Note(
             $"{string.Join(", ", names)} matched to this PC",
             "Noctera set the game's own settings for this PC. To go back, use Backups › Undo changes.");

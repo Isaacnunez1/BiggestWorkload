@@ -26,6 +26,8 @@ public sealed class MainViewModel : ObservableObject
         Overview = new OverviewViewModel(services, Navigate);
         RestorePoints = new RestorePointsViewModel(services);
         Cleanup = new CleanupViewModel(services, Overview.RefreshHardwareAsync);
+        TuneUp = new TuneUpViewModel(services, Overview);
+        Cleanup.TuneUp = TuneUp;
         WorkModes = new WorkModesViewModel(services, () => Overview.Profile);
         Snapshots = new SnapshotsViewModel(services.Snapshots, services.IsDemo);
         StartupApps = new StartupAppsViewModel(services);
@@ -106,6 +108,7 @@ public sealed class MainViewModel : ObservableObject
     public HeatViewModel Heat { get; }
     public GamesViewModel Games { get; }
     public RenderWatchViewModel Renders { get; }
+    public TuneUpViewModel TuneUp { get; }
     public GameReportsViewModel Reports { get; }
     public RecoverViewModel Recover { get; }
     public SharedDrivesViewModel SharedDrives { get; }

@@ -83,6 +83,9 @@ public sealed class CleanupViewModel : ObservableObject
         Stage == CleanupStage.NotMeasured ? MeasureAsync() : Task.CompletedTask,
         Leftovers.OpenAsync());
 
+    /// <summary>The weekly tune-up switch, shown on this page.</summary>
+    public TuneUpViewModel? TuneUp { get; set; }
+
     public async Task MeasureAsync()
     {
         Stage = CleanupStage.Measuring;

@@ -113,6 +113,13 @@ Click-Button $root 'Home'
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-with-proof'
 
+# Weekly tune-up: switched on (in the demo the sample PC is rendering, so it waits for a quiet moment).
+Go $root 'Speed up' 'Clean up'
+Start-Sleep -Seconds 2
+Toggle-Box $root 'Weekly tune-up'
+Start-Sleep -Seconds 1
+Save-Shot $p 'tune-up-on'
+
 # Storage map: measure the sample C: drive, open the user folder, recycle an old export (two clicks).
 Go $root 'Speed up' 'Storage'
 Start-Sleep -Seconds 1
