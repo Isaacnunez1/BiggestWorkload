@@ -10,9 +10,22 @@ namespace Noctera.App.ViewModels;
 /// Game settings: each supported game's own settings, matched to this PC. Nothing changes until Apply,
 /// and every change can be undone.
 /// </summary>
-public sealed class GamesViewModel(AppServices services, Func<HardwareProfile?> profile) : ObservableObject
+public sealed class GamesViewModel : ObservableObject
 {
+    private readonly AppServices services;
+    private readonly Func<HardwareProfile?> profile;
+    // While the page is open: notices a game closing (or starting), so Apply appears without leaving the page.
+    private readonly System.Windows.Threading.DispatcherTimer _watch = new() { Interval = TimeSpan.FromSeconds(2) };
     private string _powerTitle = "", _powerWhy = "";
+
+    public GamesViewModel(AppServices services, Func<HardwareProfile?> profile)
+    {
+        this.services = services;
+        this.profile = profile;
+        _watch.Tick += (_, _) => { foreach (var g in Games) g.CheckRunning(); };
+    }
+
+    public void Leave() => _watch.Stop();
 
     public ObservableCollection<GameItem> Games { get; } = [];
     public string PowerTitle { get => _powerTitle; private set => Set(ref _powerTitle, value); }
@@ -26,6 +39,7 @@ public sealed class GamesViewModel(AppServices services, Func<HardwareProfile?> 
         PowerWhy = $"{power.Why} Your screen is {power.Width}×{power.Height} at {power.RefreshHz} Hz, so frames beyond {power.TargetFps} would never be seen: the rest goes into how games look.";
         Games.Clear();
         foreach (var game in services.Games.Profiles) Games.Add(new GameItem(game, power, services, Open));
+        _watch.Start();
     }
 }
 
@@ -41,6 +55,7 @@ public sealed class GameItem : ObservableObject
     private string _status = "";
     private string? _message;
     private bool _canApply;
+    private bool? _wasRunning;
 
     public GameItem(IGameProfile game, GamingPower power, AppServices services, Action reload)
     {
@@ -76,15 +91,30 @@ public sealed class GameItem : ObservableObject
             _plan = _game.Plan(file, _read, power);
             foreach (var s in _plan.Settings) Settings.Add(new SettingRow(s.Setting, s.Before, s.After, s.Why, s.Changes));
             Raise(nameof(HasSettings));
-            if (!_plan.HasChanges) Status = "Already matched to this PC.";
-            else if (_services.Games.IsRunning(_game)) Status = $"Close {Name} to apply: it saves its own settings when it closes and would undo these.";
-            else { Status = "Ready. Nothing changes until you apply."; CanApply = true; }
+            CheckRunning();
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or FormatException or System.Xml.XmlException)
         {
             Status = $"Could not read {Name}'s settings: {e.Message}";
         }
     }
+
+    /// <summary>Apply is offered only while the game is closed; checked every couple of seconds while the page is open.</summary>
+    public void CheckRunning()
+    {
+        if (_plan is null || !_plan.HasChanges || _applied)
+        {
+            if (_plan is { HasChanges: false }) Status = "Already matched to this PC.";
+            return;
+        }
+        var running = _services.Games.IsRunning(_game);
+        if (running == _wasRunning) return;
+        _wasRunning = running;
+        if (running) { Status = $"Close {Name} to apply: it saves its own settings when it closes and would undo these."; CanApply = false; }
+        else { Status = "Ready. Nothing changes until you apply."; CanApply = true; }
+    }
+
+    private bool _applied;
 
     private async Task ApplyAsync()
     {
@@ -93,6 +123,7 @@ public sealed class GameItem : ObservableObject
         {
             var point = _services.Games.Apply(_game, _plan, _read);
             await _services.Store.SaveAsync(point);
+            _applied = true;
             CanApply = false;
             Message = $"Applied. Start {Name} to see it. To go back, use Backups › Undo changes.";
             Status = "Matched to this PC.";

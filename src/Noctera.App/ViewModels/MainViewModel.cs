@@ -119,7 +119,7 @@ public sealed class MainViewModel : ObservableObject
         if (shown is WorkModesViewModel w) w.Open();
         if (shown is SnapshotsViewModel sn) sn.Open();
         if (shown is StartupAppsViewModel st) st.Open();
-        if (shown is GamesViewModel g) g.Open();
+        if (shown is GamesViewModel g) g.Open(); else Games.Leave();
         if (shown is HeatViewModel h) h.Open(); else Heat.Leave();
         CurrentKey = where.Section;
         CurrentPage = page;
