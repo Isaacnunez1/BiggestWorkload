@@ -7,7 +7,7 @@ The sidebar has four places, named for what people want; each holds its pages as
 | Section | Tabs |
 | --- | --- |
 | Home | Your PC at a glance: specs, fixes waiting, before-and-after, work mode, undo |
-| Speed up | Fixes (PC Doctor) · Start-up apps · Clean up · Before and after (Proof) |
+| Speed up | Fixes (PC Doctor) · Clean up · Start-up apps · Storage · Before and after (Proof) |
 | Focus | Work mode · Game settings · Game reports · Heat check (Temperatures) |
 | Backups | Your projects (Snapshots) · Recover · Undo changes (Restore points) |
 

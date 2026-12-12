@@ -46,8 +46,8 @@ public sealed class MainViewModel : ObservableObject
         Add("speed", new SectionPage("speed",
         [
             Tab("doctor", "Fixes", new DoctorPage(Overview)),
-            Tab("startup", "Start-up apps", StartupApps),
             Tab("cleanup", "Clean up", Cleanup),
+            Tab("startup", "Start-up apps", StartupApps),
             Tab("storage", "Storage", Storage),
             // Shared drives and Render watch are switched off for now (see Features); their pages stay in the code.
             Tab("proof", "Before and after", Proof),
@@ -71,7 +71,7 @@ public sealed class MainViewModel : ObservableObject
         Sections =
         [
             new("home", "Home", "Your PC at a glance", "M3,11 L12,3 L21,11 M5.5,9 L5.5,21 L18.5,21 L18.5,9 M10,21 L10,15 L14,15 L14,21"),
-            new("speed", "Speed up", "Fixes, start-up apps, clean up", "M13,2 L4,14 L11,14 L10,22 L20,9 L13,9 Z"),
+            new("speed", "Speed up", "Fixes, clean up, start-up apps", "M13,2 L4,14 L11,14 L10,22 L20,9 L13,9 Z"),
             new("focus", "Focus", "Your apps and games, at their best", "M12,3 A9,9 0 1 1 11.99,3 Z M12,8 A4,4 0 1 1 11.99,8 Z M12,11.2 A0.8,0.8 0 1 1 11.99,11.2 Z"),
             new("backups", "Backups", "Copies, crash recovery, undo", "M8,3 L19,3 L19,16 L8,16 Z M5,7 L5,20 L15,20"),
         ];
