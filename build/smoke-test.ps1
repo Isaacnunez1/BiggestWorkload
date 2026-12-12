@@ -132,6 +132,11 @@ Go $root 'Speed up' 'Shared drives'
 Start-Sleep -Seconds 2
 Save-Shot $p 'shared-drives'
 
+# Game reports: the sample session.
+Go $root 'Focus' 'Game reports'
+Start-Sleep -Seconds 1
+Save-Shot $p 'game-reports'
+
 # Recover: the sample autosaves, newest first; keep a copy of one.
 Go $root 'Backups' 'Recover'
 Start-Sleep -Seconds 2

@@ -1,3 +1,4 @@
+using Noctera.Core.Sensors;
 using Noctera.Core.Render;
 using System.IO;
 using Noctera.App.Platform;
@@ -24,6 +25,7 @@ public sealed class AppServices
     public required WorkModeController WorkModes { get; init; }
     public required ProcessWatcher Watcher { get; init; }
     public required RenderWatchService Renders { get; init; }
+    public required GameSessionService Sessions { get; init; }
     public required IWindowInfo Windows { get; init; }
     public required SnapshotService Snapshots { get; init; }
     public required ILeftoverCleaner Leftovers { get; init; }
@@ -59,6 +61,7 @@ public sealed class AppServices
                 WorkModes = new WorkModeController(new DemoWorkModeSystem(), new WorkModeStore(folder)),
                 Watcher = new ProcessWatcher(demo: true),
                 Renders = new RenderWatchService(demo: true, folder),
+                Sessions = new GameSessionService(() => new DemoHeatSensors(), new GameSessionStore(Path.Combine(folder, "game-sessions.json")), demo: true),
                 Windows = new DemoWindowInfo(),
                 Leftovers = new SampleLeftoverCleaner(),
                 Snapshots = new SnapshotService(new SnapshotSettingsStore(Path.Combine(folder, "snapshot-settings.json")), demo: true, Path.Combine(folder, "Snapshots")),
@@ -84,6 +87,7 @@ public sealed class AppServices
             WorkModes = new WorkModeController(new WindowsWorkModeSystem(), new WorkModeStore(WorkModeStore.DefaultFolder)),
             Watcher = new ProcessWatcher(demo: false),
             Renders = new RenderWatchService(demo: false, RenderWatchStore.DefaultFolder),
+            Sessions = new GameSessionService(() => new WindowsHeatSensors(), new GameSessionStore(GameSessionStore.DefaultFile), demo: false),
             Windows = new WindowsWindowInfo(),
             Snapshots = snapshots,
             Leftovers = new WindowsLeftoverCleaner(() => snapshots.Settings.Folders),

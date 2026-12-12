@@ -32,6 +32,7 @@ public sealed class MainViewModel : ObservableObject
         Heat = new HeatViewModel(services);
         Games = new GamesViewModel(services, () => Overview.Profile);
         Renders = new RenderWatchViewModel(services.Renders);
+        Reports = new GameReportsViewModel(services.Sessions);
         Storage = new StorageViewModel(services.IsDemo);
         SharedDrives = new SharedDrivesViewModel(services.IsDemo, services.Snapshots);
         Recover = new RecoverViewModel(services.IsDemo, System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"Noctera-demo-{Environment.ProcessId}", "Recover"));
@@ -54,6 +55,7 @@ public sealed class MainViewModel : ObservableObject
             Tab("workmodes", "Work mode", WorkModes),
             Tab("renders", "Render watch", Renders),
             Tab("games", "Game settings", Games),
+            Tab("reports", "Game reports", Reports),
             Tab("heat", "Heat check", Heat),
         ]));
         Add("backups", new SectionPage("backups",
@@ -104,6 +106,7 @@ public sealed class MainViewModel : ObservableObject
     public HeatViewModel Heat { get; }
     public GamesViewModel Games { get; }
     public RenderWatchViewModel Renders { get; }
+    public GameReportsViewModel Reports { get; }
     public RecoverViewModel Recover { get; }
     public SharedDrivesViewModel SharedDrives { get; }
     public StorageViewModel Storage { get; }
@@ -133,6 +136,7 @@ public sealed class MainViewModel : ObservableObject
         if (shown is StartupAppsViewModel st) st.Open();
         if (shown is GamesViewModel g) g.Open(); else Games.Leave();
         if (shown is RenderWatchViewModel rw) rw.Refresh();
+        if (shown is GameReportsViewModel gr) gr.Refresh();
         if (shown is RecoverViewModel rv) _ = rv.LoadAsync();
         if (shown is SharedDrivesViewModel sd) _ = sd.CheckAsync();
         if (shown is HeatViewModel h) h.Open(); else Heat.Leave();

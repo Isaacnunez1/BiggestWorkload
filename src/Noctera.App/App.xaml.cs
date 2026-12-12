@@ -73,6 +73,7 @@ public partial class App : Application
         {
             services.WorkModes.Tick(running, DateTimeOffset.Now, services.IsDemo ? null : FullScreen.Pid());
             services.Renders.Tick(running);
+            services.Sessions.Tick(running);
         };
         services.Renders.Changed += done =>
         {
