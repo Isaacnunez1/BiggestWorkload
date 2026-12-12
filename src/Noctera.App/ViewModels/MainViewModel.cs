@@ -32,6 +32,7 @@ public sealed class MainViewModel : ObservableObject
         Heat = new HeatViewModel(services);
         Games = new GamesViewModel(services, () => Overview.Profile);
         Renders = new RenderWatchViewModel(services.Renders);
+        Storage = new StorageViewModel(services.IsDemo);
         SharedDrives = new SharedDrivesViewModel(services.IsDemo, services.Snapshots);
         Recover = new RecoverViewModel(services.IsDemo, System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"Noctera-demo-{Environment.ProcessId}", "Recover"));
         Proof = new ProofViewModel(services, () => Overview.Profile);
@@ -44,6 +45,7 @@ public sealed class MainViewModel : ObservableObject
             Tab("doctor", "Fixes", new DoctorPage(Overview)),
             Tab("startup", "Start-up apps", StartupApps),
             Tab("cleanup", "Clean up", Cleanup),
+            Tab("storage", "Storage", Storage),
             Tab("shared", "Shared drives", SharedDrives),
             Tab("proof", "Before and after", Proof),
         ]));
@@ -104,6 +106,7 @@ public sealed class MainViewModel : ObservableObject
     public RenderWatchViewModel Renders { get; }
     public RecoverViewModel Recover { get; }
     public SharedDrivesViewModel SharedDrives { get; }
+    public StorageViewModel Storage { get; }
     public ICommand NavigateCommand { get; }
     public IReadOnlyList<NavSection> Sections { get; }
 

@@ -743,6 +743,65 @@
         </ScrollViewer>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type vm:StorageViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <TextBlock Style="{StaticResource Display}"><Run Text="Storage" /> <Run Text="map" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,20" TextWrapping="Wrap" MaxWidth="680" HorizontalAlignment="Left"
+                           Text="What is filling each drive, largest first: old renders, exports, downloads. Anything you remove goes to the Recycle Bin, so it can be put back." />
+                <ItemsControl ItemsSource="{Binding Drives}" Focusable="False" Margin="0,0,0,16">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:StorageDrive}">
+                            <Button Content="{Binding Name}" Command="{Binding ScanCommand}" AutomationProperties.Name="{Binding ScanName}" Margin="0,0,10,0" MinWidth="70">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Background" Value="{StaticResource GoldWash}" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding Status}" Style="{StaticResource BodyText}" Margin="0,0,0,14" />
+                <DockPanel Margin="0,0,0,10" Visibility="{Binding HasMap, Converter={StaticResource Visible}}">
+                    <Button DockPanel.Dock="Left" Content="UP" Style="{StaticResource SmallOutline}" Command="{Binding UpCommand}" Margin="0,0,14,0" AutomationProperties.Name="Up one folder" />
+                    <TextBlock Text="{Binding Where}" Foreground="{StaticResource GoldLight}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+                <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:StorageItem}">
+                            <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,0,0,1" Padding="0,10">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="OPEN" Style="{StaticResource LinkButton}" Command="{Binding OpenCommand}" Margin="0,0,16,0" AutomationProperties.Name="{Binding OpenName}"
+                                                    Visibility="{Binding IsFolder, Converter={StaticResource Visible}}" />
+                                            <Button Content="SHOW" Style="{StaticResource LinkButton}" Command="{Binding ShowCommand}" Margin="0,0,16,0" />
+                                            <Button Content="{Binding RecycleText}" Style="{StaticResource LinkButton}" Command="{Binding RecycleCommand}" AutomationProperties.Name="{Binding RecycleName}"
+                                                    Visibility="{Binding CanRecycle, Converter={StaticResource Visible}}" />
+                                        </StackPanel>
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding Size}" Width="90" Foreground="{StaticResource TextBright}" FontFamily="{StaticResource Serif}" FontSize="17" VerticalAlignment="Center" />
+                                        <Border DockPanel.Dock="Left" Width="270" VerticalAlignment="Center" Margin="0,0,16,0">
+                                            <Border Background="{StaticResource Gold}" Height="6" CornerRadius="3" HorizontalAlignment="Left" Width="{Binding BarWidth}" Opacity="0.75" />
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock FontSize="11" Foreground="{StaticResource Muted}"><Run Text="{Binding Percent, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Kind, Mode=OneWay}" /></TextBlock>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding Message}" Foreground="{StaticResource Amber}" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="{Binding HasMessage, Converter={StaticResource Visible}}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vm:WorkModesViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">

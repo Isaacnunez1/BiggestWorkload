@@ -113,6 +113,20 @@ Click-Button $root 'Home'
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-with-proof'
 
+# Storage map: measure the sample C: drive, open the user folder, recycle an old export (two clicks).
+Go $root 'Speed up' 'Storage'
+Start-Sleep -Seconds 1
+Click-Button $root 'Measure drive C:'
+Start-Sleep -Seconds 2
+Click-Button $root 'Open Users'
+Start-Sleep -Milliseconds 500
+Click-Button $root 'Open Isaac'
+Start-Sleep -Seconds 1
+Click-Button $root 'Recycle Old exports.zip'
+Click-Button $root 'Recycle Old exports.zip'
+Start-Sleep -Seconds 1
+Save-Shot $p 'storage-map'
+
 # Shared drives: two sample drives, one answering slowly.
 Go $root 'Speed up' 'Shared drives'
 Start-Sleep -Seconds 2
