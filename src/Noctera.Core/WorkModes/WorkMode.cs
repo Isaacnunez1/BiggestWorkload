@@ -92,8 +92,44 @@ public static class GameDetector
     private static readonly string[] NotGames =
         ["launcher", "crash", "redist", "setup", "installer", "unins", "helper", "report", "easyanticheat", "battleye", "updater", "vc_redist", "dxsetup"];
 
+    /// <summary>Popular games that install outside the stores' library folders, by program name.</summary>
+    private static readonly Dictionary<string, string> Standalone = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["RobloxPlayerBeta.exe"] = "Roblox",
+        ["Minecraft.Windows.exe"] = "Minecraft",
+        ["Overwatch.exe"] = "Overwatch 2",
+        ["Diablo IV.exe"] = "Diablo IV",
+        ["Diablo III64.exe"] = "Diablo III",
+        ["cod.exe"] = "Call of Duty",
+        ["Wow.exe"] = "World of Warcraft",
+        ["Hearthstone.exe"] = "Hearthstone",
+        ["StarCraft II.exe"] = "StarCraft II",
+        ["League of Legends.exe"] = "League of Legends",
+        ["VALORANT-Win64-Shipping.exe"] = "Valorant",
+        ["GTA5.exe"] = "Grand Theft Auto V",
+        ["GTA5_Enhanced.exe"] = "Grand Theft Auto V",
+        ["RDR2.exe"] = "Red Dead Redemption 2",
+        ["FortniteClient-Win64-Shipping.exe"] = "Fortnite",
+        ["GenshinImpact.exe"] = "Genshin Impact",
+        ["osu!.exe"] = "osu!",
+        ["RocketLeague.exe"] = "Rocket League",
+        ["r5apex.exe"] = "Apex Legends",
+        ["cs2.exe"] = "Counter-Strike 2",
+        ["dota2.exe"] = "Dota 2",
+    };
+
+    /// <summary>Programs that go full screen without being games: these never count as one.</summary>
+    private static readonly HashSet<string> NotFullScreenGames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "explorer.exe", "Noctera.exe", "chrome.exe", "msedge.exe", "firefox.exe", "opera.exe", "brave.exe", "vivaldi.exe",
+        "vlc.exe", "mpc-hc64.exe", "mpc-be64.exe", "PotPlayerMini64.exe", "Video.UI.exe", "Microsoft.Media.Player.exe",
+        "POWERPNT.EXE", "Teams.exe", "ms-teams.exe", "Zoom.exe", "obs64.exe", "ApplicationFrameHost.exe", "LockApp.exe",
+        "ScreenClippingHost.exe", "SnippingTool.exe", "Netflix.exe", "Spotify.exe", "Discord.exe",
+    };
+
     public static bool IsGame(RunningProcess p)
     {
+        if (Standalone.ContainsKey(p.ExeName) || IsMinecraftJava(p)) return true;
         if (p.Path is not { } path) return false;
         var lower = path.Replace('/', '\\').ToLowerInvariant();
         if (!Libraries.Any(lower.Contains)) return false;
@@ -101,10 +137,26 @@ public static class GameDetector
         return !NotGames.Any(exe.Contains) && AppCatalog.ByExe(exe) is null;
     }
 
+    /// <summary>
+    /// A program filling the screen, as games do: counts as a game unless it is a browser, a video player,
+    /// a presentation or a creative app (those have their own work mode).
+    /// </summary>
+    public static bool IsFullScreenGame(RunningProcess p) =>
+        !NotFullScreenGames.Contains(p.ExeName) && AppCatalog.ByExe(p.ExeName) is null
+        && !(p.Path ?? "").Replace('/', '\\').Contains(@"\Windows\", StringComparison.OrdinalIgnoreCase);
+
+    // Minecraft Java runs as Java, from the launcher's own runtime folder.
+    private static bool IsMinecraftJava(RunningProcess p) =>
+        p.ExeName.Equals("javaw.exe", StringComparison.OrdinalIgnoreCase) && p.Path is { } path
+        && (path.Contains(@"\.minecraft\", StringComparison.OrdinalIgnoreCase) || path.Contains(@"\Minecraft Launcher\", StringComparison.OrdinalIgnoreCase)
+            || path.Contains(@"\Minecraft\runtime\", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>"Cyberpunk2077.exe" → "Cyberpunk2077"; the folder under the library is often nicer, e.g. "Cyberpunk 2077".</summary>
     public static string NameOf(RunningProcess p)
     {
-        var path = p.Path!.Replace('/', '\\');
+        if (Standalone.TryGetValue(p.ExeName, out var known)) return known;
+        if (IsMinecraftJava(p)) return "Minecraft";
+        var path = (p.Path ?? "").Replace('/', '\\');
         var lower = path.ToLowerInvariant();
         foreach (var lib in Libraries)
         {
@@ -205,7 +257,7 @@ public sealed class WorkModeController
 
     /// <summary>Which creative app or game should start a work mode, from what is running now.</summary>
     public static (string Name, IReadOnlyList<RunningProcess> Processes)? FindTrigger(
-        WorkModeSettings s, IReadOnlyList<RunningProcess> running)
+        WorkModeSettings s, IReadOnlyList<RunningProcess> running, int? fullScreenPid = null)
     {
         foreach (var group in running.GroupBy(p => AppCatalog.ByExe(p.ExeName)).Where(g => g.Key is not null))
         {
@@ -217,17 +269,28 @@ public sealed class WorkModeController
         {
             var games = running.Where(GameDetector.IsGame).ToList();
             if (games.Count > 0) return (GameDetector.NameOf(games[0]), games.Where(g => GameDetector.NameOf(g) == GameDetector.NameOf(games[0])).ToList());
+            // Any other program filling the screen, as games do.
+            if (running.FirstOrDefault(p => p.Pid == fullScreenPid) is { } full && GameDetector.IsFullScreenGame(full))
+                return (GameDetector.NameOf(full), running.Where(p => p.ExeName.Equals(full.ExeName, StringComparison.OrdinalIgnoreCase)).ToList());
         }
         return null;
     }
 
     /// <summary>Called every few seconds with what is running.</summary>
-    public void Tick(IReadOnlyList<RunningProcess> running, DateTimeOffset now)
+    // Programs that went full screen like a game: they stay the game until they close, so alt-tabbing out does not end the mode.
+    private readonly HashSet<string> _fullScreenGames = new(StringComparer.OrdinalIgnoreCase);
+
+    public void Tick(IReadOnlyList<RunningProcess> running, DateTimeOffset now, int? fullScreenPid = null)
     {
         var changed = false;
         lock (_gate)
         {
-            var trigger = Settings.Enabled ? FindTrigger(Settings, running) : null;
+            if (running.FirstOrDefault(p => p.Pid == fullScreenPid) is { } full && GameDetector.IsFullScreenGame(full))
+                _fullScreenGames.Add(full.ExeName);
+            _fullScreenGames.RemoveWhere(exe => running.All(p => !p.ExeName.Equals(exe, StringComparison.OrdinalIgnoreCase)));
+            if (fullScreenPid is null || running.All(p => p.Pid != fullScreenPid))
+                fullScreenPid = running.FirstOrDefault(p => _fullScreenGames.Contains(p.ExeName))?.Pid;
+            var trigger = Settings.Enabled ? FindTrigger(Settings, running, fullScreenPid) : null;
             if (trigger is null)
             {
                 if (_session is not null) { End(now); changed = true; }

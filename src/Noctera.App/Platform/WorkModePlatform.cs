@@ -325,3 +325,45 @@ public sealed class ProcessWatcher
     [DllImport("kernel32.dll")]
     private static extern bool CloseHandle(IntPtr handle);
 }
+
+/// <summary>
+/// The program whose window fills the screen right now, as games do (true full screen or borderless).
+/// The desktop itself does not count.
+/// </summary>
+internal static class FullScreen
+{
+    [StructLayout(LayoutKind.Sequential)] private struct Rect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] private struct MonitorInfo { public int Size; public Rect Monitor, Work; public uint Flags; }
+
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out Rect rect);
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+    [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+    [DllImport("user32.dll")] private static extern int GetWindowThreadProcessId(IntPtr hwnd, out int pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hwnd, StringBuilder name, int max);
+    [DllImport("shell32.dll")] private static extern int SHQueryUserNotificationState(out int state);
+
+    private static readonly HashSet<string> Desktop = ["Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"];
+
+    public static int? Pid()
+    {
+        try
+        {
+            var hwnd = GetForegroundWindow();
+            if (hwnd == IntPtr.Zero) return null;
+            var cls = new StringBuilder(256);
+            GetClassName(hwnd, cls, cls.Capacity);
+            if (Desktop.Contains(cls.ToString())) return null;
+
+            // Windows' own flag for a Direct3D game in exclusive full screen (3), or a window covering its whole monitor.
+            var exclusive = SHQueryUserNotificationState(out var state) == 0 && state == 3;
+            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            var covers = GetWindowRect(hwnd, out var r) && GetMonitorInfo(MonitorFromWindow(hwnd, 2), ref info)
+                         && r.Left <= info.Monitor.Left && r.Top <= info.Monitor.Top && r.Right >= info.Monitor.Right && r.Bottom >= info.Monitor.Bottom;
+            if (!exclusive && !covers) return null;
+            GetWindowThreadProcessId(hwnd, out var pid);
+            return pid > 0 ? pid : null;
+        }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { return null; }
+    }
+}

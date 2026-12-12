@@ -59,7 +59,7 @@ public partial class App : Application
 
         if (!background) _window.Show();
         _ = _main.Overview.ScanAsync();
-        services.Watcher.OnBackground = running => services.WorkModes.Tick(running, DateTimeOffset.Now);
+        services.Watcher.OnBackground = running => services.WorkModes.Tick(running, DateTimeOffset.Now, services.IsDemo ? null : FullScreen.Pid());
         services.Watcher.Start();
         services.Snapshots.Start();
         SessionEnding += (_, _) => EndWorkMode();

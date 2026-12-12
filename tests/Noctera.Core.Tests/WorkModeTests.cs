@@ -272,4 +272,47 @@ public class WorkModeTests : IDisposable
         c.Release();
         Assert.Contains(11, _pc.Efficient);
     }
+
+    private static readonly WorkModeSettings GamesOn = new() { Enabled = true, Games = true };
+
+    [Theory]
+    [InlineData("RobloxPlayerBeta.exe", @"C:\Users\isaac\AppData\Local\Roblox\Versions\version-1a2b\RobloxPlayerBeta.exe", "Roblox")]
+    [InlineData("Overwatch.exe", @"C:\Program Files (x86)\Overwatch\_retail_\Overwatch.exe", "Overwatch 2")]
+    [InlineData("javaw.exe", @"C:\Users\isaac\AppData\Roaming\.minecraft\runtime\java-runtime-delta\bin\javaw.exe", "Minecraft")]
+    [InlineData("Cyberpunk2077.exe", @"D:\SteamLibrary\steamapps\common\Cyberpunk 2077\bin\x64\Cyberpunk2077.exe", "Cyberpunk 2077")]
+    public void Games_outside_the_stores_are_found_too(string exe, string path, string name)
+    {
+        var t = WorkModeController.FindTrigger(GamesOn, [new RunningProcess(42, exe, path)]);
+        Assert.Equal(name, t?.Name);
+    }
+
+    [Fact]
+    public void Other_java_programs_are_not_minecraft() =>
+        Assert.Null(WorkModeController.FindTrigger(GamesOn, [new RunningProcess(42, "javaw.exe", @"C:\Program Files\Java\bin\javaw.exe")]));
+
+    [Fact]
+    public void Any_program_filling_the_screen_counts_as_a_game()
+    {
+        RunningProcess[] running = [new(7, "IndieThing.exe", @"E:\Games\IndieThing\IndieThing.exe"), new(8, "chrome.exe", @"C:\Program Files\Google\Chrome\Application\chrome.exe")];
+        Assert.Equal("IndieThing", WorkModeController.FindTrigger(GamesOn, running, fullScreenPid: 7)?.Name);
+        Assert.Null(WorkModeController.FindTrigger(GamesOn, running, fullScreenPid: 8));   // a full-screen video
+        Assert.Null(WorkModeController.FindTrigger(GamesOn, running));                     // not full screen
+        Assert.Null(WorkModeController.FindTrigger(GamesOn with { Games = false }, running, fullScreenPid: 7));
+    }
+
+    [Fact]
+    public void A_full_screen_game_stays_the_game_while_you_alt_tab_until_it_closes()
+    {
+        var c = Controller();
+        c.UpdateSettings(c.Settings with { Games = true });
+        RunningProcess game = new(7, "IndieThing.exe", @"E:\Games\IndieThing\IndieThing.exe");
+        c.Tick([game], T0, fullScreenPid: 7);
+        Assert.Equal("IndieThing", c.Session?.Trigger);
+        c.Tick([game], T0.AddSeconds(3));                 // alt-tabbed to Discord
+        Assert.Equal("IndieThing", c.Session?.Trigger);
+        c.Tick([], T0.AddSeconds(6));                     // closed
+        Assert.Null(c.Session);
+        c.Tick([game with { Pid = 9 }], T0.AddSeconds(9)); // opened again, in a window this time
+        Assert.Null(c.Session);
+    }
 }

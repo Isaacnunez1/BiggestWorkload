@@ -738,7 +738,7 @@
                                 <CheckBox DockPanel.Dock="Left" Style="{StaticResource GoldCheck}" IsChecked="{Binding Games}" VerticalAlignment="Top" Margin="0,1,16,0" AutomationProperties.Name="Games" />
                                 <StackPanel>
                                     <TextBlock Text="Games" Foreground="{StaticResource TextBright}" FontSize="14" />
-                                    <TextBlock Text="Any game from Steam, Epic, GOG, EA, Xbox, Riot or Ubisoft libraries." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
+                                    <TextBlock Text="Games from Steam, Epic, GOG, EA, Xbox, Riot and Ubisoft, popular ones that install on their own (Roblox, Minecraft, Battle.net, Rockstar, League), and any other program that fills the screen like a game. Browsers and video players do not count." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
                                 </StackPanel>
                             </DockPanel>
                         </StackPanel>
