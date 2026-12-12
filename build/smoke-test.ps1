@@ -134,11 +134,6 @@ Click-Button $root 'Recycle Old exports.zip'
 Start-Sleep -Seconds 1
 Save-Shot $p 'storage-map'
 
-# Shared drives: two sample drives, one answering slowly.
-Go $root 'Speed up' 'Shared drives'
-Start-Sleep -Seconds 2
-Save-Shot $p 'shared-drives'
-
 # Game reports: the sample session.
 Go $root 'Focus' 'Game reports'
 Start-Sleep -Seconds 1
@@ -150,11 +145,6 @@ Start-Sleep -Seconds 2
 Click-Button $root 'Keep a copy of Pavilion facade.3dm'
 Start-Sleep -Seconds 1
 Save-Shot $p 'recover'
-
-# Render watch: the sample PC's Rhino works flat out, which counts as a render after a moment.
-Go $root 'Focus' 'Render watch'
-Start-Sleep -Seconds 8
-Save-Shot $p 'render-watch'
 
 # Work modes: switched on, it starts for the sample PC's open ZBrush within a few seconds.
 Go $root 'Focus' 'Work mode'
