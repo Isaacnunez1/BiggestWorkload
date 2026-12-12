@@ -158,10 +158,17 @@ public static class GameDetector
         && !(p.Path ?? "").Replace('/', '\\').Contains(@"\Windows\", StringComparison.OrdinalIgnoreCase);
 
     // Minecraft Java runs as Java, from the launcher's own runtime folder.
-    private static bool IsMinecraftJava(RunningProcess p) =>
-        p.ExeName.Equals("javaw.exe", StringComparison.OrdinalIgnoreCase) && p.Path is { } path
-        && (path.Contains(@"\.minecraft\", StringComparison.OrdinalIgnoreCase) || path.Contains(@"\Minecraft Launcher\", StringComparison.OrdinalIgnoreCase)
-            || path.Contains(@"\Minecraft\runtime\", StringComparison.OrdinalIgnoreCase));
+    // Where launchers keep the Java that runs Minecraft: the official one, and clients such as Lunar, Badlion, Feather, Prism and CurseForge.
+    private static readonly string[] MinecraftJavaFolders =
+    [
+        @"\.minecraft\", @"\minecraft launcher\", @"\minecraft\runtime\", @"\.lunarclient\", @"\badlion client\", @"\.badlion\",
+        @"\.feather\", @"\feather launcher\", @"\prismlauncher\", @"\multimc\", @"\curseforge\minecraft\", @"\modrinthapp\",
+        @"\com.modrinth.theseus\", @"\.tlauncher\", @"\atlauncher\", @"\gdlauncher", @"\salwyrr", @"\labymod",
+    ];
+
+    public static bool IsMinecraftJava(RunningProcess p) =>
+        (p.ExeName.Equals("javaw.exe", StringComparison.OrdinalIgnoreCase) || p.ExeName.Equals("java.exe", StringComparison.OrdinalIgnoreCase))
+        && p.Path is { } path && MinecraftJavaFolders.Any(f => path.Replace('/', '\\').Contains(f, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>"Cyberpunk2077.exe" → "Cyberpunk2077"; the folder under the library is often nicer, e.g. "Cyberpunk 2077".</summary>
     public static string NameOf(RunningProcess p)

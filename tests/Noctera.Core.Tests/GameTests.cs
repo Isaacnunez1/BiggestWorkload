@@ -196,4 +196,12 @@ public class GameTests
         Assert.Throws<FormatException>(() => new MinecraftProfile().Plan("x", "hello", Home));
         Assert.Throws<FormatException>(() => new CounterStrikeProfile().Plan("x", "hello", Home));
     }
+
+    [Fact]
+    public void Older_minecraft_as_on_lunar_client_1_8_gets_fancy_and_smooth_lighting()
+    {
+        const string old = "version:1343\ninvertYMouse:false\nrenderDistance:8\nfancyGraphics:false\nao:0\nmaxFps:260\n";
+        var plan = new MinecraftProfile().Plan("options.txt", old, Home);
+        Assert.Equal("version:1343\ninvertYMouse:false\nrenderDistance:16\nfancyGraphics:true\nao:2\nmaxFps:180\n", plan.NewContent);
+    }
 }

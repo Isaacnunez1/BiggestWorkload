@@ -11,7 +11,7 @@ public sealed class MinecraftProfile : IGameProfile
     public string Id => "minecraft";
     public string Name => "Minecraft";
     public IReadOnlyList<string> ExeNames { get; } = ["javaw.exe"];
-    public string Note => "Java Edition. Changes Render and Simulation Distance, Graphics, Smooth Lighting and Max Framerate in Minecraft's own options, the same as its menu. Minecraft must be closed.";
+    public string Note => "Java Edition, from any launcher that uses the usual .minecraft folder (the official one, Lunar Client and others). Changes Render and Simulation Distance, Graphics, Smooth Lighting and Max Framerate in Minecraft's own options, the same as its menu. Minecraft must be closed.";
 
     public string? FindFile(GamePlaces places)
     {
@@ -60,6 +60,11 @@ public sealed class MinecraftProfile : IGameProfile
                 mode == 2 ? "Fabulous! draws water, glass and clouds correctly behind each other. Your graphics card has room for it."
                 : mode == 1 ? "Fancy leaves and clouds; Fabulous! would cost more than it shows on this PC." : "Fast keeps frames up on this graphics chip.");
         }
+
+        // Versions before 1.16 (such as 1.8.9 on Lunar Client) have Fancy or Fast only.
+        if (s.Get("fancyGraphics") is not null)
+            Change("fancyGraphics", "Graphics", mode >= 1 ? "true" : "false", v => v == "true" ? "Fancy" : "Fast",
+                mode >= 1 ? "Fancy leaves, clouds and shadows. Your graphics card has room for it." : "Fast keeps frames up on this graphics chip.");
 
         if (s.Get("ao") is { } ao)
         {

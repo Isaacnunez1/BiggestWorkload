@@ -367,4 +367,16 @@ public class WorkModeTests : IDisposable
         Assert.Empty(c.Settings.ExcludedApps);
         Assert.Null(WorkModeController.OfferFor(c.Settings, [_pc.Run(10, "Rhino.exe")]));
     }
+
+    [Theory]
+    [InlineData(@"C:\Users\isaac\.lunarclient\jre\zulu17\bin\javaw.exe", true)]
+    [InlineData(@"C:\Users\isaac\AppData\Roaming\PrismLauncher\java\bin\javaw.exe", true)]
+    [InlineData(@"C:\Users\isaac\curseforge\minecraft\Install\runtime\java-runtime-gamma\bin\javaw.exe", true)]
+    [InlineData(@"C:\Program Files\Java\jdk-21\bin\javaw.exe", false)]
+    public void Minecraft_is_recognised_from_other_launchers(string path, bool minecraft)
+    {
+        var p = new RunningProcess(1, "javaw.exe", path);
+        Assert.Equal(minecraft, GameDetector.IsGame(p));
+        if (minecraft) Assert.Equal("Minecraft", GameDetector.NameOf(p));
+    }
 }
