@@ -1,3 +1,4 @@
+using Noctera.Core.Render;
 using System.IO;
 using Noctera.App.Platform;
 using Noctera.Core.Cleanup;
@@ -22,6 +23,7 @@ public sealed class AppServices
     public required IProofProbe ProofProbe { get; init; }
     public required WorkModeController WorkModes { get; init; }
     public required ProcessWatcher Watcher { get; init; }
+    public required RenderWatchService Renders { get; init; }
     public required IWindowInfo Windows { get; init; }
     public required SnapshotService Snapshots { get; init; }
     public required ILeftoverCleaner Leftovers { get; init; }
@@ -56,6 +58,7 @@ public sealed class AppServices
                 ProofProbe = new DemoProofProbe(),
                 WorkModes = new WorkModeController(new DemoWorkModeSystem(), new WorkModeStore(folder)),
                 Watcher = new ProcessWatcher(demo: true),
+                Renders = new RenderWatchService(demo: true, folder),
                 Windows = new DemoWindowInfo(),
                 Leftovers = new SampleLeftoverCleaner(),
                 Snapshots = new SnapshotService(new SnapshotSettingsStore(Path.Combine(folder, "snapshot-settings.json")), demo: true, Path.Combine(folder, "Snapshots")),
@@ -80,6 +83,7 @@ public sealed class AppServices
             ProofProbe = new WindowsProofProbe(),
             WorkModes = new WorkModeController(new WindowsWorkModeSystem(), new WorkModeStore(WorkModeStore.DefaultFolder)),
             Watcher = new ProcessWatcher(demo: false),
+            Renders = new RenderWatchService(demo: false, RenderWatchStore.DefaultFolder),
             Windows = new WindowsWindowInfo(),
             Snapshots = snapshots,
             Leftovers = new WindowsLeftoverCleaner(() => snapshots.Settings.Folders),

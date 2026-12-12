@@ -31,6 +31,7 @@ public sealed class MainViewModel : ObservableObject
         StartupApps = new StartupAppsViewModel(services);
         Heat = new HeatViewModel(services);
         Games = new GamesViewModel(services, () => Overview.Profile);
+        Renders = new RenderWatchViewModel(services.Renders);
         Proof = new ProofViewModel(services, () => Overview.Profile);
         Overview.Proof = Proof;
         _ = Proof.LoadAsync();
@@ -46,6 +47,7 @@ public sealed class MainViewModel : ObservableObject
         Add("focus", new SectionPage("focus",
         [
             Tab("workmodes", "Work mode", WorkModes),
+            Tab("renders", "Render watch", Renders),
             Tab("games", "Game settings", Games),
             Tab("heat", "Heat check", Heat),
         ]));
@@ -95,6 +97,7 @@ public sealed class MainViewModel : ObservableObject
     public StartupAppsViewModel StartupApps { get; }
     public HeatViewModel Heat { get; }
     public GamesViewModel Games { get; }
+    public RenderWatchViewModel Renders { get; }
     public ICommand NavigateCommand { get; }
     public IReadOnlyList<NavSection> Sections { get; }
 
@@ -120,6 +123,7 @@ public sealed class MainViewModel : ObservableObject
         if (shown is SnapshotsViewModel sn) sn.Open();
         if (shown is StartupAppsViewModel st) st.Open();
         if (shown is GamesViewModel g) g.Open(); else Games.Leave();
+        if (shown is RenderWatchViewModel rw) rw.Refresh();
         if (shown is HeatViewModel h) h.Open(); else Heat.Leave();
         CurrentKey = where.Section;
         CurrentPage = page;

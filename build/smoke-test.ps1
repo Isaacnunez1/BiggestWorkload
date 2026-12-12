@@ -113,6 +113,11 @@ Click-Button $root 'Home'
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-with-proof'
 
+# Render watch: the sample PC's Rhino works flat out, which counts as a render after a moment.
+Go $root 'Focus' 'Render watch'
+Start-Sleep -Seconds 8
+Save-Shot $p 'render-watch'
+
 # Work modes: switched on, it starts for the sample PC's open ZBrush within a few seconds.
 Go $root 'Focus' 'Work mode'
 Start-Sleep -Seconds 1

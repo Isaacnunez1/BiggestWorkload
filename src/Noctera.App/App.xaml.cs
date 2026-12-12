@@ -69,7 +69,17 @@ public partial class App : Application
 
         if (!background) _window.Show();
         _ = _main.Overview.ScanAsync();
-        services.Watcher.OnBackground = running => services.WorkModes.Tick(running, DateTimeOffset.Now, services.IsDemo ? null : FullScreen.Pid());
+        services.Watcher.OnBackground = running =>
+        {
+            services.WorkModes.Tick(running, DateTimeOffset.Now, services.IsDemo ? null : FullScreen.Pid());
+            services.Renders.Tick(running);
+        };
+        services.Renders.Changed += done =>
+        {
+            if (done is null || done.Length(DateTimeOffset.Now) < TimeSpan.FromMinutes(services.Renders.Settings.NotifyAfterMinutes)) return;
+            Dispatcher.BeginInvoke(() => _tray?.Note($"{done.App} finished rendering",
+                $"It took {Noctera.App.ViewModels.Format.Duration(done.Length(DateTimeOffset.Now))}. The PC can sleep again."));
+        };
         services.Watcher.Start();
         services.Snapshots.Start();
         SessionEnding += (_, _) => EndWorkMode();
@@ -120,6 +130,7 @@ public partial class App : Application
     {
         EndWorkMode();
         _services?.Snapshots.Dispose();
+        _services?.Renders.Dispose();
         _tray?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);

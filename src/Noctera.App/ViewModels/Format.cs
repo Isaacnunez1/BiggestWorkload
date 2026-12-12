@@ -38,6 +38,12 @@ internal static partial class Format
         _ => "drive",
     };
 
+    /// <summary>"42 min", "1 h 5 min", "40 s".</summary>
+    public static string Duration(TimeSpan t) =>
+        t.TotalMinutes < 1 ? $"{Math.Max(0, (int)t.TotalSeconds)} s"
+        : t.TotalHours < 1 ? $"{(int)t.TotalMinutes} min"
+        : $"{(int)t.TotalHours} h {t.Minutes} min";
+
     public static string Ago(DateTimeOffset when)
     {
         var span = DateTimeOffset.Now - when;
