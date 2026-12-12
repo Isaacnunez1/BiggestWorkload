@@ -4,7 +4,6 @@ using Noctera.Core.Restore;
 
 namespace Noctera.App.ViewModels;
 
-public sealed record NavItem(string Key, string Label);
 
 /// <summary>A page the suite will have but version 1 does not: says what it will do, honestly.</summary>
 public sealed record ComingSoonPage(string Section, string Title, string TitleAccent, string Description, IReadOnlyList<string> Points);
@@ -15,37 +14,72 @@ public sealed record DoctorPage(OverviewViewModel Overview);
 public sealed class MainViewModel : ObservableObject
 {
     private readonly Dictionary<string, object> _pages = new();
+    // Page keys (also used by PC Doctor fixes and links) → the section and tab that hold them.
+    private readonly Dictionary<string, (string Section, string? Tab)> _where = new();
     private object _current;
-    private string _currentKey = "overview";
+    private string _currentKey = "home";
 
     public MainViewModel(AppServices services, SettingsViewModel settings)
     {
         Services = services;
         Settings = settings;
-        _pages["settings"] = settings;
         Overview = new OverviewViewModel(services, Navigate);
         RestorePoints = new RestorePointsViewModel(services);
-
-        _pages["overview"] = Overview;
-        _pages["doctor"] = new DoctorPage(Overview);
-        _pages["restore"] = RestorePoints;
         Cleanup = new CleanupViewModel(services, Overview.RefreshHardwareAsync);
-        _pages["cleanup"] = Cleanup;
         WorkModes = new WorkModesViewModel(services, () => Overview.Profile);
-        _pages["workmodes"] = WorkModes;
         Snapshots = new SnapshotsViewModel(services.Snapshots, services.IsDemo);
-        _pages["snapshots"] = Snapshots;
         StartupApps = new StartupAppsViewModel(services);
-        _pages["startup"] = StartupApps;
         Heat = new HeatViewModel(services);
-        _pages["heat"] = Heat;
         Proof = new ProofViewModel(services, () => Overview.Profile);
         Overview.Proof = Proof;
-        _pages["proof"] = Proof;
         _ = Proof.LoadAsync();
 
+        Add("home", Overview);
+        Add("speed", new SectionPage("speed",
+        [
+            Tab("doctor", "Fixes", new DoctorPage(Overview)),
+            Tab("startup", "Start-up apps", StartupApps),
+            Tab("cleanup", "Clean up", Cleanup),
+            Tab("proof", "Before and after", Proof),
+        ]));
+        Add("focus", new SectionPage("focus",
+        [
+            Tab("workmodes", "Work mode", WorkModes),
+            Tab("heat", "Heat check", Heat),
+        ]));
+        Add("backups", new SectionPage("backups",
+        [
+            Tab("snapshots", "Your projects", Snapshots),
+            Tab("restore", "Undo changes", RestorePoints),
+        ]));
+        Add("settings", settings);
+        _where["overview"] = ("home", null);
+
+        Sections =
+        [
+            new("home", "Home", "Your PC at a glance", "M3,11 L12,3 L21,11 M5.5,9 L5.5,21 L18.5,21 L18.5,9 M10,21 L10,15 L14,15 L14,21"),
+            new("speed", "Speed up", "Fixes, start-up apps, clean up", "M13,2 L4,14 L11,14 L10,22 L20,9 L13,9 Z"),
+            new("focus", "Focus", "Power behind the app you use", "M12,3 A9,9 0 1 1 11.99,3 Z M12,8 A4,4 0 1 1 11.99,8 Z M12,11.2 A0.8,0.8 0 1 1 11.99,11.2 Z"),
+            new("backups", "Backups", "Copies of your projects", "M8,3 L19,3 L19,16 L8,16 Z M5,7 L5,20 L15,20"),
+        ];
+        Overview.Findings.CollectionChanged += (_, _) => Sections[1].NeedsAttention = Overview.HasFindings;
+
         _current = Overview;
-        NavigateCommand = new RelayCommand(p => Navigate(p as string ?? "overview"));
+        NavigateCommand = new RelayCommand(p => Navigate(p as string ?? "home"));
+    }
+
+    private SectionTab Tab(string key, string label, object page)
+    {
+        _where[key] = ("", key); // section filled in by Add
+        return new SectionTab(key, label, page, Navigate);
+    }
+
+    private void Add(string key, object page)
+    {
+        _pages[key] = page;
+        _where[key] = (key, null);
+        if (page is SectionPage section)
+            foreach (var tab in section.Tabs) _where[tab.Key] = (key, tab.Key);
     }
 
     public AppServices Services { get; }
@@ -59,33 +93,31 @@ public sealed class MainViewModel : ObservableObject
     public StartupAppsViewModel StartupApps { get; }
     public HeatViewModel Heat { get; }
     public ICommand NavigateCommand { get; }
-
-    public ObservableCollection<NavItem> OptimizerPages { get; } =
-    [
-        new("overview", "Overview"),
-        new("doctor", "PC Doctor"),
-        new("cleanup", "Clean up"),
-        new("workmodes", "Work modes"),
-        new("snapshots", "Snapshots"),
-        new("startup", "Start-up apps"),
-        new("heat", "Temperatures"),
-        new("proof", "Proof"),
-        new("restore", "Restore points"),
-    ];
+    public IReadOnlyList<NavSection> Sections { get; }
 
     public object CurrentPage { get => _current; private set => Set(ref _current, value); }
+    /// <summary>The section shown, for the sidebar highlight.</summary>
     public string CurrentKey { get => _currentKey; private set => Set(ref _currentKey, value); }
 
+    /// <summary>Goes to a section ("speed") or straight to a page inside one ("cleanup").</summary>
     public void Navigate(string key)
     {
-        if (!_pages.TryGetValue(key, out var page)) return;
-        if (page is RestorePointsViewModel r) _ = r.LoadAsync();
-        if (page is CleanupViewModel c) _ = c.OpenAsync();
-        if (page is WorkModesViewModel w) w.Open();
-        if (page is SnapshotsViewModel sn) sn.Open();
-        if (page is StartupAppsViewModel st) st.Open();
-        if (page is HeatViewModel h) h.Open(); else Heat.Leave();
-        CurrentKey = key;
+        if (!_where.TryGetValue(key, out var where) || !_pages.TryGetValue(where.Section, out var page)) return;
+        var shown = page;
+        if (page is SectionPage section)
+        {
+            var tab = where.Tab is null ? section.CurrentTab : section.Tabs.First(t => t.Key == where.Tab);
+            section.Select(tab);
+            shown = tab.Page;
+        }
+
+        if (shown is RestorePointsViewModel r) _ = r.LoadAsync();
+        if (shown is CleanupViewModel c) _ = c.OpenAsync();
+        if (shown is WorkModesViewModel w) w.Open();
+        if (shown is SnapshotsViewModel sn) sn.Open();
+        if (shown is StartupAppsViewModel st) st.Open();
+        if (shown is HeatViewModel h) h.Open(); else Heat.Leave();
+        CurrentKey = where.Section;
         CurrentPage = page;
     }
 }

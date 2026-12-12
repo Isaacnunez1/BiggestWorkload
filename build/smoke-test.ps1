@@ -40,6 +40,13 @@ function Click-Button($root, [string] $name) {
     $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 
+# Goes to a sidebar section, then a tab inside it.
+function Go($root, [string] $section, [string] $tab) {
+    Click-Button $root $section
+    Start-Sleep -Milliseconds 700
+    if ($tab) { Click-Button $root $tab }
+}
+
 function Toggle-Box($root, [string] $name) {
     $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
     $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
@@ -57,21 +64,21 @@ Start-Sleep -Seconds 4   # sample scan + marble texture
 Save-Shot $p 'overview'
 
 $root = [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
-foreach ($page in 'PC Doctor', 'Clean up', 'Restore points') {
-    Click-Button $root $page
+foreach ($place in @(@('Speed up', 'Fixes'), @('Speed up', 'Clean up'), @('Backups', 'Undo changes'))) {
+    Go $root $place[0] $place[1]
     Start-Sleep -Seconds 2
-    Save-Shot $p ($page -replace ' ', '-').ToLower()
+    Save-Shot $p (($place -join ' ') -replace ' ', '-').ToLower()
 }
 
 # Clean up asks before removing anything; in demo mode the clean only pretends.
 # Proof: a baseline reading before any change.
-Click-Button $root 'Proof'
+Go $root 'Speed up' 'Before and after'
 Start-Sleep -Seconds 1
 Click-Button $root 'Take a reading'
 Start-Sleep -Seconds 6
 Save-Shot $p 'proof-baseline'
 
-Click-Button $root 'Clean up'
+Go $root 'Speed up' 'Clean up'
 Start-Sleep -Seconds 1
 Click-Button $root 'CLEAN SELECTED'
 Start-Sleep -Milliseconds 500
@@ -87,27 +94,27 @@ Start-Sleep -Milliseconds 500
 Save-Shot $p 'clean-up-leftovers'
 
 # A guide dialog, and a demo refinement that shows up under Restore points.
-Click-Button $root 'Overview'
+Click-Button $root 'Home'
 Start-Sleep -Seconds 1
 Click-Button $root 'REFINE NOW'
 Start-Sleep -Seconds 2
 Save-Shot $p 'overview-after-refine'
-Click-Button $root 'Restore points'
+Go $root 'Backups' 'Undo changes'
 Start-Sleep -Seconds 1
 Save-Shot $p 'restore-points-after-refine'
 
 # Proof: a second reading, compared with the baseline.
-Click-Button $root 'Proof'
+Go $root 'Speed up' 'Before and after'
 Start-Sleep -Seconds 1
 Click-Button $root 'Take a reading'
 Start-Sleep -Seconds 6
 Save-Shot $p 'proof-compared'
-Click-Button $root 'Overview'
+Click-Button $root 'Home'
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-with-proof'
 
 # Work modes: switched on, it starts for the sample PC's open ZBrush within a few seconds.
-Click-Button $root 'Work modes'
+Go $root 'Focus' 'Work mode'
 Start-Sleep -Seconds 1
 Save-Shot $p 'work-modes-off'
 Toggle-Box $root 'Work modes switch'
@@ -117,11 +124,11 @@ Save-Shot $p 'work-modes-active'
 Click-Button $root 'Focus Pavilion facade.3dm (1.2 GB)'
 Start-Sleep -Seconds 4
 Save-Shot $p 'work-modes-focused'
-Click-Button $root 'Overview'
+Click-Button $root 'Home'
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-work-mode-active'
 
-Click-Button $root 'Snapshots'
+Go $root 'Backups' 'Your projects'
 Start-Sleep -Seconds 1
 Click-Button $root 'Show copies of Pavilion facade.3dm'
 Start-Sleep -Seconds 1
@@ -135,7 +142,7 @@ Start-Sleep -Seconds 1
 Save-Shot $p 'snapshots-everywhere'
 
 # Start-up apps: turning one off is a restore point; all-users ones explain they need Task Manager.
-Click-Button $root 'Start-up apps'
+Go $root 'Speed up' 'Start-up apps'
 Start-Sleep -Seconds 1
 Toggle-Box $root 'Start Steam with Windows'
 Toggle-Box $root 'Start Adobe Creative Cloud with Windows'
@@ -143,7 +150,7 @@ Start-Sleep -Seconds 1
 Save-Shot $p 'startup-apps'
 
 # Temperatures: the demo sensors warm up faster than real time.
-Click-Button $root 'Temperatures'
+Go $root 'Focus' 'Heat check'
 Start-Sleep -Seconds 2
 Click-Button $root 'START RECORDING'
 Start-Sleep -Seconds 9

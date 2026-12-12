@@ -208,7 +208,7 @@ public sealed class OverviewViewModel : ObservableObject
             HeadlineAccent = "in fine form.";
             Subline = Findings.Count == 0
                 ? "Nothing is holding this PC back. Scan again after new hardware or drivers."
-                : "Every refinement is made. Each one can be undone under Restore points.";
+                : "Every refinement is made. Each one can be undone under Backups › Undo changes.";
             return;
         }
         Headline = "Your machine,";

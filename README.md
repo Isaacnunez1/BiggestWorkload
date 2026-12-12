@@ -2,6 +2,15 @@
 
 A Windows app that reads each PC's hardware, finds what is holding it back, and explains or makes each fix, with an undo for every change. The Optimizer is the first tool in the Noctera suite.
 
+The sidebar has four places, named for what people want; each holds its pages as tabs:
+
+| Section | Tabs |
+| --- | --- |
+| Home | Your PC at a glance: specs, fixes waiting, before-and-after, work mode, undo |
+| Speed up | Fixes (PC Doctor) · Start-up apps · Clean up · Before and after (Proof) |
+| Focus | Work mode · Heat check (Temperatures) |
+| Backups | Your projects (Snapshots) · Undo changes (Restore points) |
+
 Version 0.1 contains:
 
 | Part | What it does |
