@@ -32,6 +32,7 @@ public sealed class MainViewModel : ObservableObject
         Heat = new HeatViewModel(services);
         Games = new GamesViewModel(services, () => Overview.Profile);
         Renders = new RenderWatchViewModel(services.Renders);
+        Recover = new RecoverViewModel(services.IsDemo, System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"Noctera-demo-{Environment.ProcessId}", "Recover"));
         Proof = new ProofViewModel(services, () => Overview.Profile);
         Overview.Proof = Proof;
         _ = Proof.LoadAsync();
@@ -54,6 +55,7 @@ public sealed class MainViewModel : ObservableObject
         Add("backups", new SectionPage("backups",
         [
             Tab("snapshots", "Your projects", Snapshots),
+            Tab("recover", "Recover", Recover),
             Tab("restore", "Undo changes", RestorePoints),
         ]));
         Add("settings", settings);
@@ -64,7 +66,7 @@ public sealed class MainViewModel : ObservableObject
             new("home", "Home", "Your PC at a glance", "M3,11 L12,3 L21,11 M5.5,9 L5.5,21 L18.5,21 L18.5,9 M10,21 L10,15 L14,15 L14,21"),
             new("speed", "Speed up", "Fixes, start-up apps, clean up", "M13,2 L4,14 L11,14 L10,22 L20,9 L13,9 Z"),
             new("focus", "Focus", "Your apps and games, at their best", "M12,3 A9,9 0 1 1 11.99,3 Z M12,8 A4,4 0 1 1 11.99,8 Z M12,11.2 A0.8,0.8 0 1 1 11.99,11.2 Z"),
-            new("backups", "Backups", "Copies of your projects", "M8,3 L19,3 L19,16 L8,16 Z M5,7 L5,20 L15,20"),
+            new("backups", "Backups", "Copies, crash recovery, undo", "M8,3 L19,3 L19,16 L8,16 Z M5,7 L5,20 L15,20"),
         ];
         Overview.Findings.CollectionChanged += (_, _) => Sections[1].NeedsAttention = Overview.HasFindings;
 
@@ -98,6 +100,7 @@ public sealed class MainViewModel : ObservableObject
     public HeatViewModel Heat { get; }
     public GamesViewModel Games { get; }
     public RenderWatchViewModel Renders { get; }
+    public RecoverViewModel Recover { get; }
     public ICommand NavigateCommand { get; }
     public IReadOnlyList<NavSection> Sections { get; }
 
@@ -124,6 +127,7 @@ public sealed class MainViewModel : ObservableObject
         if (shown is StartupAppsViewModel st) st.Open();
         if (shown is GamesViewModel g) g.Open(); else Games.Leave();
         if (shown is RenderWatchViewModel rw) rw.Refresh();
+        if (shown is RecoverViewModel rv) _ = rv.LoadAsync();
         if (shown is HeatViewModel h) h.Open(); else Heat.Leave();
         CurrentKey = where.Section;
         CurrentPage = page;

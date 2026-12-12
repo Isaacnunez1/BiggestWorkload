@@ -113,6 +113,13 @@ Click-Button $root 'Home'
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-with-proof'
 
+# Recover: the sample autosaves, newest first; keep a copy of one.
+Go $root 'Backups' 'Recover'
+Start-Sleep -Seconds 2
+Click-Button $root 'Keep a copy of Pavilion facade.3dm'
+Start-Sleep -Seconds 1
+Save-Shot $p 'recover'
+
 # Render watch: the sample PC's Rhino works flat out, which counts as a render after a moment.
 Go $root 'Focus' 'Render watch'
 Start-Sleep -Seconds 8
