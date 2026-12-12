@@ -23,6 +23,51 @@ public sealed class GameSettingsService
                 Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
                 SteamFolder());
         if (demo) DemoGames.Create(demoFolder);
+        // Demo mode starts with automatic matching off, so the page shows what Apply would do.
+        _autoStore = new GameAutoStore(demo ? Path.Combine(demoFolder, "game-settings.json") : GameAutoStore.DefaultFile);
+        Auto = demo && !File.Exists(Path.Combine(demoFolder, "game-settings.json")) ? new GameAutoState { Enabled = false } : _autoStore.Load();
+    }
+
+    private readonly GameAutoStore _autoStore;
+    public GameAutoState Auto { get; private set; }
+
+    public void SaveAuto(GameAutoState state)
+    {
+        Auto = state;
+        try { _autoStore.Save(state); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
+    /// <summary>
+    /// Matches every supported game that is installed, closed and not yet matched for this PC.
+    /// Runs off the UI thread; returns the restore points to save, one per game changed.
+    /// </summary>
+    public IReadOnlyList<(IGameProfile Game, RestorePoint Point)> MatchAutomatically(GamingPower pc, ISet<string> runningExes)
+    {
+        var done = new List<(IGameProfile, RestorePoint)>();
+        if (!Auto.Enabled) return done;
+        foreach (var game in Profiles)
+        {
+            if (game.ExeNames.Any(runningExes.Contains)) continue;
+            try
+            {
+                if (game.FindFile(Places) is not { } file) continue;
+                var read = Read(file);
+                var plan = game.Plan(file, read, pc);
+                if (!Auto.ShouldMatch(game.Id, pc, plan))
+                {
+                    // Already as this PC wants it (matched by hand, or the person chose the same): remember that.
+                    if (!plan.HasChanges && Auto.Matched.GetValueOrDefault(game.Id) != pc.Signature) SaveAuto(Auto.With(game.Id, pc));
+                    continue;
+                }
+                done.Add((game, Apply(game, plan, read)));
+                SaveAuto(Auto.With(game.Id, pc));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException or InvalidOperationException or System.Xml.XmlException)
+            {
+                Debug.WriteLine($"Matching {game.Name} skipped: {e.Message}");
+            }
+        }
+        return done;
     }
 
     public IReadOnlyList<IGameProfile> Profiles { get; } =

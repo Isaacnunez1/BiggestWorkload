@@ -204,4 +204,33 @@ public class GameTests
         var plan = new MinecraftProfile().Plan("options.txt", old, Home);
         Assert.Equal("version:1343\ninvertYMouse:false\nrenderDistance:16\nfancyGraphics:true\nao:2\nmaxFps:180\n", plan.NewContent);
     }
+
+    [Fact]
+    public void Automatic_matching_happens_once_per_pc_and_keeps_the_persons_own_changes()
+    {
+        var plan = new RobloxProfile().Plan("x.xml", RobloxFile, Home);
+        var state = new GameAutoState();
+        Assert.True(state.ShouldMatch("roblox", Home, plan));
+
+        state = state.With("roblox", Home);
+        Assert.False(state.ShouldMatch("roblox", Home, plan));          // changed back in the game: left alone
+
+        var newScreen = GamingPower.Of(Pc("NVIDIA GeForce RTX 3070", 1920, 1080, 240, threads: 16, gb: 32));
+        Assert.True(state.ShouldMatch("roblox", newScreen, plan));      // a new screen: worth matching again
+        Assert.False((state with { Enabled = false }).ShouldMatch("fortnite", Home, plan));
+    }
+
+    [Fact]
+    public void Automatic_matching_state_survives_a_restart()
+    {
+        var file = Path.Combine(Path.GetTempPath(), "noctera-auto-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            new GameAutoStore(file).Save(new GameAutoState().With("cs2", Home));
+            var loaded = new GameAutoStore(file).Load();
+            Assert.True(loaded.Enabled);
+            Assert.Equal(Home.Signature, loaded.Matched["cs2"]);
+        }
+        finally { File.Delete(file); }
+    }
 }

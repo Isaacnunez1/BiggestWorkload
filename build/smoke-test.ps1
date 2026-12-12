@@ -167,6 +167,9 @@ Save-Shot $p 'game-settings-applied'
 Click-Button $root 'Apply Fortnite settings'
 Click-Button $root 'Apply Minecraft settings'
 Start-Sleep -Seconds 1
+Toggle-Box $root 'Match games automatically'
+Start-Sleep -Seconds 4
+Save-Shot $p 'game-settings-automatic'
 
 # Temperatures: the demo sensors warm up faster than real time.
 Go $root 'Focus' 'Heat check'

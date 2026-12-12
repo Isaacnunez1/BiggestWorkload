@@ -23,6 +23,54 @@ public sealed class GamesViewModel : ObservableObject
         this.services = services;
         this.profile = profile;
         _watch.Tick += (_, _) => { foreach (var g in Games) g.CheckRunning(); };
+        services.Watcher.Changed += running => _ = WatchGamesAsync(running);
+    }
+
+    /// <summary>Match games automatically: each game once for this PC, after it closes. Off: only Apply changes anything.</summary>
+    public bool MatchAutomatically
+    {
+        get => services.Games.Auto.Enabled;
+        set
+        {
+            services.Games.SaveAuto(services.Games.Auto with { Enabled = value });
+            Raise(nameof(MatchAutomatically));
+            Raise(nameof(AutoText));
+            if (value) _due = DateTime.UtcNow;
+        }
+    }
+
+    public string AutoText => MatchAutomatically
+        ? "Automatic. Each game is matched once, a few seconds after it closes. Settings you change in a game yourself are kept; a new graphics card or screen matches it again."
+        : "Off. Nothing changes until you press Apply.";
+
+    /// <summary>Raised after games were matched automatically, with their names, for a note by the clock.</summary>
+    public event Action<IReadOnlyList<string>>? AutoMatched;
+
+    private HashSet<string> _gamesRunning = new(StringComparer.OrdinalIgnoreCase);
+    private DateTime? _due = DateTime.UtcNow;   // once at start, then after a game closes
+    private bool _matching;
+
+    private async Task WatchGamesAsync(IReadOnlyList<Noctera.Core.WorkModes.RunningProcess> running)
+    {
+        var exes = services.Games.Profiles.SelectMany(p => p.ExeNames).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var now = new HashSet<string>(running.Select(p => p.ExeName).Where(exes.Contains), StringComparer.OrdinalIgnoreCase);
+        // A game closed: give it a few seconds to finish writing its own settings first.
+        if (_gamesRunning.Any(e => !now.Contains(e))) _due = DateTime.UtcNow.AddSeconds(8);
+        _gamesRunning = now;
+
+        if (_matching || _due is not { } due || DateTime.UtcNow < due || !MatchAutomatically || profile() is not { } p) return;
+        _due = null;
+        _matching = true;
+        try
+        {
+            var power = GamingPower.Of(p);
+            var done = await Task.Run(() => services.Games.MatchAutomatically(power, now));
+            if (done.Count == 0) return;
+            foreach (var (_, point) in done) await services.Store.SaveAsync(point);
+            AutoMatched?.Invoke(done.Select(d => d.Game.Name).ToList());
+            if (_watch.IsEnabled) Open();
+        }
+        finally { _matching = false; }
     }
 
     public void Leave() => _watch.Stop();
@@ -33,6 +81,8 @@ public sealed class GamesViewModel : ObservableObject
 
     public void Open()
     {
+        Raise(nameof(MatchAutomatically));
+        Raise(nameof(AutoText));
         if (profile() is not { } p) { PowerTitle = "Reading this PC…"; return; }
         var power = GamingPower.Of(p);
         PowerTitle = $"{power.TierName} for games · aiming for {power.TargetFps} frames a second";
@@ -58,12 +108,14 @@ public sealed class GameItem : ObservableObject
     private string? _message;
     private bool _canApply;
     private bool? _wasRunning;
+    private readonly GamingPower _power;
 
     public GameItem(IGameProfile game, GamingPower power, AppServices services, Action reload)
     {
         _game = game;
         _services = services;
         _reload = reload;
+        _power = power;
         ApplyCommand = new AsyncCommand(ApplyAsync, () => _canApply);
         Load(power);
     }
@@ -127,6 +179,7 @@ public sealed class GameItem : ObservableObject
         {
             var point = _services.Games.Apply(_game, _plan, _read);
             await _services.Store.SaveAsync(point);
+            _services.Games.SaveAuto(_services.Games.Auto.With(_game.Id, _power));
             _applied = true;
             CanApply = false;
             Message = $"Applied. Start {Name} to see it. To go back, use Backups › Undo changes.";

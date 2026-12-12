@@ -15,6 +15,8 @@ public sealed record GamingPower(int Tier, string GpuName, bool HasDlss, int Wid
     public int TargetFps => Math.Max(60, RefreshHz);
     /// <summary>The processor is the limit in games that lean on it (Roblox, Minecraft) below 8 threads.</summary>
     public bool WeakCpu => Threads is > 0 and < 8;
+    /// <summary>What the plans depend on: when it changes (new card, new screen), games are worth matching again.</summary>
+    public string Signature => $"{Tier}|{TargetFps}|{(WeakCpu ? 1 : 0)}|{(RamGb is > 0 and < 8 ? 1 : 0)}";
 
     public static GamingPower Of(HardwareProfile p)
     {
