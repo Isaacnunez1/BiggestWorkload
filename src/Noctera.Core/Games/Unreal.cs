@@ -3,19 +3,19 @@ using System.Globalization;
 namespace Noctera.Core.Games;
 
 /// <summary>
-/// Fortnite keeps its video settings in %LocalAppData%\FortniteGame\Saved\Config\WindowsClient\GameUserSettings.ini:
-/// one quality per group (0 Low, 1 Medium, 2 High, 3 Epic) and the frame-rate limit.
+/// Unreal Engine games keep their video settings in %LocalAppData%\&lt;Project&gt;\Saved\Config\Windows\GameUserSettings.ini:
+/// one quality per group (0 Low, 1 Medium, 2 High, 3 Epic) and the frame-rate limit. Fortnite, Marvel Rivals and Palworld share it.
 /// </summary>
-public sealed class FortniteProfile : IGameProfile
+public class UnrealProfile(string id, string name, string[] exeNames, string[] relativeFile) : IGameProfile
 {
-    public string Id => "fortnite";
-    public string Name => "Fortnite";
-    public IReadOnlyList<string> ExeNames { get; } = ["FortniteClient-Win64-Shipping.exe", "FortniteLauncher.exe"];
-    public string Note => "Changes the quality settings and Frame Rate Limit in Fortnite's own settings, the same as its Video menu. Rendering mode, resolution and 3D resolution are left as they are. Fortnite must be closed.";
+    public string Id => id;
+    public string Name => name;
+    public IReadOnlyList<string> ExeNames { get; } = exeNames;
+    public virtual string Note => $"Changes the quality settings and frame-rate limit in {name}'s own settings, the same as its graphics menu. Resolution and display mode are left as they are. {name} must be closed.";
 
     public string? FindFile(GamePlaces places)
     {
-        var file = Path.Combine(places.LocalAppData, "FortniteGame", "Saved", "Config", "WindowsClient", "GameUserSettings.ini");
+        var file = Path.Combine([places.LocalAppData, .. relativeFile]);
         return File.Exists(file) ? file : null;
     }
 
@@ -48,7 +48,7 @@ public sealed class FortniteProfile : IGameProfile
     public GamePlan Plan(string file, string content, GamingPower pc)
     {
         var s = TextSettings.Ini(content);
-        if (s.Get("sg.ShadowQuality") is null) throw new FormatException("This does not look like Fortnite's settings file.");
+        if (s.Get("sg.ShadowQuality") is null) throw new FormatException($"This does not look like {name}'s settings file.");
         var changes = new List<GameSettingChange>();
         string Show(string v) => int.TryParse(v, out var n) && n is >= 0 and <= 4 ? Levels[n] : v;
 
@@ -65,7 +65,7 @@ public sealed class FortniteProfile : IGameProfile
             s.Set(key, level.ToString(CultureInfo.InvariantCulture));
         }
 
-        if (s.Get("FrameRateLimit") is { } limit)
+        if (s.Get("FrameRateLimit") is { } limit && limit.Contains('.'))
         {
             var fps = pc.TargetFps;
             var before = double.TryParse(limit, NumberStyles.Float, CultureInfo.InvariantCulture, out var b) ? (b <= 0 ? "Unlimited" : $"{b:0} fps") : limit;
@@ -77,3 +77,15 @@ public sealed class FortniteProfile : IGameProfile
         return new GamePlan(Id, file, changes, s.Content);
     }
 }
+
+public sealed class FortniteProfile() : UnrealProfile("fortnite", "Fortnite",
+    ["FortniteClient-Win64-Shipping.exe", "FortniteLauncher.exe"], ["FortniteGame", "Saved", "Config", "WindowsClient", "GameUserSettings.ini"])
+{
+    public override string Note => "Changes the quality settings and Frame Rate Limit in Fortnite's own settings, the same as its Video menu. Rendering mode, resolution and 3D resolution are left as they are. Fortnite must be closed.";
+}
+
+public sealed class MarvelRivalsProfile() : UnrealProfile("marvel-rivals", "Marvel Rivals",
+    ["Marvel-Win64-Shipping.exe"], ["Marvel", "Saved", "Config", "Windows", "GameUserSettings.ini"]);
+
+public sealed class PalworldProfile() : UnrealProfile("palworld", "Palworld",
+    ["Palworld-Win64-Shipping.exe", "Palworld.exe"], ["Pal", "Saved", "Config", "Windows", "GameUserSettings.ini"]);

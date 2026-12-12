@@ -233,4 +233,22 @@ public class GameTests
         }
         finally { File.Delete(file); }
     }
+
+    [Fact]
+    public void Marvel_rivals_and_palworld_use_the_unreal_settings_file()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "noctera-ue-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var file = Path.Combine(root, "Marvel", "Saved", "Config", "Windows", "GameUserSettings.ini");
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, FortniteFile);
+            Assert.Equal(file, new MarvelRivalsProfile().FindFile(new GamePlaces(root, root, root)));
+            Assert.Null(new PalworldProfile().FindFile(new GamePlaces(root, root, root)));
+            var plan = new MarvelRivalsProfile().Plan(file, FortniteFile, Home);
+            Assert.Contains("FrameRateLimit=180.000000", plan.NewContent);
+            Assert.Contains("Marvel Rivals", new MarvelRivalsProfile().Note);
+        }
+        finally { Directory.Delete(root, true); }
+    }
 }

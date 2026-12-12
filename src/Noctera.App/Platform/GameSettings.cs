@@ -71,7 +71,7 @@ public sealed class GameSettingsService
     }
 
     public IReadOnlyList<IGameProfile> Profiles { get; } =
-        [new RobloxProfile(), new FortniteProfile(), new MinecraftProfile(), new CounterStrikeProfile()];
+        [new RobloxProfile(), new FortniteProfile(), new MinecraftProfile(), new CounterStrikeProfile(), new MarvelRivalsProfile(), new PalworldProfile()];
 
     /// <summary>Steam records where it is installed; most people keep the default folder.</summary>
     private static string? SteamFolder()
