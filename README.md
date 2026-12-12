@@ -8,7 +8,7 @@ The sidebar has four places, named for what people want; each holds its pages as
 | --- | --- |
 | Home | Your PC at a glance: specs, fixes waiting, before-and-after, work mode, undo |
 | Speed up | Fixes (PC Doctor) · Start-up apps · Clean up · Before and after (Proof) |
-| Focus | Work mode · Heat check (Temperatures) |
+| Focus | Work mode · Game settings · Heat check (Temperatures) |
 | Backups | Your projects (Snapshots) · Undo changes (Restore points) |
 
 Version 0.1 contains:
@@ -27,6 +27,7 @@ Version 0.1 contains:
 | Start-up apps | Lists what starts at sign-in (your Run keys, all-users Run keys and Startup folders), with plain advice (Steam, Discord, Spotify can wait; Windows Security, sound and mouse helpers stay) and the memory each uses now. Uses Task Manager's own on/off switch, so nothing is deleted; each change is a restore point. All-users entries need administrator rights, so the page sends you to Task Manager for those. |
 | Studio driver | PC Doctor shows NVIDIA's own driver number (e.g. 560.94) and, for creators whose driver is 2–6 months old, explains Studio vs Game Ready drivers and opens NVIDIA's download page. It cannot tell which of the two is installed, and does not look up NVIDIA's latest version. |
 | Temperatures | Live graphics-card temperature, clock, power and slowdown reasons (from NVIDIA's nvidia-smi) and processor speed and load (from Windows). Record during a render or game and it says whether the card slowed from heat, hit its power limit, or the processor lost speed as it warmed. No driver and no administrator rights: processor temperature itself is not read. |
+| Game settings | Rates the PC for games (graphics card, screen resolution, memory, processor), aims for the screen's refresh rate, and sets each supported game's own settings to match, shown setting by setting before anything changes. Undo puts the game's settings file back exactly. Roblox first: Graphics Quality and Maximum Frame Rate. |
 | Restore points | Every change, with what it replaced. Undo any of them in one click. Clean ups are listed too, marked as not reversible. |
 
 Game frame rates are not measured yet: that needs a helper running as administrator.

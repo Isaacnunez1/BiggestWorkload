@@ -1075,6 +1075,71 @@
         </ScrollViewer>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type vm:GamesViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <TextBlock Style="{StaticResource Display}"><Run Text="Game" /> <Run Text="settings" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
+                           Text="Each game's own settings, matched to this PC: smooth at your screen's refresh rate first, then as good-looking as it can carry. You see every change before it is made, and each one can be undone." />
+
+                <Border Style="{StaticResource Card}" Padding="24,20" Margin="0,0,0,22">
+                    <StackPanel>
+                        <TextBlock Text="{Binding PowerTitle}" FontFamily="{StaticResource Serif}" FontSize="20" Foreground="{StaticResource TextBright}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding PowerWhy}" Style="{StaticResource BodyText}" Margin="0,6,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding Games}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:GameItem}">
+                            <Border Style="{StaticResource Card}" Padding="24,20" Margin="0,0,0,22">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="APPLY" Command="{Binding ApplyCommand}" Style="{StaticResource PrimaryButton}"
+                                                AutomationProperties.Name="{Binding ApplyName}" VerticalAlignment="Center"
+                                                Visibility="{Binding CanApply, Converter={StaticResource Visible}}" />
+                                        <StackPanel Margin="0,0,24,0">
+                                            <TextBlock Text="{Binding Name}" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource TextBright}" />
+                                            <TextBlock Text="{Binding Status}" FontSize="12" Foreground="{StaticResource Sage}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="14,8" Margin="0,12,0,0"
+                                            Visibility="{Binding HasMessage, Converter={StaticResource Visible}}">
+                                        <TextBlock Text="{Binding Message}" Foreground="{StaticResource GoldLight}" TextWrapping="Wrap" />
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding Settings}" Margin="0,10,0,0" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:SettingRow}">
+                                                <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="200" />
+                                                            <ColumnDefinition Width="220" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Setting}" Foreground="{StaticResource TextBright}" FontSize="14" />
+                                                        <TextBlock Grid.Column="1" FontSize="14">
+                                                            <Run Text="{Binding Before, Mode=OneWay}" Foreground="{StaticResource Muted}" /><Run Text="  →  " Foreground="{StaticResource Faint}" /><Run Text="{Binding After, Mode=OneWay}" Foreground="{StaticResource GoldLight}" />
+                                                        </TextBlock>
+                                                        <TextBlock Grid.Column="2" Text="{Binding Why}" Style="{StaticResource BodyText}" FontSize="12" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{Binding Note}" Style="{StaticResource BodyText}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,4,0,0" Foreground="{StaticResource Muted}"
+                           Text="Noctera changes only the settings each game's own menu writes, never game files, so anti-cheat has nothing to object to. More games are on the way: Fortnite, Valorant and other Unreal Engine games, Minecraft, Counter-Strike 2 and Overwatch 2." />
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vm:HeatViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">

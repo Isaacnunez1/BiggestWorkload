@@ -28,6 +28,7 @@ public sealed class AppServices
     public required IStartupApps StartupApps { get; init; }
     /// <summary>Made on first use, off the UI thread: Windows' performance counters can take seconds to open.</summary>
     public required Func<IHeatSensors> HeatSensors { get; init; }
+    public required GameSettingsService Games { get; init; }
     /// <summary>Demo mode shows a sample PC and changes nothing on this one.</summary>
     public bool IsDemo { get; init; }
 
@@ -39,13 +40,15 @@ public sealed class AppServices
             var folder = Path.Combine(Path.GetTempPath(), "Noctera-demo-" + Environment.ProcessId);
             var store = new RestorePointStore(folder);
             var sampleStartup = new SampleStartupApps();
+            var demoGames = new GameSettingsService(demo: true, Path.Combine(folder, "Games"));
             return new AppServices
             {
                 IsDemo = true,
                 Scanner = new SampleScanner(),
                 Doctor = doctor,
                 Store = store,
-                Fixes = new FixRunner([new DemoFix("set-refresh-rate", "Display refresh rate"), new StartupAppFix(sampleStartup)], store),
+                Fixes = new FixRunner([new DemoFix("set-refresh-rate", "Display refresh rate"), new StartupAppFix(sampleStartup), new GameSettingsService.Undo(demoGames)], store),
+                Games = demoGames,
                 StartupApps = sampleStartup,
                 HeatSensors = () => new DemoHeatSensors(),
                 Cleaner = new SampleCleaner(),
@@ -62,12 +65,14 @@ public sealed class AppServices
         var realStore = new RestorePointStore(RestorePointStore.DefaultFolder);
         var snapshots = new SnapshotService(new SnapshotSettingsStore(SnapshotSettingsStore.DefaultFile), demo: false, "");
         var startup = new WindowsStartupApps();
+        var games = new GameSettingsService(demo: false, "");
         return new AppServices
         {
             Scanner = new WmiHardwareScanner(),
             Doctor = doctor,
             Store = realStore,
-            Fixes = new FixRunner([new RefreshRateFix(), new StartupAppFix(startup)], realStore),
+            Fixes = new FixRunner([new RefreshRateFix(), new StartupAppFix(startup), new GameSettingsService.Undo(games)], realStore),
+            Games = games,
             StartupApps = startup,
             HeatSensors = () => new WindowsHeatSensors(),
             Cleaner = new FileCleaner(CleanupCatalog.ForCurrentUser()),
