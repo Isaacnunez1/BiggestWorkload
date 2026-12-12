@@ -127,4 +127,24 @@ public class DoctorEngineTests
         var facts = new Dictionary<string, object?> { ["a"] = 165d, ["b"] = 12.25d };
         Assert.Equal("165 / 12.3 / {c}", DoctorEngine.Fill("{a} / {b} / {c}", facts));
     }
+
+    [Fact]
+    public void Windows_gaming_settings_and_failing_drives_are_found()
+    {
+        var pc = SampleProfiles.HealthyDesktop(Today);
+        pc = pc with
+        {
+            System = pc.System with { GameMode = false, GpuScheduling = false },
+            Drives = [.. pc.Drives.Select(d => d with { Health = "Warning", Label = "Projects" })],
+        };
+        var ids = _engine.Examine(pc, Today).Select(f => f.RuleId).ToList();
+        Assert.Contains("game-mode-off", ids);
+        Assert.Contains("gpu-scheduling-off", ids);
+        Assert.Contains("drive-health-warning", ids);
+        Assert.Contains("Drive C: (Projects) reports it is failing", _engine.Examine(pc, Today).Select(f => f.Title));
+
+        // Unknown (could not be read) is never a finding.
+        pc = SampleProfiles.HealthyDesktop(Today);
+        Assert.Empty(_engine.Examine(pc with { System = pc.System with { GameMode = null, GpuScheduling = null } }, Today));
+    }
 }

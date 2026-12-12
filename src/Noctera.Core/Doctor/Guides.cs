@@ -28,6 +28,16 @@ public static class Guides
                 "Turn the PC on and run a Noctera scan again.",
             ],
             "Nothing is installed or changed in Windows."),
+        ["failing-drive"] = new(
+            "Save your files from a failing drive",
+            "The drive has told Windows it is wearing out or has errors. It may last weeks or fail tomorrow.",
+            [
+                "Copy your projects and personal files from it to another drive, a shared drive or cloud storage today.",
+                "Turn on Backups › Your projects in Noctera for the folders you work in, pointed at another drive.",
+                "Replace the drive. For a Windows drive, a shop can clone it to a new SSD if it still reads.",
+                "Run a Noctera scan afterwards to confirm the new drive reports Healthy.",
+            ],
+            "Noctera reads the drive's own report; it does not test or write to the drive."),
         ["move-to-ssd"] = new(
             "Move Windows to an SSD",
             "A solid-state drive starts Windows and loads apps several times faster than a spinning hard drive.",

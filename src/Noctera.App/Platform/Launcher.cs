@@ -19,6 +19,8 @@ internal static class Launcher
     private static string? Target(Finding f) => f.Fix.Action switch
     {
         "storage-settings" => "ms-settings:storagesense",
+        "game-mode-settings" => "ms-settings:gaming-gamemode",
+        "graphics-settings" => "ms-settings:display-advancedgraphics",
         "gpu-driver-download" => (f.Facts.GetValueOrDefault("gpu.vendor") as string) switch
         {
             "Nvidia" => "https://www.nvidia.com/en-us/geforce/drivers/",

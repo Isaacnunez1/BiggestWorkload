@@ -145,6 +145,41 @@
       "title": "{memory.totalGb} GB of memory for 3D work",
       "explanation": "3D apps fill memory fast, and Windows starts using the much slower disk instead. 32 GB is a comfortable amount for Blender and similar apps.",
       "fix": { "kind": "guide", "label": "Guide me", "action": "more-ram" }
+    },
+    {
+      // Game Mode is on by default; some tweak guides turn it off. It keeps Windows Update and background work out of the way while a game runs.
+      "id": "game-mode-off",
+      "scope": "system",
+      "impact": "moderate",
+      "when": [
+        { "fact": "windows.gameMode", "op": "eq", "value": false }
+      ],
+      "title": "Windows Game Mode is off",
+      "explanation": "Game Mode stops Windows Update from installing or restarting during a game and gives the game first claim on the processor. It is on by default and costs nothing when no game runs.",
+      "fix": { "kind": "open", "label": "Turn on", "action": "game-mode-settings" }
+    },
+    {
+      "id": "gpu-scheduling-off",
+      "scope": "system",
+      "impact": "minor",
+      "when": [
+        { "fact": "windows.gpuScheduling", "op": "eq", "value": false },
+        { "fact": "system.hasDiscreteGpu", "op": "eq", "value": true }
+      ],
+      "title": "Hardware-accelerated GPU scheduling is off",
+      "explanation": "With it on, the graphics card plans its own work instead of waiting on the processor. NVIDIA's DLSS Frame Generation needs it. Turning it on takes a restart.",
+      "fix": { "kind": "open", "label": "Open setting", "action": "graphics-settings" }
+    },
+    {
+      "id": "drive-health-warning",
+      "scope": "drive",
+      "impact": "major",
+      "when": [
+        { "fact": "drive.health", "op": "in", "value": ["Warning", "Unhealthy"] }
+      ],
+      "title": "Drive {drive.letter}{drive.label} reports it is failing",
+      "explanation": "The drive itself says its health is {drive.health}. Drives often keep working for a while after this, but files on it are at risk. Copy anything important elsewhere now.",
+      "fix": { "kind": "guide", "label": "Guide me", "action": "failing-drive" }
     }
   ]
 }

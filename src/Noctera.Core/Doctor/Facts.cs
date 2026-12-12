@@ -37,6 +37,8 @@ public static class Facts
             ["apps.has3d"] = p.Apps.Any(a => a.Category == AppCategory.ThreeD),
             ["apps.hasCreative"] = p.Apps.Any(a => a.Category is AppCategory.ThreeD or AppCategory.Design or AppCategory.Video),
             ["apps.hasGames"] = p.Apps.Any(a => a.Category == AppCategory.Gaming),
+            ["windows.gameMode"] = p.System.GameMode,
+            ["windows.gpuScheduling"] = p.System.GpuScheduling,
         };
     }
 
@@ -74,6 +76,8 @@ public static class Facts
                         ["drive.usedPercent"] = d.UsedPercent,
                         ["drive.freeGb"] = d.FreeGb,
                         ["drive.sizeGb"] = d.SizeGb,
+                        ["drive.health"] = d.Health,
+                        ["drive.label"] = string.IsNullOrWhiteSpace(d.Label) ? "" : $" ({d.Label})",
                     }));
                 break;
             default:

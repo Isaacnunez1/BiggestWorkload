@@ -66,7 +66,22 @@ internal sealed class WmiHardwareScanner : IHardwareScanner
             Model = cs is null ? "" : Str(cs, "Model"),
             IsLaptop = isLaptop || batteries.Count > 0,
             OnBattery = batteries.Any(b => Num(b, "BatteryStatus") == 1),
+            GameMode = ReadDword(Microsoft.Win32.Registry.CurrentUser, @"Software\Microsoft\GameBar", "AutoGameModeEnabled") is { } gm ? gm != 0 : true,
+            GpuScheduling = ReadDword(Microsoft.Win32.Registry.LocalMachine, @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode") switch
+            {
+                2 => true, 1 => false, _ => null,   // absent: Windows or the driver decides
+            },
         };
+    }
+
+    private static int? ReadDword(Microsoft.Win32.RegistryKey hive, string path, string name)
+    {
+        try
+        {
+            using var key = hive.OpenSubKey(path);
+            return key?.GetValue(name) is int v ? v : null;
+        }
+        catch (Exception e) when (e is System.Security.SecurityException or UnauthorizedAccessException or IOException) { return null; }
     }
 
     private static CpuInfo ReadCpu()
@@ -133,10 +148,16 @@ internal sealed class WmiHardwareScanner : IHardwareScanner
 
         // Which physical disk each drive letter lives on, and what kind of disk that is.
         var media = new Dictionary<string, DriveMedia>(StringComparer.OrdinalIgnoreCase);
+        var health = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         try
         {
             const string storage = @"root\Microsoft\Windows\Storage";
-            var disks = Query("SELECT DeviceId, MediaType, BusType FROM MSFT_PhysicalDisk", storage)
+            var physical = Query("SELECT DeviceId, MediaType, BusType, HealthStatus FROM MSFT_PhysicalDisk", storage).ToList();
+            var healthOf = physical.ToDictionary(d => Str(d, "DeviceId"), d => Num(d, "HealthStatus") switch
+            {
+                0 => "Healthy", 1 => "Warning", 2 => "Unhealthy", _ => "",
+            });
+            var disks = physical
                 .ToDictionary(d => Str(d, "DeviceId"), d => (Num(d, "BusType"), Num(d, "MediaType")) switch
                 {
                     (17, _) => DriveMedia.Nvme,
@@ -148,7 +169,10 @@ internal sealed class WmiHardwareScanner : IHardwareScanner
             {
                 var letter = part["DriveLetter"] is char c && c != '\0' ? c.ToString() : "";
                 if (letter.Length > 0 && disks.TryGetValue(Num(part, "DiskNumber").ToString(), out var kind))
+                {
                     media[letter + ":"] = kind;
+                    health[letter + ":"] = healthOf.GetValueOrDefault(Num(part, "DiskNumber").ToString()) ?? "";
+                }
             }
         }
         catch (ManagementException)
@@ -165,6 +189,7 @@ internal sealed class WmiHardwareScanner : IHardwareScanner
                 FreeBytes = Num(d, "FreeSpace"),
                 IsSystem = string.Equals(Str(d, "DeviceID"), systemDrive, StringComparison.OrdinalIgnoreCase),
                 Media = media.GetValueOrDefault(Str(d, "DeviceID")),
+                Health = health.GetValueOrDefault(Str(d, "DeviceID")) ?? "",
             })
             .Where(d => d.SizeBytes > 0)
             .OrderByDescending(d => d.IsSystem).ThenBy(d => d.Letter)

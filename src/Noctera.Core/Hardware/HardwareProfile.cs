@@ -29,6 +29,10 @@ public sealed record SystemInfo
     public bool OnBattery { get; init; }
     public string Manufacturer { get; init; } = "";
     public string Model { get; init; } = "";
+    /// <summary>Windows Game Mode (Settings › Gaming). Null when it could not be read.</summary>
+    public bool? GameMode { get; init; }
+    /// <summary>Hardware-accelerated GPU scheduling (Settings › Display › Graphics). Null when Windows does not offer it.</summary>
+    public bool? GpuScheduling { get; init; }
 }
 
 public sealed record CpuInfo
@@ -77,6 +81,8 @@ public sealed record DriveInfo
     public long FreeBytes { get; init; }
     public bool IsSystem { get; init; }
     public DriveMedia Media { get; init; }
+    /// <summary>What the drive reports about itself: Healthy, Warning or Unhealthy; empty when unknown.</summary>
+    public string Health { get; init; } = "";
 
     public double UsedPercent => SizeBytes <= 0 ? 0 : Math.Round(100d * (SizeBytes - FreeBytes) / SizeBytes);
     public double FreeGb => Math.Round(FreeBytes / 1024d / 1024 / 1024, 1);
