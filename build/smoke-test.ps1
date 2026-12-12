@@ -113,6 +113,11 @@ Click-Button $root 'Home'
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-with-proof'
 
+# Shared drives: two sample drives, one answering slowly.
+Go $root 'Speed up' 'Shared drives'
+Start-Sleep -Seconds 2
+Save-Shot $p 'shared-drives'
+
 # Recover: the sample autosaves, newest first; keep a copy of one.
 Go $root 'Backups' 'Recover'
 Start-Sleep -Seconds 2
