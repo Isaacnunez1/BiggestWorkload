@@ -401,11 +401,21 @@ public sealed class WorkModeController
         if (had) Changed?.Invoke();
     }
 
+    /// <summary>
+    /// Only Balanced and Power saver are switched away from. Ultimate, High performance and makers' own
+    /// gaming plans are already fast, and someone chose them.
+    /// </summary>
+    public static bool IsSlowPlan((string Id, string Name) plan) =>
+        plan.Id.Equals("381b4222-f694-41f0-9685-ff5bb260df2e", StringComparison.OrdinalIgnoreCase)      // Balanced
+        || plan.Id.Equals("a1841308-3541-4fab-bc81-f71556f20b4a", StringComparison.OrdinalIgnoreCase)   // Power saver
+        || plan.Name.Equals("Balanced", StringComparison.OrdinalIgnoreCase)
+        || plan.Name.Equals("Power saver", StringComparison.OrdinalIgnoreCase);
+
     private void Start(string name, IReadOnlyList<RunningProcess> app, IReadOnlyList<RunningProcess> running, DateTimeOffset now)
     {
         var s = new WorkModeSession { Trigger = name, Since = now, AppProcesses = app.ToList() };
-        if (Settings.PowerPlan && !_system.OnBattery && _system.FastPowerPlan() is { } fast && _system.ActivePowerPlan() is { } current
-            && !string.Equals(current.Id, fast.Id, StringComparison.OrdinalIgnoreCase))
+        if (Settings.PowerPlan && !_system.OnBattery && _system.ActivePowerPlan() is { } current && IsSlowPlan(current)
+            && _system.FastPowerPlan() is { } fast && !string.Equals(current.Id, fast.Id, StringComparison.OrdinalIgnoreCase))
         {
             // Saved before switching, so a crash in between still leaves a way back.
             s = s with { PreviousPlan = current.Id, PreviousPlanName = current.Name, SetPlan = fast.Id, SetPlanName = fast.Name };

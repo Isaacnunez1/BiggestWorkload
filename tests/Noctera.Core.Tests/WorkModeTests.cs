@@ -23,7 +23,8 @@ public class WorkModeTests : IDisposable
         public bool OnBattery { get; set; }
         public readonly Dictionary<int, (string Exe, ProcessPriority Priority)> Processes = [];
 
-        public (string Id, string Name)? ActivePowerPlan() => (Plan, Plan == High ? "High performance" : "Balanced");
+        public string? PlanName;
+        public (string Id, string Name)? ActivePowerPlan() => (Plan, PlanName ?? (Plan == High ? "High performance" : "Balanced"));
         public (string Id, string Name)? FastPowerPlan() => HasFastPlan ? (High, "High performance") : null;
         public bool SetPowerPlan(string id) { Plan = id; return true; }
         public ProcessPriority? GetPriority(int pid, string exe) =>
@@ -314,5 +315,18 @@ public class WorkModeTests : IDisposable
         Assert.Null(c.Session);
         c.Tick([game with { Pid = 9 }], T0.AddSeconds(9)); // opened again, in a window this time
         Assert.Null(c.Session);
+    }
+
+    [Fact]
+    public void A_pc_already_on_ultimate_performance_keeps_it()
+    {
+        _pc.Plan = "5d1f3c2a-0000-4000-8000-123456789abc";   // Ultimate, added with its own id
+        _pc.PlanName = "Ultimate Performance";
+        var c = Controller();
+        c.UpdateSettings(c.Settings with { Games = true });
+        c.Tick([new RunningProcess(7, "RobloxPlayerBeta.exe", @"C:\Users\i\AppData\Local\Roblox\Versions\v\RobloxPlayerBeta.exe")], T0);
+        Assert.Equal("Roblox", c.Session?.Trigger);
+        Assert.Null(c.Session?.SetPlan);
+        Assert.Equal("5d1f3c2a-0000-4000-8000-123456789abc", _pc.Plan);
     }
 }

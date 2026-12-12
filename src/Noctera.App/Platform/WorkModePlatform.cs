@@ -31,9 +31,12 @@ internal sealed partial class WindowsWorkModeSystem : IWorkModeSystem
     public (string Id, string Name)? FastPowerPlan()
     {
         var plans = Plans(PowerCfg("/list"));
-        foreach (var id in new[] { Ultimate, HighPerformance })
-            if (plans.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)) is { Id: not null } p) return p;
-        return null;
+        // Ultimate Performance gets a new id when it is added to a PC, so it is also known by its name.
+        var ultimate = plans.FirstOrDefault(p => string.Equals(p.Id, Ultimate, StringComparison.OrdinalIgnoreCase)
+                                                 || p.Name.Contains("Ultimate", StringComparison.OrdinalIgnoreCase));
+        if (ultimate.Id is not null) return ultimate;
+        var high = plans.FirstOrDefault(p => string.Equals(p.Id, HighPerformance, StringComparison.OrdinalIgnoreCase));
+        return high.Id is not null ? high : null;
     }
 
     public bool SetPowerPlan(string id) =>
