@@ -23,8 +23,40 @@ public sealed class WorkModesViewModel : ObservableObject
         _demo = services.IsDemo;
         _windows = services.Windows;
         _controller.Changed += () => Application.Current?.Dispatcher.BeginInvoke(Refresh);
-        services.Watcher.Changed += _ => UpdateActivity(); // every few seconds: how busy each window is
+        services.Watcher.Changed += running =>
+        {
+            UpdateActivity(); // every few seconds: how busy each window is
+            _running = running;
+            UpdateOffer();
+        };
+        AcceptOfferCommand = new RelayCommand(_ => AnswerOffer(true));
+        DeclineOfferCommand = new RelayCommand(_ => AnswerOffer(false));
         Refresh();
+    }
+
+    // The first time an app or game is seen while Work mode is off: "Roblox is open. Use Work mode for games?"
+    private IReadOnlyList<RunningProcess> _running = [];
+    private WorkModeOffer? _offer;
+    public WorkModeOffer? Offer { get => _offer; private set { if (Set(ref _offer, value)) Raise(nameof(HasOffer)); } }
+    public bool HasOffer => Offer is not null;
+    public ICommand AcceptOfferCommand { get; }
+    public ICommand DeclineOfferCommand { get; }
+    /// <summary>Raised when a new offer appears, so the tray can mention it while the window is hidden.</summary>
+    public event Action<WorkModeOffer>? OfferAppeared;
+
+    private void UpdateOffer()
+    {
+        var offer = WorkModeController.OfferFor(S, _running);
+        if (offer == Offer) return;
+        Offer = offer;
+        if (offer is not null) OfferAppeared?.Invoke(offer);
+    }
+
+    private void AnswerOffer(bool yes)
+    {
+        if (Offer is not { } offer) return;
+        Offer = null;
+        _controller.Answer(offer, yes);
     }
 
     /// <summary>The app's windows, when it has more than one (Rhino opens each file in its own).</summary>
@@ -148,6 +180,7 @@ public sealed class WorkModesViewModel : ObservableObject
         History.Clear();
         foreach (var h in new WorkModeHistoryReader(_controller).Read()) History.Add(h);
 
+        UpdateOffer();
         foreach (var n in new[] { nameof(Enabled), nameof(Games), nameof(RaisePriority), nameof(PowerPlan), nameof(QuietBackground),
                      nameof(IsActive), nameof(HasApps), nameof(HasHistory), nameof(SwitchText), nameof(Status) })
             Raise(n);

@@ -29,6 +29,7 @@ internal sealed class Tray : IDisposable
             Visible = true,
         };
         _icon.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) open(); };
+        _icon.BalloonTipClicked += (_, _) => open();
     }
 
     public void Note(string title, string text) => _icon.ShowBalloonTip(5000, title, text, Forms.ToolTipIcon.None);

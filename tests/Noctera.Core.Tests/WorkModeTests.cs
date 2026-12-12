@@ -329,4 +329,42 @@ public class WorkModeTests : IDisposable
         Assert.Null(c.Session?.SetPlan);
         Assert.Equal("5d1f3c2a-0000-4000-8000-123456789abc", _pc.Plan);
     }
+
+    [Fact]
+    public void With_work_mode_off_it_offers_once_for_each_app_and_once_for_games()
+    {
+        var c = Controller(enabled: false);
+        var roblox = _pc.Run(40, "RobloxPlayerBeta.exe");
+        var zbrush = _pc.Run(10, "ZBrush.exe");
+
+        var offer = WorkModeController.OfferFor(c.Settings, [roblox, zbrush]);
+        Assert.Equal(new WorkModeOffer("ZBrush", "ZBrush", false), offer);
+        c.Answer(offer!, yes: false);
+        Assert.False(c.Settings.Enabled);
+
+        offer = WorkModeController.OfferFor(c.Settings, [roblox, zbrush]);
+        Assert.Equal(new WorkModeOffer(WorkModeOffer.GamesKey, "Roblox", true), offer);
+        Assert.Equal("Roblox is open", offer!.Title);
+        c.Answer(offer, yes: true);
+        Assert.True(c.Settings.Enabled);
+        Assert.True(c.Settings.Games);
+
+        // Asked about both: nothing more, even if work mode is turned off again.
+        c.UpdateSettings(c.Settings with { Enabled = false });
+        Assert.Null(WorkModeController.OfferFor(c.Settings, [roblox, zbrush, _pc.Run(50, "cs2.exe")]));
+        Assert.Null(WorkModeController.OfferFor(c.Settings, [_pc.Run(60, "chrome.exe")]));
+    }
+
+    [Fact]
+    public void Yes_to_an_app_the_person_had_turned_off_turns_it_back_on()
+    {
+        var c = Controller(enabled: false);
+        c.UpdateSettings(c.Settings with { ExcludedApps = ["Rhino"], Games = false });
+        var offer = WorkModeController.OfferFor(c.Settings, [_pc.Run(10, "Rhino.exe")])!;
+        c.Answer(offer, yes: true);
+        Assert.True(c.Settings.Enabled);
+        Assert.False(c.Settings.Games);
+        Assert.Empty(c.Settings.ExcludedApps);
+        Assert.Null(WorkModeController.OfferFor(c.Settings, [_pc.Run(10, "Rhino.exe")]));
+    }
 }

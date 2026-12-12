@@ -18,6 +18,18 @@ public sealed record WorkModeSettings
     public bool RaisePriority { get; init; } = true;
     public bool PowerPlan { get; init; } = true;
     public bool QuietBackground { get; init; } = true;
+    /// <summary>What Noctera has already offered to turn Work mode on for ("games" or an app's name), so it asks once.</summary>
+    public HashSet<string> Offered { get; init; } = [];
+}
+
+/// <summary>A first-time offer: "Roblox is open. Use Work mode for games?"</summary>
+public sealed record WorkModeOffer(string Key, string Name, bool IsGame)
+{
+    public const string GamesKey = "games";
+    public string Title => $"{Name} is open";
+    public string Question => IsGame
+        ? "Use Work mode for games? Noctera gives the game your fastest power plan and puts background apps after it while you play, then puts everything back."
+        : $"Use Work mode for {Name}? Noctera gives it your fastest power plan and puts background apps after it while you work, then puts everything back.";
 }
 
 /// <summary>Everything a work mode changed, so all of it can be put back, even after a crash.</summary>
@@ -274,6 +286,32 @@ public sealed class WorkModeController
                 return (GameDetector.NameOf(full), running.Where(p => p.ExeName.Equals(full.ExeName, StringComparison.OrdinalIgnoreCase)).ToList());
         }
         return null;
+    }
+
+    /// <summary>
+    /// The first time a creative app or game is seen running while Work mode is off, offers to turn it on.
+    /// Each kind (every game counts as one) is offered once, whatever the answer.
+    /// </summary>
+    public static WorkModeOffer? OfferFor(WorkModeSettings s, IReadOnlyList<RunningProcess> running)
+    {
+        if (s.Enabled) return null;
+        var any = s with { Enabled = true, ExcludedApps = [] };
+        if (FindTrigger(any with { Games = false }, running) is { } app && !s.Offered.Contains(app.Name))
+            return new WorkModeOffer(app.Name, app.Name, false);
+        if (!s.Offered.Contains(WorkModeOffer.GamesKey) && running.FirstOrDefault(GameDetector.IsGame) is { } game)
+            return new WorkModeOffer(WorkModeOffer.GamesKey, GameDetector.NameOf(game), true);
+        return null;
+    }
+
+    /// <summary>Records the answer to an offer; yes turns Work mode on for that app, or for games.</summary>
+    public void Answer(WorkModeOffer offer, bool yes)
+    {
+        var s = Settings;
+        var offered = new HashSet<string>(s.Offered) { offer.Key };
+        if (!yes) { UpdateSettings(s with { Offered = offered }); return; }
+        var excluded = new HashSet<string>(s.ExcludedApps);
+        if (!offer.IsGame) excluded.Remove(offer.Name);
+        UpdateSettings(s with { Enabled = true, Games = s.Games || offer.IsGame, ExcludedApps = excluded, Offered = offered });
     }
 
     /// <summary>Called every few seconds with what is running.</summary>

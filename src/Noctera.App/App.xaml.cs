@@ -57,6 +57,12 @@ public partial class App : Application
             on => _main.WorkModes.Enabled = on,
             Quit);
 
+        _main.WorkModes.OfferAppeared += offer =>
+        {
+            if (_window.IsVisible && _window.WindowState != WindowState.Minimized) return;
+            _tray.Note(offer.Title, offer.IsGame ? "Open Noctera to use Work mode for games." : $"Open Noctera to use Work mode for {offer.Name}.");
+        };
+
         if (!background) _window.Show();
         _ = _main.Overview.ScanAsync();
         services.Watcher.OnBackground = running => services.WorkModes.Tick(running, DateTimeOffset.Now, services.IsDemo ? null : FullScreen.Pid());

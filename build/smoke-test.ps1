@@ -117,6 +117,14 @@ Save-Shot $p 'overview-with-proof'
 Go $root 'Focus' 'Work mode'
 Start-Sleep -Seconds 1
 Save-Shot $p 'work-modes-off'
+# With Work mode off, Noctera offers once to turn it on for the app that is open: say yes from the card.
+Save-Shot $p 'work-mode-offer'
+Click-Button $root 'Use Work mode'
+Start-Sleep -Seconds 5
+$offerCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Use Work mode')
+if ($root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $offerCond)) { throw 'The Work mode offer is still showing after Yes.' }
+Toggle-Box $root 'Work modes switch'
+Start-Sleep -Seconds 1
 Toggle-Box $root 'Work modes switch'
 Start-Sleep -Seconds 5
 Save-Shot $p 'work-modes-active'
