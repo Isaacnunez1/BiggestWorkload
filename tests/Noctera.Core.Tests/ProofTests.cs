@@ -96,13 +96,29 @@ public class ProofTests : IDisposable
     {
         var pc = SampleProfiles.CreatorDesktop(DateTime.Today);
         var steps = new List<string>();
-        var reading = await new ProofRunner(new FakeProbe()).TakeAsync(pc, new SyncProgress(steps));
+        var reading = await new ProofRunner(new FakeProbe()).TakeAsync(pc, new SyncProgress(steps), startupApps: 9);
         Assert.Equal(21.3, reading[ProofMetric.Startup]);
+        Assert.Equal(60, reading[ProofMetric.Refresh]);
+        Assert.Equal(9, reading[ProofMetric.StartupApps]);
+        Assert.Equal(90, reading[ProofMetric.FreeSpace]);
         Assert.Equal(48.3, reading[ProofMetric.AppRender]);
         Assert.Equal("Blender", reading.Context["app"]);
         Assert.Equal("4800", reading.Context["memoryMts"]);
         Assert.Equal("60", reading.Context["displayHz"]);
         Assert.Contains("Rendering a test scene in Blender", steps);
+    }
+
+    [Fact]
+    public void Fixes_show_up_as_plain_before_and_after_numbers()
+    {
+        var before = new ProofReading { Values = { [ProofMetric.Refresh] = 60, [ProofMetric.StartupApps] = 14, [ProofMetric.FreeSpace] = 41 } };
+        var after = new ProofReading { Values = { [ProofMetric.Refresh] = 165, [ProofMetric.StartupApps] = 6, [ProofMetric.FreeSpace] = 41.5 } };
+        var changes = ProofComparison.Compare(before, after).ToDictionary(c => c.Metric.Id);
+        Assert.Equal(ProofTrend.Better, changes[ProofMetric.Refresh].Trend);
+        Assert.Equal(ProofTrend.Better, changes[ProofMetric.StartupApps].Trend);
+        Assert.Equal(ProofTrend.Same, changes[ProofMetric.FreeSpace].Trend);
+        Assert.Equal("165 Hz", ProofMetric.Get(ProofMetric.Refresh).FormatValue(165));
+        Assert.Equal("1 app", ProofMetric.Get(ProofMetric.StartupApps).FormatValue(1));
     }
 
     private sealed class SyncProgress(List<string> steps) : IProgress<string>

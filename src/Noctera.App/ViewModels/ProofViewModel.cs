@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows;
 using System.Windows.Input;
 using Noctera.Core.Hardware;
 using Noctera.Core.Proof;
@@ -28,7 +29,51 @@ public sealed class ProofViewModel : ObservableObject
         Rebuild();
     }
 
+    private Task? _loading;
+    private int _changesSinceLast;
+
     public ICommand TakeCommand { get; }
+    /// <summary>Before and after, side by side: the first reading against the latest, one row per measurement.</summary>
+    public ObservableCollection<ProofCompareRow> Compare { get; } = [];
+    public bool HasCompare => Compare.Count > 0;
+    public string BeforeLabel => _readings.Count > 1 ? $"BEFORE · {_readings[0].TakenAt:d MMM, HH:mm}" : "BEFORE";
+    public string AfterLabel => _readings.Count > 1 ? $"AFTER · {_readings[^1].TakenAt:d MMM, HH:mm}" : "AFTER";
+
+    /// <summary>True once changes were made after the latest reading: time to take another and see what they did.</summary>
+    public bool SuggestAnother => !IsRunning && _readings.Count > 0 && _changesSinceLast > 0;
+    public string SuggestText => _changesSinceLast == 1
+        ? "You made a change since your last reading. Take another to see the difference side by side."
+        : $"You made {_changesSinceLast} changes since your last reading. Take another to see the difference side by side.";
+
+    /// <summary>
+    /// The first time Noctera opens on a PC, it measures where the PC starts, so there's something to compare with later.
+    /// Not while a game runs (it would slow the game and skew the numbers).
+    /// </summary>
+    public async Task TakeBaselineIfNeededAsync(bool gameRunning)
+    {
+        if (_loading is not null) await _loading;
+        if (_readings.Count > 0 || IsRunning || gameRunning || _profile() is null) return;
+        await TakeAsync();
+    }
+
+    /// <summary>Re-checks for changes made since the latest reading (after a fix, an undo, or on opening Home).</summary>
+    public async Task CheckChangesAsync()
+    {
+        if (_readings.Count == 0) { _changesSinceLast = 0; RaiseSuggest(); return; }
+        var since = _readings[^1].TakenAt;
+        try
+        {
+            var points = await _services.Store.ListAsync();
+            _changesSinceLast = points.Count(p => p.CreatedAt > since && p.UndoneAt is null);
+        }
+        catch (Exception) { _changesSinceLast = 0; }
+        RaiseSuggest();
+    }
+
+    private void RaiseSuggest() { Raise(nameof(SuggestAnother)); Raise(nameof(SuggestText)); Raise(nameof(CardText)); }
+
+    /// <summary>The Home card's button: start a reading now (the page shows its progress).</summary>
+    public Task TakeNowAsync() => IsRunning ? Task.CompletedTask : TakeAsync();
     public ObservableCollection<ProofMetricItem> Metrics { get; } = [];
     public ObservableCollection<ProofHistoryItem> History { get; } = [];
 
@@ -53,7 +98,10 @@ public sealed class ProofViewModel : ObservableObject
     public string StartupShort => Short(ProofMetric.Startup);
     public string MemoryShort => Short(ProofMetric.Memory);
     public string RenderShort => Short(_readings.Count > 0 && _readings[^1][ProofMetric.AppRender] is not null ? ProofMetric.AppRender : ProofMetric.CpuRender);
-    public string CardText => _readings.Count switch
+    public string CardText => IsRunning
+        ? (_readings.Count == 0 ? "Measuring where your PC starts, so you can see what changes later. " : "Measuring again. ") + Progress
+        : SuggestAnother ? SuggestText
+        : _readings.Count switch
     {
         0 => "No readings yet. Take one now and another after your changes, to see what they really did.",
         1 => $"Baseline taken {Format.Ago(_readings[0].TakenAt)}. Take another after your changes.",
@@ -63,7 +111,9 @@ public sealed class ProofViewModel : ObservableObject
     private string Short(string id) =>
         _readings.Count > 0 && _readings[^1][id] is { } v ? ProofMetric.Get(id).FormatValue(v).Replace(" GB/s", "") : "—";
 
-    public async Task LoadAsync()
+    public Task LoadAsync() => _loading ??= LoadCoreAsync();
+
+    private async Task LoadCoreAsync()
     {
         try { _readings = await _services.Proof.ListAsync(); }
         catch (Exception e) { Error = "Could not read earlier readings: " + e.Message; }
@@ -74,12 +124,15 @@ public sealed class ProofViewModel : ObservableObject
     {
         IsRunning = true;
         Error = null;
-        Raise(nameof(StatusText));
+        Raise(nameof(StatusText)); RaiseSuggest();
         try
         {
             var pc = _profile() ?? await _services.Scanner.ScanAsync();
-            var progress = new Progress<string>(s => { Progress = s + "…"; Raise(nameof(StatusText)); });
-            var reading = await new ProofRunner(_services.ProofProbe).TakeAsync(pc, progress);
+            var progress = new Progress<string>(s => { Progress = s + "…"; Raise(nameof(StatusText)); Raise(nameof(CardText)); });
+            int? startupApps = null;
+            try { startupApps = _services.StartupApps.List().Count(e => e.Enabled); }
+            catch (Exception) { }
+            var reading = await new ProofRunner(_services.ProofProbe).TakeAsync(pc, progress, startupApps: startupApps);
             await _services.Proof.AddAsync(reading);
             _readings = await _services.Proof.ListAsync();
         }
@@ -94,9 +147,14 @@ public sealed class ProofViewModel : ObservableObject
         }
     }
 
+    /// <summary>Raised after a reading finishes, so the Home card can refresh its numbers.</summary>
+    public event Action? ReadingTaken;
+
     private async Task RebuildAsync()
     {
         Rebuild();
+        await CheckChangesAsync();
+        ReadingTaken?.Invoke();
         if (_readings.Count < 2) { ChangesText = ""; return; }
         // Changes Noctera made between the baseline and the latest reading, from the restore point record.
         var (from, to) = (_readings[0].TakenAt, _readings[^1].TakenAt);
@@ -120,6 +178,10 @@ public sealed class ProofViewModel : ObservableObject
             Metrics.Add(new ProofMetricItem(m, last, first, change, main));
         }
 
+        Compare.Clear();
+        if (first is not null && last is not null && _readings.Count > 1)
+            foreach (var c in changes) Compare.Add(new ProofCompareRow(c, last));
+
         History.Clear();
         for (var i = _readings.Count - 1; i >= 0; i--)
             History.Add(new ProofHistoryItem(_readings[i], i == 0));
@@ -136,12 +198,45 @@ public sealed class ProofViewModel : ObservableObject
 
         Raise(nameof(HasReadings));
         Raise(nameof(HasHistory));
+        Raise(nameof(HasCompare)); Raise(nameof(BeforeLabel)); Raise(nameof(AfterLabel));
         Raise(nameof(TakeLabel));
         Raise(nameof(StatusText));
         Raise(nameof(StartupShort));
         Raise(nameof(MemoryShort));
         Raise(nameof(RenderShort));
         Raise(nameof(CardText));
+    }
+}
+
+/// <summary>One row of the side-by-side view: before, after, two bars and the change in words.</summary>
+public sealed class ProofCompareRow(ProofChange change, ProofReading latest)
+{
+    public string Name => change.Metric.Id == ProofMetric.AppRender && latest.Context.GetValueOrDefault("app") is { } app ? $"{app} render" : change.Metric.Name;
+    public string Hint => change.Metric.HigherIsBetter ? "higher is better" : "lower is better";
+    public string BeforeText => change.Metric.FormatValue(change.Before);
+    public string AfterText => change.Metric.FormatValue(change.After);
+    private double Max => Math.Max(Math.Max(change.Before, change.After), 1e-9);
+    // Bar lengths as grid star widths: the longer of the two fills the column.
+    public GridLength BeforeBar => new(Math.Max(change.Before / Max, 0.01), GridUnitType.Star);
+    public GridLength BeforeRest => new(Math.Max(1 - change.Before / Max, 0.0001), GridUnitType.Star);
+    public GridLength AfterBar => new(Math.Max(change.After / Max, 0.01), GridUnitType.Star);
+    public GridLength AfterRest => new(Math.Max(1 - change.After / Max, 0.0001), GridUnitType.Star);
+    public bool IsBetter => change.Trend == ProofTrend.Better;
+    public bool IsWorse => change.Trend == ProofTrend.Worse;
+    public string ChangeText
+    {
+        get
+        {
+            if (change.Trend == ProofTrend.Same) return "No real change";
+            var pct = Math.Abs(change.PercentBetter);
+            var m = change.Metric;
+            return m.Unit switch
+            {
+                "Hz" or "apps" or "GB" => $"{(change.After > change.Before ? "+" : "−")}{m.FormatValue(Math.Abs(change.After - change.Before))}",
+                _ when m.HigherIsBetter => $"{pct:0}% {(change.PercentBetter > 0 ? "faster" : "slower")}",
+                _ => $"{pct:0}% {(change.PercentBetter > 0 ? "quicker" : "slower")}",
+            };
+        }
     }
 }
 

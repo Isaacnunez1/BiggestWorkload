@@ -24,10 +24,18 @@ public interface IProofProbe
 /// <summary>Takes a full reading, step by step.</summary>
 public sealed class ProofRunner(IProofProbe probe)
 {
-    public async Task<ProofReading> TakeAsync(HardwareProfile pc, IProgress<string>? progress = null, CancellationToken ct = default)
+    /// <param name="startupApps">How many apps start with Windows, when known.</param>
+    public async Task<ProofReading> TakeAsync(HardwareProfile pc, IProgress<string>? progress = null, CancellationToken ct = default, int? startupApps = null)
     {
         var values = new Dictionary<string, double>();
         var context = new Dictionary<string, string>();
+
+        // Read straight off the PC: these are what fixes, Clean up and Start-up apps change most visibly.
+        if ((pc.Displays.FirstOrDefault(x => x.IsPrimary) ?? pc.Displays.FirstOrDefault()) is { CurrentHz: > 0 } screen)
+            values[ProofMetric.Refresh] = screen.CurrentHz;
+        if (startupApps is { } n) values[ProofMetric.StartupApps] = n;
+        if ((pc.SystemDrive ?? pc.Drives.FirstOrDefault()) is { SizeBytes: > 0 } c)
+            values[ProofMetric.FreeSpace] = Math.Round(c.FreeBytes / 1024d / 1024 / 1024, 1);
 
         progress?.Report("Reading start-up time");
         if (await probe.StartupAsync(ct) is { } boot)

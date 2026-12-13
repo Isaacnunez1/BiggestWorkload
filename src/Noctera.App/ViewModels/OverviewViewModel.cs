@@ -7,7 +7,39 @@ using Noctera.Core.Hardware;
 
 namespace Noctera.App.ViewModels;
 
-public sealed record SpecItem(string Label, string Value, string Note, bool NeedsAttention, bool IsFirst);
+/// <summary>One tile of the spec strip. A tile with several pages (one per drive) gets a small arrow to step through them.</summary>
+public sealed class SpecItem : ObservableObject
+{
+    public sealed record Page(string Value, string Note, bool NeedsAttention);
+
+    private readonly IReadOnlyList<Page> _pages;
+    private int _index;
+
+    public SpecItem(string label, string value, string note, bool needsAttention, bool isFirst)
+        : this(label, [new Page(value, note, needsAttention)], isFirst) { }
+
+    public SpecItem(string label, IReadOnlyList<Page> pages, bool isFirst)
+    {
+        Label = label;
+        IsFirst = isFirst;
+        _pages = pages.Count == 0 ? [new Page("Not found", "", false)] : pages;
+        NextCommand = new RelayCommand(_ =>
+        {
+            _index = (_index + 1) % _pages.Count;
+            Raise(nameof(Value)); Raise(nameof(Note)); Raise(nameof(NeedsAttention)); Raise(nameof(PageText));
+        });
+    }
+
+    public string Label { get; }
+    public bool IsFirst { get; }
+    public string Value => _pages[_index].Value;
+    public string Note => _pages[_index].Note;
+    public bool NeedsAttention => _pages[_index].NeedsAttention;
+    public bool CanCycle => _pages.Count > 1;
+    public string PageText => $"{_index + 1}/{_pages.Count}";
+    public string NextName => $"Next {Label.ToLowerInvariant()}";
+    public RelayCommand NextCommand { get; }
+}
 
 /// <summary>The Optimizer's overview and PC Doctor screens share this state.</summary>
 public sealed class OverviewViewModel : ObservableObject
@@ -32,6 +64,11 @@ public sealed class OverviewViewModel : ObservableObject
         ScanCommand = new AsyncCommand(ScanAsync, () => !IsScanning);
         RefineAllCommand = new AsyncCommand(RefineAllAsync, () => !IsScanning && Findings.Any(f => f.CanRefineNow));
         GoCommand = new RelayCommand(p => _navigate(p as string ?? "overview"));
+        TakeAnotherCommand = new RelayCommand(_ =>
+        {
+            _navigate("proof");
+            if (Proof is not null) _ = Proof.TakeNowAsync();
+        });
         DismissMessageCommand = new RelayCommand(() => Message = null);
         _clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
         _clock.Tick += (_, _) => UpdateClock();
@@ -45,8 +82,24 @@ public sealed class OverviewViewModel : ObservableObject
         });
     }
 
+    // What Noctera itself has seen open on this PC, for the Work mode card. Windows' own usage records are not used
+    // there: they can say an app was used today when it wasn't (one PC showed "Blender · used today" for an app untouched in a year).
+    private string? _inUse;
+    private (string Name, DateTime When)? _lastSeen;
+
     private void OnRunningChanged(IReadOnlyList<Noctera.Core.WorkModes.RunningProcess> running)
     {
+        // A game first (it's what gets priority), else the creative app opened last.
+        var game = running.FirstOrDefault(Noctera.Core.WorkModes.GameDetector.IsGame);
+        var creative = running.Select(p => AppCatalog.ByExe(p.ExeName)).LastOrDefault(k => k is not null && k.Category != AppCategory.Gaming);
+        var inUse = game is not null ? Noctera.Core.WorkModes.GameDetector.NameOf(game) : creative?.Name;
+        if (inUse != _inUse)
+        {
+            if (_inUse is not null) _lastSeen = (_inUse, DateTime.Now);
+            _inUse = inUse;
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(UpdateWorkModeBadge);
+        }
+
         if (_profile is null || IsScanning) return;
         var known = running.Where(p => AppCatalog.ByExe(p.ExeName) is not null).ToList();
         var names = known.Select(p => AppCatalog.ByExe(p.ExeName)!.Name).ToHashSet();
@@ -62,6 +115,7 @@ public sealed class OverviewViewModel : ObservableObject
     public ICommand ScanCommand { get; }
     public ICommand RefineAllCommand { get; }
     public ICommand GoCommand { get; }
+    public ICommand TakeAnotherCommand { get; }
     public ICommand DismissMessageCommand { get; }
 
     public bool IsDemo => _services.IsDemo;
@@ -76,17 +130,16 @@ public sealed class OverviewViewModel : ObservableObject
     public string? Message { get => _message; set { Set(ref _message, value); Raise(nameof(HasMessage)); } }
     public bool HasMessage => !string.IsNullOrEmpty(Message);
     public string WorkModeApp { get => _workModeApp; private set => Set(ref _workModeApp, value); }
-    public bool HasWorkModeApp => WorkModeApp.Length > 0;
-    public string WorkModeBadge { get; private set; } = "";
+    public bool HasWorkModeApp => WorkModeBadge.Length > 0;
+    public string WorkModeBadge { get; private set; } = "GAMES · CREATIVE APPS";
     public string WorkModeText
     {
         get
         {
             if (_services.WorkModes.Session is { } s) return $"Active for {s.Trigger} since {s.Since.LocalDateTime:HH:mm}. Everything returns as it was when it closes.";
-            var app = HasWorkModeApp && _profile?.Apps.FirstOrDefault(a => a.Name == WorkModeApp)?.Category != AppCategory.Gaming ? WorkModeApp : "your creative app";
             return _services.WorkModes.Settings.Enabled
-                ? $"On. When {app} or a game opens, it takes priority and the rest of the PC steps aside."
-                : $"Off. Turn it on and {app} gets priority whenever it is open. All restored on close.";
+                ? "On. When a game or creative app opens, it takes priority and the rest of the PC steps aside."
+                : "Off. Turn it on and your games and creative apps get priority whenever they're open. All restored on close.";
         }
     }
 
@@ -140,16 +193,27 @@ public sealed class OverviewViewModel : ObservableObject
         UpdateHeadline();
     }
 
-    /// <summary>Names the creative app in use on the Work mode card.</summary>
     private void UpdateWorkMode()
     {
-        var app = _profile!.MainCreativeApp ?? _profile.Apps.FirstOrDefault();
-        WorkModeApp = app?.Name ?? "";
-        WorkModeBadge = app is null ? ""
-            : app.IsRunning ? $"{app.Name} in use".ToUpperInvariant()
-            : app.LastUsed is { } d && d.Date == DateTime.Today ? $"{app.Name} · used today".ToUpperInvariant()
-            : app.LastUsed is { } d2 && (DateTime.Now - d2).TotalDays < 30 ? $"{app.Name} · used {DaysAgo(d2)}".ToUpperInvariant()
-            : $"{app.Name} found".ToUpperInvariant();
+        // In demo mode nothing is watched: the sample PC's open app stands in.
+        if (_services.IsDemo) _inUse ??= _profile!.Apps.FirstOrDefault(a => a.IsRunning)?.Name;
+        UpdateWorkModeBadge();
+    }
+
+    /// <summary>
+    /// The Work mode card's badge: what's open now (a game or a creative app), else the last one Noctera saw close,
+    /// else what Work mode covers. Only what Noctera saw itself, or a game report, counts.
+    /// </summary>
+    private void UpdateWorkModeBadge()
+    {
+        var last = _lastSeen;
+        if (_services.Sessions.History.FirstOrDefault() is { } g && (last is null || g.Ended.LocalDateTime > last.Value.When))
+            last = (g.Game, g.Ended.LocalDateTime);
+        WorkModeApp = _inUse ?? last?.Name ?? "";
+        WorkModeBadge = _inUse is { } now ? $"{now} in use".ToUpperInvariant()
+            : last is { } l && (DateTime.Now - l.When).TotalDays < 14
+                ? (l.When.Date == DateTime.Today ? $"{l.Name} · used today" : $"{l.Name} · used {DaysAgo(l.When)}").ToUpperInvariant()
+            : "GAMES · CREATIVE APPS";
         Raise(nameof(WorkModeBadge));
         Raise(nameof(WorkModeText));
         Raise(nameof(HasWorkModeApp));
@@ -157,6 +221,7 @@ public sealed class OverviewViewModel : ObservableObject
 
     private void OnFindingChanged()
     {
+        if (Proof is not null) _ = Proof.CheckChangesAsync();
         UpdateHeadline();
         CommandManager.InvalidateRequerySuggested();
         _ = RefreshHardwareAsync();
@@ -264,10 +329,12 @@ public sealed class OverviewViewModel : ObservableObject
             mem.ConfiguredMts > 0 ? $"{mem.ConfiguredMts} MT/s · {mem.ModuleCount} of {Math.Max(mem.SlotCount, mem.ModuleCount)} slots" : "",
             Flagged("ddr", "single-channel", "low-memory"), false));
 
-        var drive = p.SystemDrive ?? p.Drives.FirstOrDefault();
-        Specs.Add(new SpecItem("STORAGE", drive is null ? "Not found" : $"{Format.Size(drive.SizeGb)} {Format.Media(drive.Media)}",
-            drive is null ? "" : $"{drive.Letter} {drive.UsedPercent:0}% full",
-            Flagged("drive-", "system-drive"), false));
+        // Every drive, the Windows one first; the arrow on the tile steps through them.
+        var drives = p.Drives.OrderByDescending(d => d.IsSystem).ThenBy(d => d.Letter).Select(d => new SpecItem.Page(
+            $"{Format.Size(d.SizeGb)} {Format.Media(d.Media)}",
+            $"{d.Letter} {d.UsedPercent:0}% full",
+            d.IsSystem ? Flagged("drive-", "system-drive") : d.UsedPercent >= 90 || d.Health is "Warning" or "Unhealthy")).ToList();
+        Specs.Add(new SpecItem("STORAGE", drives, false));
 
         var display = p.Displays.FirstOrDefault(d => d.IsPrimary) ?? p.Displays.FirstOrDefault();
         Specs.Add(new SpecItem("DISPLAY", display is null ? "Not found" : $"{display.Width} × {display.Height}",

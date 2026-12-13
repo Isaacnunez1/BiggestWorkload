@@ -20,6 +20,9 @@ public sealed record ProofMetric(string Id, string Name, string Unit, bool Highe
     public const string CpuRender = "cpu-render";
     public const string Memory = "memory";
     public const string AppRender = "app-render";
+    public const string Refresh = "refresh";
+    public const string StartupApps = "startup-apps";
+    public const string FreeSpace = "free-space";
 
     public static readonly IReadOnlyList<ProofMetric> All =
     [
@@ -27,11 +30,21 @@ public sealed record ProofMetric(string Id, string Name, string Unit, bool Highe
         new(CpuRender, "Processor render", "s", false, "Noctera renders a 4K marble image on every core. Best of three."),
         new(Memory, "Memory speed", "GB/s", true, "How fast the processor can copy through memory. Best of five."),
         new(AppRender, "App render", "s", false, "A fixed scene rendered in your own 3D app, on the processor."),
+        new(Refresh, "Screen refresh", "Hz", true, "How many times a second your main screen redraws. Higher feels smoother."),
+        new(StartupApps, "Apps at start-up", "apps", false, "Programs that start with Windows and run in the background. Fewer means a quicker, lighter PC."),
+        new(FreeSpace, "Free space on C:", "GB", true, "Room left on the Windows drive. A nearly full drive slows Windows down."),
     ];
 
     public static ProofMetric Get(string id) => All.First(m => m.Id == id);
 
-    public string FormatValue(double v) => Unit == "GB/s" ? $"{v:0.0} GB/s" : v >= 100 ? $"{v:0} s" : $"{v:0.0} s";
+    public string FormatValue(double v) => Unit switch
+    {
+        "GB/s" => $"{v:0.0} GB/s",
+        "Hz" => $"{v:0} Hz",
+        "apps" => v == 1 ? "1 app" : $"{v:0} apps",
+        "GB" => $"{v:0} GB",
+        _ => v >= 100 ? $"{v:0} s" : $"{v:0.0} s",
+    };
 }
 
 public enum ProofTrend { Same, Better, Worse }

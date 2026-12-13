@@ -71,12 +71,18 @@ foreach ($place in @(@('Speed up', 'Fixes'), @('Speed up', 'Clean up'), @('Backu
 }
 
 # Clean up asks before removing anything; in demo mode the clean only pretends.
-# Proof: a baseline reading before any change.
+# Proof: the first reading is taken on its own when Noctera first opens; it should be done by now.
 Go $root 'Speed up' 'Before and after'
-Start-Sleep -Seconds 1
-Click-Button $root 'Take a reading'
-Start-Sleep -Seconds 6
+Start-Sleep -Seconds 4
 Save-Shot $p 'proof-baseline'
+
+# Home: the storage tile steps through the sample PC's two drives.
+Click-Button $root 'Home'
+Start-Sleep -Milliseconds 500
+Click-Button $root 'Next storage'
+Start-Sleep -Milliseconds 500
+Save-Shot $p 'overview-second-drive'
+Click-Button $root 'Next storage'
 
 Go $root 'Speed up' 'Clean up'
 Start-Sleep -Seconds 1
@@ -103,11 +109,12 @@ Go $root 'Backups' 'Undo changes'
 Start-Sleep -Seconds 1
 Save-Shot $p 'restore-points-after-refine'
 
-# Proof: a second reading, compared with the baseline.
-Go $root 'Speed up' 'Before and after'
+# Proof: after the refinement, Home suggests another reading; take it there and see both side by side.
+Click-Button $root 'Home'
 Start-Sleep -Seconds 1
-Click-Button $root 'Take a reading'
-Start-Sleep -Seconds 6
+Save-Shot $p 'overview-suggests-reading'
+Click-Button $root 'Take another reading'
+Start-Sleep -Seconds 7
 Save-Shot $p 'proof-compared'
 Click-Button $root 'Home'
 Start-Sleep -Seconds 1
@@ -121,7 +128,7 @@ Start-Sleep -Seconds 1
 Save-Shot $p 'tune-up-on'
 
 # Storage map: measure the sample C: drive, open the user folder, recycle an old export (two clicks).
-Go $root 'Speed up' 'Storage'
+Go $root 'Backups' 'Storage'
 Start-Sleep -Seconds 1
 Click-Button $root 'Measure drive C:'
 Start-Sleep -Seconds 2

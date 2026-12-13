@@ -69,7 +69,7 @@ public partial class App : Application
             "Noctera set the game's own settings for this PC. To go back, use Backups › Undo changes.");
 
         if (!background) _window.Show();
-        _ = _main.Overview.ScanAsync();
+        _ = FirstLookAsync(background);
         services.Watcher.OnBackground = running =>
         {
             services.WorkModes.Tick(running, DateTimeOffset.Now, services.IsDemo ? null : FullScreen.Pid());
@@ -93,9 +93,21 @@ public partial class App : Application
         _ = Dispatcher.InvokeAsync(async () => { await Task.Delay(TimeSpan.FromSeconds(8)); await settings.CheckAsync(); });
     }
 
+    /// <summary>Scans the PC; the first time Noctera opens on it, also measures where it starts (Before and after).</summary>
+    private async Task FirstLookAsync(bool background)
+    {
+        await _main!.Overview.ScanAsync();
+        if (!background) await BaselineAsync();
+    }
+
+    private Task BaselineAsync() => _main?.Overview.Profile is null || _services is null
+        ? Task.CompletedTask
+        : _main.Proof.TakeBaselineIfNeededAsync(gameRunning: _services.Sessions.Playing is not null);
+
     private void ShowWindow()
     {
         if (_window is null) return;
+        _ = BaselineAsync();
         _window.Show();
         if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
         _window.Activate();
