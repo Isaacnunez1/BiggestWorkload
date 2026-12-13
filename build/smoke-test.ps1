@@ -316,10 +316,24 @@ Click-Button $card 'Copy PC Card'
 Start-Sleep -Milliseconds 500
 Click-Button $card 'Save PC Card'
 Start-Sleep -Seconds 1
-$saved = Get-ChildItem (Join-Path $env:TEMP "Noctera-demo-$($p.Id)\Pictures") -Filter *.png -ErrorAction SilentlyContinue | Select-Object -First 1
+$saved = Get-ChildItem (Join-Path $env:TEMP "Noctera-demo-$($p.Id)\Pictures") -Filter 'PC Card*.png' -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $saved) { throw "The PC Card was not saved." }
 Copy-Item $saved.FullName (Join-Path $Out 'pc-card-image.png')
 Click-Button $card 'Close PC Card'
+Start-Sleep -Seconds 1
+Save-Shot $p 'home-this-week'
+
+# Weekly recap: the same kind of picture, for the last seven days.
+Click-Button $root 'Share weekly recap'
+$week = Find-Window 'Weekly recap'
+Start-Sleep -Seconds 1
+Save-Window ([IntPtr] $week.Current.NativeWindowHandle) 'weekly-recap'
+Click-Button $week 'Save Weekly recap'
+Start-Sleep -Seconds 1
+$saved = Get-ChildItem (Join-Path $env:TEMP "Noctera-demo-$($p.Id)\Pictures") -Filter 'Weekly recap*.png' -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $saved) { throw "The weekly recap was not saved." }
+Copy-Item $saved.FullName (Join-Path $Out 'weekly-recap-image.png')
+Click-Button $week 'Close Weekly recap'
 
 # Suggestions: write one and send it (demo mode only pretends to send).
 Click-Button $root 'Suggestions'

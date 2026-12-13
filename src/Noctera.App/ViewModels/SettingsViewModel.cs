@@ -53,6 +53,7 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     public bool CloseToTray { get => _s.CloseToTray; set => Save(_s with { CloseToTray = value }); }
+    public bool WeeklyRecap { get => _s.WeeklyRecap; set => Save(_s with { WeeklyRecap = value }); }
     public bool CheckForUpdates { get => _s.CheckForUpdates; set => Save(_s with { CheckForUpdates = value }); }
     /// <summary>The language Noctera is shown in. Changes straight away.</summary>
     public bool IsSpanish
@@ -102,6 +103,7 @@ public sealed class SettingsViewModel : ObservableObject
         _s = s;
         try { _store.Save(s); } catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { Error = "Could not save settings: " + e.Message; }
         Raise(nameof(CloseToTray));
+        Raise(nameof(WeeklyRecap));
         Raise(nameof(CheckForUpdates));
         Raise(nameof(IsSpanish));
     }

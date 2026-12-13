@@ -76,6 +76,7 @@ public sealed class TuneUpViewModel : ObservableObject
                     Title = "Weekly tune-up",
                     Change = $"Freed {Format.Bytes(r.BytesFreed)} · {string.Join(", ", r.Categories)}",
                     CanUndo = false,
+                    BytesFreed = r.BytesFreed,
                 });
             }
             await _overview.ScanAsync();

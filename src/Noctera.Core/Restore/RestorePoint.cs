@@ -19,4 +19,6 @@ public sealed record RestorePoint
     /// (the files are gone; apps rebuild them). The list says so instead of offering Undo.
     /// </summary>
     public bool CanUndo { get; init; } = true;
+    /// <summary>For a clean up: how much space it freed, for the weekly recap.</summary>
+    public long? BytesFreed { get; init; }
 }

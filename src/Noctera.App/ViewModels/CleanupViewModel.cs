@@ -176,6 +176,7 @@ public sealed class CleanupViewModel : ObservableObject
                 Title = "Clean up" + (_services.IsDemo ? " (demo)" : ""),
                 Change = $"Freed {Format.Bytes(r.BytesFreed)} · {string.Join(", ", r.Categories)}",
                 CanUndo = false,
+                BytesFreed = r.BytesFreed,
             });
             Stage = CleanupStage.Done;
             await MeasureAfterCleanAsync();

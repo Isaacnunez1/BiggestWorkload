@@ -7,16 +7,19 @@ using Noctera.Core.Localization;
 
 namespace Noctera.App.Views;
 
-/// <summary>Shows the PC Card, with Copy (for pasting into Discord) and Save.</summary>
+/// <summary>Shows the PC Card or the weekly recap, with Copy (for pasting into Discord) and Save.</summary>
 public sealed class PcCardWindow : Window
 {
     private readonly BitmapSource _image;
     private readonly TextBlock _note;
+    private readonly string _kind;
 
-    public PcCardWindow(BitmapSource image, bool demo)
+    /// <param name="kind">"PC Card" or "Weekly recap": the window's title, the file's name and the buttons' names.</param>
+    public PcCardWindow(BitmapSource image, bool demo, string kind = "PC Card", string heading = "YOUR PC CARD")
     {
         _image = image;
-        Title = "PC Card";
+        _kind = kind;
+        Title = kind;
         Width = 760;
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -40,9 +43,9 @@ public sealed class PcCardWindow : Window
         }
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-        buttons.Children.Add(Btn("CLOSE", "OutlineButton", (_, _) => Close(), "Close PC Card"));
-        buttons.Children.Add(Btn("SAVE", "OutlineButton", (_, _) => Save(demo), "Save PC Card"));
-        buttons.Children.Add(Btn("COPY IMAGE", "PrimaryButton", (_, _) => Copy(), "Copy PC Card"));
+        buttons.Children.Add(Btn("CLOSE", "OutlineButton", (_, _) => Close(), $"Close {kind}"));
+        buttons.Children.Add(Btn("SAVE", "OutlineButton", (_, _) => Save(demo), $"Save {kind}"));
+        buttons.Children.Add(Btn("COPY IMAGE", "PrimaryButton", (_, _) => Copy(), $"Copy {kind}"));
         DockPanel.SetDock(buttons, Dock.Right);
 
         var footer = new DockPanel { Margin = new Thickness(0, 18, 0, 0) };
@@ -50,7 +53,7 @@ public sealed class PcCardWindow : Window
         footer.Children.Add(_note);
 
         var stack = new StackPanel { Margin = new Thickness(28, 24, 28, 24) };
-        stack.Children.Add(new TextBlock { Text = Translator.T("YOUR PC CARD"), Style = (Style)FindResource("Eyebrow"), Margin = new Thickness(0, 0, 0, 14) });
+        stack.Children.Add(new TextBlock { Text = Translator.T(heading), Style = (Style)FindResource("Eyebrow"), Margin = new Thickness(0, 0, 0, 14) });
         stack.Children.Add(new Border
         {
             BorderBrush = (Brush)FindResource("HairlineStrong"), BorderThickness = new Thickness(1),
@@ -83,7 +86,7 @@ public sealed class PcCardWindow : Window
         var folder = demo
             ? System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"Noctera-demo-{Environment.ProcessId}", "Pictures")
             : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Noctera");
-        var file = System.IO.Path.Combine(folder, $"PC Card {DateTime.Now:yyyy-MM-dd HH.mm}.png");
+        var file = System.IO.Path.Combine(folder, $"{_kind} {DateTime.Now:yyyy-MM-dd HH.mm}.png");
         try
         {
             PcCard.SavePng(_image, file);

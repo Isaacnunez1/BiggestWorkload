@@ -21,6 +21,10 @@ public sealed record AppSettings
     public bool FpsOverlay { get; init; }
     /// <summary>Which corner of the screen it sits in: TopLeft, TopRight, BottomLeft or BottomRight.</summary>
     public string OverlayCorner { get; init; } = "TopLeft";
+    /// <summary>A note on Sunday evening with the week on this PC.</summary>
+    public bool WeeklyRecap { get; init; } = true;
+    /// <summary>When the weekly note was last shown, so it comes once a week.</summary>
+    public DateTime? LastRecapShown { get; init; }
     /// <summary>"en" or "es".</summary>
     public string Language { get; init; } = "en";
 }

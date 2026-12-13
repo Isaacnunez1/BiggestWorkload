@@ -68,6 +68,7 @@ public sealed class OverviewViewModel : ObservableObject
         _navigate = navigate;
         ScanCommand = new AsyncCommand(ScanAsync, () => !IsScanning);
         PcCardCommand = new AsyncCommand(ShowPcCardAsync, () => _profile is not null);
+        ShareWeekCommand = new AsyncCommand(ShowWeekAsync);
         RefineAllCommand = new AsyncCommand(RefineAllAsync, () => !IsScanning && Findings.Any(f => f.CanRefineNow));
         GoCommand = new RelayCommand(p => _navigate(p as string ?? "overview"));
         TakeAnotherCommand = new RelayCommand(_ =>
@@ -120,6 +121,33 @@ public sealed class OverviewViewModel : ObservableObject
 
     public ICommand ScanCommand { get; }
     public ICommand PcCardCommand { get; }
+    public ICommand ShareWeekCommand { get; }
+
+    // This week, for the Home card.
+    private Noctera.Core.Recap.WeeklyRecap? _week;
+    public string WeekPlay => _week is { PlayTime.TotalMinutes: >= 1 } w ? Format.Duration(w.PlayTime) : "–";
+    public string WeekFreed => _week is { BytesFreed: > 0 } w ? Format.Bytes(w.BytesFreed) : "–";
+    public string WeekChanges => _week?.Changes.ToString() ?? "–";
+    public string WeekText => _week is null ? "" : Platform.Recaps.Summary(_week);
+
+    public async Task RefreshWeekAsync()
+    {
+        try { _week = await Platform.Recaps.BuildAsync(_services); }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { return; }
+        Raise(nameof(WeekPlay));
+        Raise(nameof(WeekFreed));
+        Raise(nameof(WeekChanges));
+        Raise(nameof(WeekText));
+    }
+
+    /// <summary>The week as a picture, like the PC Card.</summary>
+    public async Task ShowWeekAsync()
+    {
+        await RefreshWeekAsync();
+        if (_week is null) return;
+        var image = await Views.PcCard.RenderAsync(Views.PcCardData.FromRecap(_week));
+        new Views.PcCardWindow(image, _services.IsDemo, "Weekly recap", "YOUR WEEK") { Owner = System.Windows.Application.Current.MainWindow }.Show();
+    }
     public ICommand RefineAllCommand { get; }
     public ICommand GoCommand { get; }
     public ICommand TakeAnotherCommand { get; }
@@ -182,6 +210,7 @@ public sealed class OverviewViewModel : ObservableObject
             IsScanning = false;
             UpdateClock();
         }
+        await RefreshWeekAsync();
     }
 
     private void Show(IReadOnlyList<Finding> findings)

@@ -15,6 +15,35 @@ namespace Noctera.App.Views;
 public sealed record PcCardData(string Cpu, string CpuNote, string Gpu, string GpuNote,
     IReadOnlyList<(string Label, string Value, string Note)> Specs, IReadOnlyList<(string Label, string Value)> Highlights, DateTime Date)
 {
+    /// <summary>The word in the top right corner.</summary>
+    public string Stamp { get; init; } = "PC CARD";
+
+    /// <summary>The same card for the week: the time played large, then what Noctera did.</summary>
+    public static PcCardData FromRecap(Noctera.Core.Recap.WeeklyRecap r)
+    {
+        string T(string s) => Translator.T(s);
+        string D(TimeSpan t) => ViewModels.Format.Duration(t);
+        var headline = r.PlayTime > TimeSpan.Zero ? string.Format(T("{0} of play"), D(r.PlayTime))
+            : r.FocusTime >= TimeSpan.FromMinutes(1) ? string.Format(T("{0} in focus"), D(r.FocusTime))
+            : T("A calm week");
+        var sub = r.TopGame is { } g ? string.Format(T("Mostly {0}"), g) : T("Your PC, looked after");
+        var subNote = r.Sessions == 0 ? "" : r.Sessions == 1 ? T("1 session") : string.Format(T("{0} sessions"), r.Sessions);
+        var specs = new List<(string, string, string)>
+        {
+            (T("SPACE FREED"), r.BytesFreed > 0 ? ViewModels.Format.Bytes(r.BytesFreed) : "–", T("by clean up")),
+            (T("CHANGES"), r.Changes.ToString(), T("each with an undo")),
+            (T("PROJECT COPIES"), r.Copies.ToString(), T("kept safe")),
+            (T("FOCUS TIME"), r.FocusTime >= TimeSpan.FromMinutes(1) ? D(r.FocusTime) : "–", T("in work mode")),
+        };
+        var highlights = new List<(string, string)>
+        {
+            (T("BEST FPS"), r.BestFps is { } fps ? $"{r.BestFpsGame} · {fps:0} FPS" : "–"),
+            (T("HEAT"), r.Sessions == 0 ? "–" : r.HotSessions == 0 ? T("Cool all week") : r.HotSessions == 1 ? T("1 hot session") : string.Format(T("{0} hot sessions"), r.HotSessions)),
+            (T("THE WEEK"), $"{r.From.LocalDateTime:d MMM} – {r.To.LocalDateTime:d MMM yyyy}"),
+        };
+        return new PcCardData(sub, subNote, headline, "", specs, highlights, DateTime.Today) { Stamp = T("THE WEEK") };
+    }
+
     public static PcCardData From(HardwareProfile p, IReadOnlyList<GameSession> games, int changes)
     {
         string T(string s) => Translator.T(s);
@@ -103,7 +132,7 @@ public static class PcCard
         var top = new DockPanel { Margin = new Thickness(0, 0, 0, 44) };
         DockPanel.SetDock(top, Dock.Top);
         var stamp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right };
-        stamp.Children.Add(new TextBlock { Text = "PC CARD", FontFamily = sans, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = gold, HorizontalAlignment = HorizontalAlignment.Right });
+        stamp.Children.Add(new TextBlock { Text = d.Stamp, FontFamily = sans, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = gold, HorizontalAlignment = HorizontalAlignment.Right });
         DockPanel.SetDock(stamp, Dock.Right);
         top.Children.Add(stamp);
         var brand = new StackPanel { Orientation = Orientation.Horizontal };

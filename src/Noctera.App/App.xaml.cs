@@ -16,6 +16,7 @@ public partial class App : Application
     private MainWindow? _window;
     private MainViewModel? _main;
     private DispatcherTimer? _updateTimer;
+    private DispatcherTimer? _recapTimer;
     private bool _updateNoted;
 
     /// <summary>Nothing an update would interrupt: no game, work mode, reading or clean up under way.</summary>
@@ -120,6 +121,16 @@ public partial class App : Application
             }
         };
         _updateTimer.Start();
+
+        // Sunday from 6 pm (or the first start after): one note with the week. Checked every half hour while running.
+        _recapTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(30) };
+        _recapTimer.Tick += async (_, _) => await RecapIfDueAsync(settings);
+        _recapTimer.Start();
+        _ = Dispatcher.InvokeAsync(async () =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(20));
+            await RecapIfDueAsync(settings);
+        });
         _ = Dispatcher.InvokeAsync(async () =>
         {
             await Task.Delay(TimeSpan.FromSeconds(8));
@@ -129,6 +140,21 @@ public partial class App : Application
     }
 
     /// <summary>Scans the PC; the first time Noctera opens on it, also measures where it starts (Before and after).</summary>
+    private async Task RecapIfDueAsync(SettingsViewModel settings)
+    {
+        if (_tray is null || _main is null || _services is null || !settings.Current.WeeklyRecap) return;
+        if (!Noctera.Core.Recap.RecapSchedule.IsDue(DateTime.Now, settings.Current.LastRecapShown)) return;
+        settings.Save(settings.Current with { LastRecapShown = DateTime.Now });
+        var week = await Recaps.BuildAsync(_services);
+        if (week.IsEmpty) return;
+        _tray.Note("Your week on this PC", Recaps.Note(week), () =>
+        {
+            ShowWindow();
+            _main.Navigate("home");
+            _ = _main.Overview.ShowWeekAsync();
+        });
+    }
+
     private async Task FirstLookAsync(bool background)
     {
         await _main!.Overview.ScanAsync();

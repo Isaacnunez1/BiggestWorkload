@@ -261,6 +261,24 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- This week: the weekly recap in short, and the picture to share. -->
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="LAST 7 DAYS" FontSize="10" Foreground="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,5" />
+                                    <TextBlock Text="This week" Style="{StaticResource H3}" />
+                                </DockPanel>
+                                <UniformGrid Columns="3" Margin="0,12,0,0">
+                                    <StackPanel><TextBlock Text="PLAY" Style="{StaticResource Eyebrow}" /><TextBlock Text="{Binding WeekPlay}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" /></StackPanel>
+                                    <StackPanel><TextBlock Text="FREED" Style="{StaticResource Eyebrow}" /><TextBlock Text="{Binding WeekFreed}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" /></StackPanel>
+                                    <StackPanel><TextBlock Text="CHANGES" Style="{StaticResource Eyebrow}" /><TextBlock Text="{Binding WeekChanges}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" /></StackPanel>
+                                </UniformGrid>
+                                <TextBlock Style="{StaticResource BodyText}" Margin="0,12,0,8" Text="{Binding WeekText}" />
+                                <Button Content="SHARE MY WEEK" Style="{StaticResource LinkButton}" Command="{Binding ShareWeekCommand}"
+                                        AutomationProperties.Name="Share weekly recap" ToolTip="Your week on this PC as a picture, in marble and gold." />
+                            </StackPanel>
+                        </Border>
+
                         <Border Style="{StaticResource Card}" Margin="0,0,0,16">
                             <StackPanel>
                                 <DockPanel>
@@ -1284,6 +1302,13 @@
                             <StackPanel>
                                 <TextBlock Text="Keep running in the tray when closed" Foreground="{StaticResource TextBright}" FontSize="15" />
                                 <TextBlock Text="Closing the window leaves Noctera by the clock. Right-click its icon to quit." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,16">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding WeeklyRecap}" VerticalAlignment="Center" Margin="24,0,0,0" AutomationProperties.Name="Weekly recap" />
+                            <StackPanel>
+                                <TextBlock Text="Weekly recap" Foreground="{StaticResource TextBright}" FontSize="15" />
+                                <TextBlock Text="A note on Sunday evening with your week: games, space freed and changes made." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
                             </StackPanel>
                         </DockPanel>
                         <DockPanel Margin="0,0,0,16">
