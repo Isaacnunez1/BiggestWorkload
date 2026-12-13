@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noctera · Your machine, refined.</title>
+<meta name="description" content="Noctera is a free Windows PC optimizer for creators who also game. It finds what holds your PC back, explains it in plain words, and fixes it with a restore point before every change.">
+<meta property="og:title" content="Noctera · Your machine, refined.">
+<meta property="og:description" content="A free Windows PC optimizer for creators who also game. Every change comes with a restore point.">
+<meta property="og:image" content="assets/og.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#070708">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preload" href="assets/fonts/CormorantGaramond-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/Inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Cormorant"; src: url(assets/fonts/CormorantGaramond-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Cormorant"; src: url(assets/fonts/CormorantGaramond-400-Italic.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Cormorant"; src: url(assets/fonts/CormorantGaramond-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Cormorant"; src: url(assets/fonts/CormorantGaramond-500-Italic.woff2) format("woff2"); font-weight: 500; font-style: italic; font-display: swap; }
+@font-face { font-family: "Inter"; src: url(assets/fonts/Inter-300.woff2) format("woff2"); font-weight: 300; font-display: swap; }
+@font-face { font-family: "Inter"; src: url(assets/fonts/Inter-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Inter"; src: url(assets/fonts/Inter-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Inter"; src: url(assets/fonts/Inter-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+
+:root {
+  --ink: #070708;
+  --panel: rgba(16, 16, 18, 0.72);
+  --gold: #C8B48A;
+  --gold-light: #E6D6B3;
+  --bright: #F2EEE6;
+  --body: #B9B4AA;
+  --muted: #858077;
+  --hair: rgba(200, 180, 138, 0.16);
+  --hair-strong: rgba(200, 180, 138, 0.34);
+  --serif: "Cormorant", "Cormorant Garamond", Georgia, serif;
+  --sans: "Inter", "Segoe UI", system-ui, sans-serif;
+  --wrap: 1180px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--ink); color: var(--body);
+  font: 300 17px/1.65 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -2;
+  background: url(assets/marble.jpg) center / cover no-repeat;
+  opacity: 0.85;
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(200, 180, 138, 0.07), transparent 70%),
+    linear-gradient(180deg, rgba(7, 7, 8, 0.25) 0%, rgba(7, 7, 8, 0.75) 60%, rgba(7, 7, 8, 0.92) 100%);
+}
+a { color: inherit; text-decoration: none; }
+img { display: block; max-width: 100%; height: auto; }
+.wrap { width: min(var(--wrap), calc(100% - 48px)); margin: 0 auto; }
+
+/* Type */
+.eyebrow { font: 600 11px/1 var(--sans); letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold); }
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; color: var(--bright); margin: 0; letter-spacing: -0.005em; }
+h1 { font-size: clamp(56px, 9vw, 112px); line-height: 0.98; }
+h2 { font-size: clamp(40px, 5.4vw, 64px); line-height: 1.04; }
+h3 { font-size: 27px; line-height: 1.15; font-weight: 500; }
+em, .accent { font-style: italic; color: var(--gold-light); }
+p { margin: 0; }
+.lead { font-size: clamp(17px, 1.6vw, 20px); color: var(--body); max-width: 640px; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 12px; height: 54px; padding: 0 30px;
+  font: 600 12px/1 var(--sans); letter-spacing: 0.16em; text-transform: uppercase;
+  border-radius: 2px; transition: background .25s, box-shadow .25s, border-color .25s, color .25s, transform .25s;
+  cursor: pointer;
+}
+.btn-gold { background: var(--gold); color: #141210; box-shadow: 0 0 0 rgba(200, 180, 138, 0); }
+.btn-gold:hover { background: var(--gold-light); box-shadow: 0 10px 40px -8px rgba(230, 214, 179, 0.45); transform: translateY(-1px); }
+.btn-line { border: 1px solid var(--hair-strong); color: var(--bright); }
+.btn-line:hover { border-color: var(--gold); color: var(--gold-light); box-shadow: 0 0 24px -6px rgba(200, 180, 138, 0.35); }
+.btn svg { width: 16px; height: 16px; }
+
+/* Header */
+header {
+  position: sticky; top: 0; z-index: 10;
+  background: linear-gradient(180deg, rgba(7, 7, 8, 0.88), rgba(7, 7, 8, 0.6));
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--hair);
+}
+.nav { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand svg { width: 28px; height: 28px; }
+.brand span { font: 500 19px/1 var(--serif); letter-spacing: 0.42em; color: var(--bright); padding-left: 2px; }
+.links { display: flex; align-items: center; gap: 34px; }
+.links a.l { font: 500 13px/1 var(--sans); color: var(--body); transition: color .2s; }
+.links a.l:hover { color: var(--gold-light); }
+.lang { display: flex; border: 1px solid var(--hair-strong); border-radius: 2px; overflow: hidden; }
+.lang button {
+  background: none; border: 0; color: var(--muted); font: 600 11px/1 var(--sans); letter-spacing: 0.14em;
+  padding: 9px 12px; cursor: pointer; transition: color .2s, background .2s;
+}
+.lang button[aria-pressed="true"] { color: #141210; background: var(--gold); }
+.lang button:not([aria-pressed="true"]):hover { color: var(--gold-light); }
+.nav .btn { height: 40px; padding: 0 18px; font-size: 11px; }
+
+/* Hero */
+.hero { padding: 108px 0 40px; text-align: center; }
+.hero .eyebrow { display: inline-block; margin-bottom: 30px; }
+.hero h1 { margin-bottom: 30px; }
+.hero .lead { margin: 0 auto 44px; }
+.cta { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+.meta { margin-top: 22px; font-size: 13px; color: var(--muted); letter-spacing: 0.02em; }
+.meta b { color: var(--body); font-weight: 500; }
+
+/* Framed screenshots: a double gold hairline, like the PC Card */
+.frame {
+  position: relative; padding: 10px; border: 1px solid var(--hair-strong); border-radius: 3px;
+  background: rgba(10, 10, 11, 0.6);
+  box-shadow: 0 60px 120px -40px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 90px -30px rgba(200, 180, 138, 0.18);
+}
+.frame::before { content: ""; position: absolute; inset: 4px; border: 1px solid var(--hair); border-radius: 2px; pointer-events: none; }
+.frame img { border-radius: 1px; width: 100%; }
+.hero-shot { margin: 84px auto 0; max-width: 1060px; }
+
+/* Principles */
+.principles { margin: 110px 0 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+.principles .wrap { display: grid; grid-template-columns: repeat(4, 1fr); }
+.principle { padding: 34px 26px; display: flex; gap: 16px; align-items: flex-start; }
+.principle + .principle { border-left: 1px solid var(--hair); }
+.principle svg { flex: none; width: 22px; height: 22px; margin-top: 2px; }
+.principle b { display: block; font: 500 15px/1.35 var(--sans); color: var(--bright); margin-bottom: 4px; }
+.principle span { display: block; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+
+/* Sections */
+section.block { padding: 140px 0 0; }
+.head { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: end; margin-bottom: 64px; }
+.head .eyebrow { margin-bottom: 22px; display: block; }
+
+/* Features */
+.features { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--hair); border-left: 1px solid var(--hair); }
+.feature {
+  padding: 40px 36px 44px; border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair);
+  background: linear-gradient(180deg, rgba(16, 16, 18, 0.55), rgba(10, 10, 11, 0.35));
+  transition: background .3s;
+}
+.feature:hover { background: linear-gradient(180deg, rgba(200, 180, 138, 0.06), rgba(10, 10, 11, 0.35)); }
+.num { font: italic 400 22px/1 var(--serif); color: var(--gold); display: block; margin-bottom: 26px; }
+.feature h3 { margin-bottom: 14px; }
+.feature p { font-size: 15px; line-height: 1.65; }
+.tag { display: inline-block; margin-left: 8px; font: 600 9.5px/1 var(--sans); letter-spacing: .16em; color: var(--gold); border: 1px solid var(--hair-strong); padding: 4px 7px 3px; border-radius: 2px; vertical-align: 5px; }
+
+/* Gallery */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px 30px; justify-content: center; margin-bottom: 40px; border-bottom: 1px solid var(--hair); }
+.tabs button {
+  background: none; border: 0; padding: 14px 2px 16px; margin-bottom: -1px; cursor: pointer;
+  font: 500 14px/1 var(--sans); color: var(--muted); border-bottom: 1px solid transparent; transition: color .2s, border-color .2s;
+}
+.tabs button:hover { color: var(--bright); }
+.tabs button[aria-selected="true"] { color: var(--gold-light); border-bottom-color: var(--gold); }
+.gallery { max-width: 1000px; margin: 0 auto; }
+.gallery .frame img { aspect-ratio: 1080 / 788; object-fit: cover; transition: opacity .35s; }
+.caption { text-align: center; margin-top: 30px; color: var(--body); font: italic 400 23px/1.4 var(--serif); }
+
+/* PC Card */
+.card-row { display: grid; grid-template-columns: 5fr 7fr; gap: 72px; align-items: center; }
+.card-row .lead { margin: 26px 0 34px; }
+.card-row ul { list-style: none; margin: 0 0 40px; padding: 0; }
+.card-row li { padding: 14px 0; border-top: 1px solid var(--hair); font-size: 15px; display: flex; gap: 14px; }
+.card-row li:last-child { border-bottom: 1px solid var(--hair); }
+.card-row li b { font: italic 400 19px/1.2 var(--serif); color: var(--gold); min-width: 26px; }
+.card-img { transform: perspective(1600px) rotateY(-7deg) rotateX(2deg); transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.card-img:hover { transform: perspective(1600px) rotateY(0) rotateX(0); }
+.card-img img { box-shadow: 0 50px 100px -30px rgba(0, 0, 0, 0.95), 0 0 80px -20px rgba(200, 180, 138, 0.22); border-radius: 3px; }
+
+/* Install */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--hair); background: var(--panel); }
+.step { padding: 44px 38px 48px; }
+.step + .step { border-left: 1px solid var(--hair); }
+.step .n { font: 400 64px/1 var(--serif); color: var(--gold); display: block; margin-bottom: 22px; }
+.step h3 { margin-bottom: 12px; }
+.step p { font-size: 15px; }
+.smartscreen {
+  margin-top: 22px; padding: 16px 18px; border: 1px solid var(--hair); background: rgba(7, 7, 8, 0.55);
+  font-size: 13px; line-height: 1.55; color: var(--muted);
+}
+.smartscreen strong { display: block; color: var(--bright); font-weight: 500; margin-bottom: 6px; font-size: 13.5px; }
+.smartscreen .k { color: var(--gold-light); font-weight: 500; }
+
+/* FAQ */
+.faq { max-width: 860px; margin: 0 auto; border-top: 1px solid var(--hair); }
+.faq details { border-bottom: 1px solid var(--hair); }
+.faq summary {
+  list-style: none; cursor: pointer; padding: 28px 44px 28px 0; position: relative;
+  font: 400 26px/1.25 var(--serif); color: var(--bright); transition: color .2s;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary:hover { color: var(--gold-light); }
+.faq summary::after {
+  content: ""; position: absolute; right: 6px; top: 50%; width: 11px; height: 11px; margin-top: -8px;
+  border-right: 1px solid var(--gold); border-bottom: 1px solid var(--gold); transform: rotate(45deg); transition: transform .3s, margin .3s;
+}
+.faq details[open] summary::after { transform: rotate(-135deg); margin-top: -2px; }
+.faq details p { padding: 0 60px 30px 0; font-size: 15.5px; }
+
+/* Closing */
+.closing { padding: 160px 0 150px; text-align: center; }
+.closing h2 { font-size: clamp(46px, 6.5vw, 84px); margin: 26px 0 44px; }
+
+footer { border-top: 1px solid var(--hair); padding: 40px 0 48px; font-size: 13px; color: var(--muted); }
+footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; }
+footer nav { display: flex; gap: 28px; }
+footer a:hover { color: var(--gold-light); }
+
+/* Arrival */
+.rise { opacity: 0; transform: translateY(18px); transition: opacity 1s cubic-bezier(.2, .7, .2, 1), transform 1s cubic-bezier(.2, .7, .2, 1); }
+.rise.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .rise { opacity: 1; transform: none; transition: none; } .card-img { transform: none; } html { scroll-behavior: auto; } }
+
+@media (max-width: 960px) {
+  .links a.l { display: none; }
+  .principles .wrap { grid-template-columns: 1fr 1fr; }
+  .principle:nth-child(3) { border-left: 0; }
+  .principle:nth-child(n+3) { border-top: 1px solid var(--hair); }
+  .head, .card-row { grid-template-columns: 1fr; gap: 28px; }
+  .features { grid-template-columns: 1fr 1fr; }
+  .steps { grid-template-columns: 1fr; }
+  .step + .step { border-left: 0; border-top: 1px solid var(--hair); }
+  .card-img { transform: none; }
+}
+@media (max-width: 620px) {
+  body { font-size: 16px; }
+  .hero { padding-top: 72px; }
+  .nav .btn { display: none; }
+  .principles .wrap, .features { grid-template-columns: 1fr; }
+  .principle + .principle { border-left: 0; border-top: 1px solid var(--hair); }
+  .principles { margin-top: 72px; }
+  section.block { padding-top: 100px; }
+  .feature, .step { padding: 32px 26px 36px; }
+  .faq summary { font-size: 22px; }
+  .faq details p { padding-right: 0; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 26 26">
+    <path d="M12.65,2.01 A11,11 0 1 0 23.29,16.90 A9.2,9.2 0 1 1 12.65,2.01 Z" fill="none" stroke="#C8B48A" stroke-width="1"/>
+    <path d="M19.6,5 L20.05,7.15 L22.2,7.6 L20.05,8.05 L19.6,10.2 L19.15,8.05 L17,7.6 L19.15,7.15 Z" fill="#E6D6B3"/>
+  </symbol>
+  <symbol id="win" viewBox="0 0 16 16"><path fill="currentColor" d="M0 2.2 6.5 1.3v6.3H0zM7.3 1.2 16 0v7.6H7.3zM0 8.4h6.5v6.3L0 13.8zM7.3 8.4H16V16l-8.7-1.2z"/></symbol>
+</svg>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="Noctera"><svg><use href="#mark"/></svg><span>NOCTERA</span></a>
+    <nav class="links">
+      <a class="l" href="#features" data-i="nav.features">Features</a>
+      <a class="l" href="#gallery" data-i="nav.gallery">Inside</a>
+      <a class="l" href="#install" data-i="nav.install">Install</a>
+      <a class="l" href="#faq" data-i="nav.faq">Questions</a>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="es" aria-pressed="false">ES</button>
+      </div>
+      <a class="btn btn-gold" href="https://github.com/Isaacnunez1/BiggestWorkload/releases/latest" data-download data-i="nav.download">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero wrap">
+    <span class="eyebrow rise" data-i="hero.eyebrow">For creators who also game · Windows 10 &amp; 11</span>
+    <h1 class="rise"><span data-i="hero.title1">Your machine,</span><br><em data-i="hero.title2">refined.</em></h1>
+    <p class="lead rise" data-i="hero.lead">Noctera finds what holds your PC back, explains it in plain words, and fixes it with a restore point before every change. Faster renders, smoother games, and nothing changed without asking.</p>
+    <div class="cta rise">
+      <a class="btn btn-gold" href="https://github.com/Isaacnunez1/BiggestWorkload/releases/latest" data-download>
+        <svg><use href="#win"/></svg><span data-i="cta.download">Download for Windows</span>
+      </a>
+      <a class="btn btn-line" href="#features" data-i="cta.see">See what it does</a>
+    </div>
+    <p class="meta rise"><span data-i="meta.free">Free</span> · <span id="ver">Latest version</span> · <span id="size">about 50 MB</span> · <span data-i="meta.updates">updates itself</span></p>
+    <div class="frame hero-shot rise">
+      <img src="assets/shots/overview-after-refine.webp" width="1080" height="788" alt="Noctera's Home page: the PC's parts, the fixes it found, and proof of what changed." data-alt="alt.home">
+    </div>
+  </section>
+
+  <div class="principles">
+    <div class="wrap">
+      <div class="principle rise">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C8B48A" stroke-width="1.3"><path d="M12,3 L4,6 L4,12 C4,17 7.5,20 12,21 C16.5,20 20,17 20,12 L20,6 Z M9,12 L11,14 L15,10"/></svg>
+        <div><b data-i="p1.t">A restore point first</b><span data-i="p1.d">Every change can be undone from Backups.</span></div>
+      </div>
+      <div class="principle rise">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C8B48A" stroke-width="1.3"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+        <div><b data-i="p2.t">Nothing on its own</b><span data-i="p2.d">It explains, you choose. Plain words, no jargon.</span></div>
+      </div>
+      <div class="principle rise">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C8B48A" stroke-width="1.3"><path d="M19 12a7 7 0 1 1-2.05-4.95M19 4.5V8h-3.5"/></svg>
+        <div><b data-i="p3.t">Keeps itself current</b><span data-i="p3.d">New versions install themselves.</span></div>
+      </div>
+      <div class="principle rise">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C8B48A" stroke-width="1.3"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 3.6 5.3 3.6 8.5s-1 5.9-3.6 8.5c-2.6-2.6-3.6-5.3-3.6-8.5s1-5.9 3.6-8.5z"/></svg>
+        <div><b data-i="p4.t">English &amp; Español</b><span data-i="p4.d">Switch in Settings, any time.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="block wrap" id="features">
+    <div class="head">
+      <div>
+        <span class="eyebrow rise" data-i="f.eyebrow">What it does</span>
+        <h2 class="rise"><span data-i="f.title1">Everything,</span> <em data-i="f.title2">in its place.</em></h2>
+      </div>
+      <p class="lead rise" data-i="f.lead">One quiet app for the whole machine: the setup, the space, the heat, the games and your projects. Each part explains itself before it touches anything.</p>
+    </div>
+    <div class="features">
+      <article class="feature rise"><span class="num">i.</span><h3 data-i="f1.t">Fixes for this PC</h3><p data-i="f1.d">The setup mistakes that cost the most: a 165 Hz screen held at 60, memory below its rated speed, an old graphics driver. Each explained, most fixed in one click.</p></article>
+      <article class="feature rise"><span class="num">ii.</span><h3 data-i="f2.t">Clean up</h3><p data-i="f2.d">Caches and leftovers from Windows, Adobe, Blender and your games. It shows exactly what goes first; personal files are never touched.</p></article>
+      <article class="feature rise"><span class="num">iii.</span><h3 data-i="f3.t">Work mode</h3><p data-i="f3.d">When a game or creative app opens, it goes first: the fastest power plan, background apps stepped aside. Everything returns when it closes.</p></article>
+      <article class="feature rise"><span class="num">iv.</span><h3><span data-i="f4.t">Game reports</span><span class="tag" data-i="tag.new">NEW</span></h3><p data-i="f4.d">After every game: did your PC keep up, and what held it back. An optional corner overlay shows live FPS and graphics temperature while you play.</p></article>
+      <article class="feature rise"><span class="num">v.</span><h3 data-i="f5.t">Heat check</h3><p data-i="f5.d">Watches temperatures in the background and tells you once if your PC starts slowing itself down from heat, with what to do about it.</p></article>
+      <article class="feature rise"><span class="num">vi.</span><h3 data-i="f6.t">Project snapshots</h3><p data-i="f6.d">Each time you save a project, Noctera keeps a copy. If a file breaks or a save goes wrong, go back in two clicks.</p></article>
+      <article class="feature rise"><span class="num">vii.</span><h3><span data-i="f7.t">Quiet Windows</span><span class="tag" data-i="tag.new">NEW</span></h3><p data-i="f7.d">Turn off ads in Start, web results in search, tips, Copilot and background extras. One switch each, and every one can be turned back on.</p></article>
+      <article class="feature rise"><span class="num">viii.</span><h3><span data-i="f8.t">Render watch</span><span class="tag" data-i="tag.new">NEW</span></h3><p data-i="f8.d">Keeps the PC awake while Blender, Premiere or DaVinci renders, then tells you it finished and how long it took.</p></article>
+      <article class="feature rise"><span class="num">ix.</span><h3 data-i="f9.t">Before and after</h3><p data-i="f9.d">Proof, not promises: start-up time, memory speed and a real render, measured before Noctera and again after.</p></article>
+    </div>
+  </section>
+
+  <section class="block wrap" id="gallery">
+    <div class="head" style="grid-template-columns:1fr; text-align:center; justify-items:center">
+      <div>
+        <span class="eyebrow rise" data-i="g.eyebrow">Inside Noctera</span>
+        <h2 class="rise"><span data-i="g.title1">Calm, dark,</span> <em data-i="g.title2">and clear.</em></h2>
+      </div>
+    </div>
+    <div class="tabs rise" role="tablist" aria-label="Screens">
+      <button role="tab" aria-selected="true" data-shot="work-modes-active" data-i="g1.t" data-cap="g1.c">Work mode</button>
+      <button role="tab" aria-selected="false" data-shot="quiet-windows" data-i="g2.t" data-cap="g2.c">Quiet Windows</button>
+      <button role="tab" aria-selected="false" data-shot="fps-overlay-settings" data-i="g3.t" data-cap="g3.c">Game reports</button>
+      <button role="tab" aria-selected="false" data-shot="temperatures" data-i="g4.t" data-cap="g4.c">Heat check</button>
+      <button role="tab" aria-selected="false" data-shot="snapshots" data-i="g5.t" data-cap="g5.c">Snapshots</button>
+      <button role="tab" aria-selected="false" data-shot="game-settings" data-i="g6.t" data-cap="g6.c">Game settings</button>
+      <button role="tab" aria-selected="false" data-shot="startup-apps" data-i="g7.t" data-cap="g7.c">Start-up apps</button>
+    </div>
+    <div class="gallery rise">
+      <div class="frame"><img id="shot" src="assets/shots/work-modes-active.webp" width="1080" height="788" alt="Work mode in Noctera"></div>
+      <p class="caption" id="caption" data-i="g1.c">Your app goes first. Everything else waits politely.</p>
+    </div>
+  </section>
+
+  <section class="block wrap" id="card">
+    <div class="card-row">
+      <div>
+        <span class="eyebrow rise" data-i="c.eyebrow">PC Card · Weekly recap</span>
+        <h2 class="rise" style="margin-top:22px"><span data-i="c.title1">Show it</span> <em data-i="c.title2">off.</em></h2>
+        <p class="lead rise" data-i="c.lead">Your build as a picture in marble and gold, sized for Discord. Copy it, paste it, done.</p>
+        <ul class="rise">
+          <li><b>i.</b><span data-i="c.l1">Graphics card, processor, memory, storage and screen, beautifully set.</span></li>
+          <li><b>ii.</b><span data-i="c.l2">Your best game and its frame rate, from Game reports.</span></li>
+          <li><b>iii.</b><span data-i="c.l3">Every Sunday, a recap of your week: hours played, space freed, changes made.</span></li>
+        </ul>
+        <a class="btn btn-gold rise" href="https://github.com/Isaacnunez1/BiggestWorkload/releases/latest" data-download><svg><use href="#win"/></svg><span data-i="cta.download">Download for Windows</span></a>
+      </div>
+      <div class="card-img rise"><img src="assets/pc-card.webp" width="1600" height="900" alt="A PC Card: GeForce RTX 4070, Ryzen 7 7800X3D, 32 GB DDR5, in gold on black marble." data-alt="alt.card"></div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="install">
+    <div class="head">
+      <div>
+        <span class="eyebrow rise" data-i="i.eyebrow">Install</span>
+        <h2 class="rise"><span data-i="i.title1">Three steps,</span> <em data-i="i.title2">one minute.</em></h2>
+      </div>
+      <p class="lead rise" data-i="i.lead">No account, no sign-up. Noctera installs for you alone and updates itself from then on.</p>
+    </div>
+    <div class="steps rise">
+      <div class="step">
+        <span class="n">1</span>
+        <h3 data-i="s1.t">Download</h3>
+        <p data-i="s1.d">Get the installer from the gold button. It's one file, Noctera-Setup.</p>
+      </div>
+      <div class="step">
+        <span class="n">2</span>
+        <h3 data-i="s2.t">Open it</h3>
+        <p data-i="s2.d">Double-click the file and follow the two short screens.</p>
+        <div class="smartscreen">
+          <strong data-i="ss.t">If Windows says "Windows protected your PC"</strong>
+          <span data-i="ss.d">Click <span class="k">More info</span>, then <span class="k">Run anyway</span>. Noctera is new and not signed yet, so Windows doesn't recognise it. That's all it means.</span>
+        </div>
+      </div>
+      <div class="step">
+        <span class="n">3</span>
+        <h3 data-i="s3.t">Let it look</h3>
+        <p data-i="s3.d">Noctera opens, reads your PC and shows what it found. Nothing changes until you choose.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="faq">
+    <div class="head" style="grid-template-columns:1fr; text-align:center; justify-items:center">
+      <div>
+        <span class="eyebrow rise" data-i="q.eyebrow">Questions</span>
+        <h2 class="rise"><span data-i="q.title1">Asked,</span> <em data-i="q.title2">and answered.</em></h2>
+      </div>
+    </div>
+    <div class="faq rise">
+      <details><summary data-i="q1.q">Is it free?</summary><p data-i="q1.a">Yes. Every part of Noctera is free to use.</p></details>
+      <details><summary data-i="q2.q">Will it change things without asking?</summary><p data-i="q2.a">No. Noctera shows what it found and why it matters, and changes something only when you press the button. Weekly tune-up and Work mode act on their own only once you turn them on.</p></details>
+      <details><summary data-i="q3.q">What if I don't like a change?</summary><p data-i="q3.a">Open Backups › Undo changes. Every change Noctera makes is saved as a restore point first, and one click puts it back exactly as it was.</p></details>
+      <details><summary data-i="q4.q">Does it send my data anywhere?</summary><p data-i="q4.a">No. Noctera works on your PC. It only goes online to check for a new version, and to send a suggestion when you write one yourself.</p></details>
+      <details><summary data-i="q5.q">Which PCs does it work on?</summary><p data-i="q5.a">Windows 10 and Windows 11, desktops and laptops. It knows NVIDIA, AMD and Intel graphics, and the creative apps and games people use most.</p></details>
+      <details><summary data-i="q6.q">How do I uninstall it?</summary><p data-i="q6.a">Like any program: Windows Settings › Apps › Installed apps › Noctera › Uninstall. Undo any changes you want back first, in Backups › Undo changes.</p></details>
+    </div>
+  </section>
+
+  <section class="closing wrap">
+    <svg width="44" height="44" class="rise" style="margin:0 auto"><use href="#mark"/></svg>
+    <h2 class="rise"><span data-i="z.title1">Refine your machine</span> <em data-i="z.title2">tonight.</em></h2>
+    <div class="cta rise">
+      <a class="btn btn-gold" href="https://github.com/Isaacnunez1/BiggestWorkload/releases/latest" data-download><svg><use href="#win"/></svg><span data-i="cta.download">Download for Windows</span></a>
+    </div>
+    <p class="meta rise"><span data-i="meta.free">Free</span> · <span data-i="meta.win">Windows 10 &amp; 11</span></p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Noctera"><svg><use href="#mark"/></svg><span>NOCTERA</span></a>
+    <nav>
+      <a href="https://github.com/Isaacnunez1/BiggestWorkload/releases" data-i="ft.releases">All versions</a>
+      <a href="#faq" data-i="nav.faq">Questions</a>
+    </nav>
+    <span>© 2026 Noctera</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const ES = {
+    "nav.features": "Funciones", "nav.gallery": "Por dentro", "nav.install": "Instalar", "nav.faq": "Preguntas", "nav.download": "Descargar",
+    "hero.eyebrow": "Para creadores que también juegan · Windows 10 y 11",
+    "hero.title1": "Tu máquina,", "hero.title2": "refinada.",
+    "hero.lead": "Noctera encuentra lo que frena tu PC, te lo explica con palabras sencillas y lo arregla guardando un punto de restauración antes de cada cambio. Renders más rápidos, juegos más fluidos y nada cambia sin preguntarte.",
+    "cta.download": "Descargar para Windows", "cta.see": "Ver qué hace",
+    "meta.free": "Gratis", "meta.updates": "se actualiza solo", "meta.win": "Windows 10 y 11",
+    "p1.t": "Primero, un punto de restauración", "p1.d": "Cada cambio se puede deshacer desde Copias.",
+    "p2.t": "Nada por su cuenta", "p2.d": "Te explica y tú eliges. Sin tecnicismos.",
+    "p3.t": "Siempre al día", "p3.d": "Las nuevas versiones se instalan solas.",
+    "p4.t": "English y Español", "p4.d": "Cámbialo en Ajustes cuando quieras.",
+    "f.eyebrow": "Qué hace", "f.title1": "Todo,", "f.title2": "en su sitio.",
+    "f.lead": "Una sola app tranquila para toda la máquina: la configuración, el espacio, la temperatura, los juegos y tus proyectos. Cada parte se explica antes de tocar nada.",
+    "f1.t": "Correcciones", "f1.d": "Los errores de configuración que más cuestan: una pantalla de 165 Hz a 60, memoria por debajo de su velocidad, un driver gráfico viejo. Cada uno explicado y casi todos con un clic.",
+    "f2.t": "Limpieza", "f2.d": "Cachés y restos de Windows, Adobe, Blender y tus juegos. Te muestra exactamente qué se va; tus archivos personales nunca se tocan.",
+    "f3.t": "Modo trabajo", "f3.d": "Cuando abres un juego o una app creativa, va primero: el plan de energía más rápido y las apps de fondo a un lado. Todo vuelve al cerrar.",
+    "f4.t": "Informes de juego", "f4.d": "Después de cada partida: si tu PC aguantó y qué lo frenó. Un contador opcional en una esquina muestra los FPS y la temperatura gráfica mientras juegas.",
+    "f5.t": "Temperatura", "f5.d": "Vigila las temperaturas en segundo plano y te avisa una vez si tu PC empieza a frenarse por calor, con qué hacer.",
+    "f6.t": "Copias de proyectos", "f6.d": "Cada vez que guardas un proyecto, Noctera guarda una copia. Si un archivo se daña, vuelves atrás en dos clics.",
+    "f7.t": "Windows tranquilo", "f7.d": "Apaga los anuncios de Inicio, los resultados web en la búsqueda, los consejos, Copilot y extras de fondo. Un interruptor para cada uno, y todos se pueden volver a encender.",
+    "f8.t": "Vigilar renders", "f8.d": "Mantiene el PC despierto mientras Blender, Premiere o DaVinci renderizan, y te avisa cuando termina y cuánto tardó.",
+    "f9.t": "Antes y después", "f9.d": "Pruebas, no promesas: tiempo de arranque, velocidad de memoria y un render real, medidos antes de Noctera y otra vez después.",
+    "tag.new": "NUEVO",
+    "g.eyebrow": "Noctera por dentro", "g.title1": "Oscuro, tranquilo", "g.title2": "y claro.",
+    "g1.t": "Modo trabajo", "g1.c": "Tu app va primero. Lo demás espera con educación.",
+    "g2.t": "Windows tranquilo", "g2.c": "Sin anuncios ni avisos. Un interruptor para cada cosa.",
+    "g3.t": "Informes de juego", "g3.c": "Cómo le fue a tu PC en cada partida, y un contador de FPS opcional.",
+    "g4.t": "Temperatura", "g4.c": "Te avisa cuando el calor frena tu PC, y qué hacer.",
+    "g5.t": "Copias", "g5.c": "Cada vez que guardas, una copia a salvo.",
+    "g6.t": "Ajustes de juegos", "g6.c": "Los ajustes de cada juego, hechos a medida para tu PC.",
+    "g7.t": "Inicio de Windows", "g7.c": "Menos apps al arrancar, un inicio más rápido.",
+    "c.eyebrow": "Tarjeta del PC · Resumen semanal", "c.title1": "Presúmelo", "c.title2": "con estilo.",
+    "c.lead": "Tu PC como una imagen en mármol y oro, del tamaño justo para Discord. Cópiala, pégala y listo.",
+    "c.l1": "Tarjeta gráfica, procesador, memoria, almacenamiento y pantalla, bien presentados.",
+    "c.l2": "Tu mejor juego y sus FPS, de los Informes de juego.",
+    "c.l3": "Cada domingo, un resumen de tu semana: horas de juego, espacio liberado y cambios.",
+    "i.eyebrow": "Instalar", "i.title1": "Tres pasos,", "i.title2": "un minuto.",
+    "i.lead": "Sin cuenta ni registro. Noctera se instala solo para ti y desde entonces se actualiza solo.",
+    "s1.t": "Descarga", "s1.d": "Baja el instalador con el botón dorado. Es un solo archivo, Noctera-Setup.",
+    "s2.t": "Ábrelo", "s2.d": "Haz doble clic en el archivo y sigue las dos pantallas cortas.",
+    "ss.t": "Si Windows dice \"Windows protegió su PC\"",
+    "ss.d": "Haz clic en <span class=\"k\">Más información</span> y luego en <span class=\"k\">Ejecutar de todas formas</span>. Noctera es nuevo y aún no está firmado, así que Windows no lo reconoce. Eso es todo.",
+    "s3.t": "Deja que mire", "s3.d": "Noctera se abre, revisa tu PC y te muestra lo que encontró. Nada cambia hasta que tú elijas.",
+    "q.eyebrow": "Preguntas", "q.title1": "Preguntas", "q.title2": "y respuestas.",
+    "q1.q": "¿Es gratis?", "q1.a": "Sí. Todo Noctera es gratis.",
+    "q2.q": "¿Cambia cosas sin preguntar?", "q2.a": "No. Noctera te muestra lo que encontró y por qué importa, y solo cambia algo cuando pulsas el botón. El mantenimiento semanal y el Modo trabajo actúan solos únicamente si tú los activas.",
+    "q3.q": "¿Y si no me gusta un cambio?", "q3.a": "Abre Copias › Deshacer cambios. Antes de cada cambio Noctera guarda un punto de restauración, y un clic lo deja exactamente como estaba.",
+    "q4.q": "¿Envía mis datos a algún sitio?", "q4.a": "No. Noctera trabaja en tu PC. Solo se conecta para buscar una versión nueva y para enviar una sugerencia cuando tú la escribes.",
+    "q5.q": "¿En qué PCs funciona?", "q5.a": "Windows 10 y Windows 11, de escritorio y portátiles. Conoce las gráficas NVIDIA, AMD e Intel, y las apps creativas y juegos más usados.",
+    "q6.q": "¿Cómo lo desinstalo?", "q6.a": "Como cualquier programa: Configuración de Windows › Aplicaciones › Aplicaciones instaladas › Noctera › Desinstalar. Antes, deshaz los cambios que quieras recuperar en Copias › Deshacer cambios.",
+    "z.title1": "Refina tu máquina", "z.title2": "esta noche.",
+    "ft.releases": "Todas las versiones",
+    "alt.home": "La página de Inicio de Noctera: las piezas del PC, las correcciones que encontró y la prueba de lo que cambió.",
+    "alt.card": "Una tarjeta del PC: GeForce RTX 4070, Ryzen 7 7800X3D, 32 GB DDR5, en oro sobre mármol negro."
+  };
+
+  // Remember the English as written, so switching back is exact.
+  const nodes = [...document.querySelectorAll("[data-i]")];
+  nodes.forEach(n => n.dataset.en = n.innerHTML);
+  const alts = [...document.querySelectorAll("[data-alt]")];
+  alts.forEach(n => n.dataset.enAlt = n.alt);
+  let lang = "en";
+
+  function setLang(l) {
+    lang = l;
+    document.documentElement.lang = l;
+    nodes.forEach(n => { n.innerHTML = l === "es" && ES[n.dataset.i] ? ES[n.dataset.i] : n.dataset.en; });
+    alts.forEach(n => { n.alt = l === "es" && ES[n.dataset.alt] ? ES[n.dataset.alt] : n.dataset.enAlt; });
+    document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === l)));
+    document.title = l === "es" ? "Noctera · Tu máquina, refinada." : "Noctera · Your machine, refined.";
+    try { localStorage.setItem("noctera-lang", l); } catch (e) {}
+    showVersion();
+  }
+  document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+
+  // Gallery tabs.
+  const shot = document.getElementById("shot"), caption = document.getElementById("caption");
+  const tabs = [...document.querySelectorAll("[data-shot]")];
+  tabs.forEach(t => t.addEventListener("click", () => {
+    tabs.forEach(x => x.setAttribute("aria-selected", String(x === t)));
+    shot.style.opacity = 0;
+    setTimeout(() => {
+      shot.src = "assets/shots/" + t.dataset.shot + ".webp";
+      shot.alt = t.textContent;
+      caption.dataset.i = t.dataset.cap;
+      caption.dataset.en = t.dataset.enCap;
+      caption.innerHTML = lang === "es" ? ES[t.dataset.cap] : caption.dataset.en;
+      shot.onload = () => shot.style.opacity = 1;
+    }, 180);
+  }));
+  const EN_CAPS = {
+    "g1.c": "Your app goes first. Everything else waits politely.",
+    "g2.c": "No ads, no nags. One switch for each.",
+    "g3.c": "How your PC did in every game, and an optional FPS overlay.",
+    "g4.c": "It tells you when heat slows your PC, and what to do.",
+    "g5.c": "Every time you save, a copy kept safe.",
+    "g6.c": "Each game's own settings, matched to your PC.",
+    "g7.c": "Fewer apps at sign-in, a faster start.",
+  };
+  tabs.forEach(t => t.dataset.enCap = EN_CAPS[t.dataset.cap]);
+  tabs.slice(1).forEach(t => { const i = new Image(); i.src = "assets/shots/" + t.dataset.shot + ".webp"; });
+
+  // The newest installer, straight from GitHub's releases.
+  let release = null;
+  function showVersion() {
+    if (!release) return;
+    document.getElementById("ver").textContent = (lang === "es" ? "versión " : "version ") + release.version;
+    document.getElementById("size").textContent = release.mb + " MB";
+  }
+  fetch("https://api.github.com/repos/Isaacnunez1/BiggestWorkload/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(rel => {
+      const asset = (rel.assets || []).find(a => /^Noctera-Setup.*\.exe$/i.test(a.name));
+      if (!asset) return;
+      document.querySelectorAll("[data-download]").forEach(a => a.href = asset.browser_download_url);
+      release = { version: rel.tag_name.replace(/^v/, ""), mb: Math.round(asset.size / 1048576) };
+      showVersion();
+    })
+    .catch(() => {}); // the buttons already point at the releases page
+
+  // Quiet arrivals as you scroll.
+  const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+  }), { rootMargin: "0px 0px -8% 0px" }) : null;
+  document.querySelectorAll(".rise").forEach((el, i) => io ? io.observe(el) : el.classList.add("in"));
+
+  let saved = null;
+  try { saved = localStorage.getItem("noctera-lang"); } catch (e) {}
+  const start = saved || ((navigator.language || "").toLowerCase().startsWith("es") ? "es" : "en");
+  if (start === "es") setLang("es");
+})();
+</script>
+</body>
+</html>

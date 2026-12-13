@@ -91,6 +91,24 @@ jobs:
           path: screenshots/
 
       # The latest screenshots also go to the ci-screenshots branch, for reviewing the look and for the download page.
+      - name: Publish the download page
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/claude/noctera-v1'
+        shell: pwsh
+        run: |
+          # The site in site/ goes to the gh-pages branch, which GitHub Pages serves.
+          # Its download buttons find the newest installer through GitHub's releases, so it never needs a version bump.
+          $out = Join-Path $env:RUNNER_TEMP "pages"
+          Copy-Item site $out -Recurse
+          New-Item (Join-Path $out ".nojekyll") -ItemType File | Out-Null
+          Push-Location $out
+          git init -q -b gh-pages
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Download page from $env:GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
+          Pop-Location
+
       - name: Keep the screenshots on a branch
         if: always() && github.event_name == 'push' && github.ref == 'refs/heads/claude/noctera-v1'
         shell: pwsh
