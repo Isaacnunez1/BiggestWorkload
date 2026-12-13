@@ -170,6 +170,13 @@ section.block { padding: 140px 0 0; }
 .card-row li { padding: 14px 0; border-top: 1px solid var(--hair); font-size: 15px; display: flex; gap: 14px; }
 .card-row li:last-child { border-bottom: 1px solid var(--hair); }
 .card-row li b { font: italic 400 19px/1.2 var(--serif); color: var(--gold); min-width: 26px; }
+.card-stack { position: relative; padding: 0 0 70px 0; }
+.card-stack .back {
+  position: absolute; width: 78%; right: -4%; bottom: 0; border-radius: 3px; opacity: .55;
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.95); transition: opacity .5s, transform .6s cubic-bezier(.2, .7, .2, 1);
+}
+.card-stack:hover .back { opacity: .9; transform: translateY(12px); }
+.card-stack .card-img { position: relative; width: 88%; }
 .card-img { transform: perspective(1600px) rotateY(-7deg) rotateX(2deg); transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
 .card-img:hover { transform: perspective(1600px) rotateY(0) rotateX(0); }
 .card-img img { box-shadow: 0 50px 100px -30px rgba(0, 0, 0, 0.95), 0 0 80px -20px rgba(200, 180, 138, 0.22); border-radius: 3px; }
@@ -228,6 +235,7 @@ footer a:hover { color: var(--gold-light); }
   .steps { grid-template-columns: 1fr; }
   .step + .step { border-left: 0; border-top: 1px solid var(--hair); }
   .card-img { transform: none; }
+  .card-stack .card-img { width: 92%; }
 }
 @media (max-width: 620px) {
   body { font-size: 16px; }
@@ -364,7 +372,10 @@ footer a:hover { color: var(--gold-light); }
         </ul>
         <a class="btn btn-gold rise" href="https://github.com/Isaacnunez1/BiggestWorkload/releases/latest" data-download><svg><use href="#win"/></svg><span data-i="cta.download">Download for Windows</span></a>
       </div>
-      <div class="card-img rise"><img src="assets/pc-card.webp" width="1600" height="900" alt="A PC Card: GeForce RTX 4070, Ryzen 7 7800X3D, 32 GB DDR5, in gold on black marble." data-alt="alt.card"></div>
+      <div class="card-stack rise">
+        <img class="back" src="assets/weekly-recap.webp" width="1600" height="900" alt="A weekly recap: 47 min of play, mostly Roblox, 10.7 GB freed, 13 changes." data-alt="alt.week">
+        <div class="card-img"><img src="assets/pc-card.webp" width="1600" height="900" alt="A PC Card: GeForce RTX 4070, Ryzen 7 7800X3D, 32 GB DDR5, in gold on black marble." data-alt="alt.card"></div>
+      </div>
     </div>
   </section>
 
@@ -492,6 +503,7 @@ footer a:hover { color: var(--gold-light); }
     "z.title1": "Refina tu máquina", "z.title2": "esta noche.",
     "ft.releases": "Todas las versiones",
     "alt.home": "La página de Inicio de Noctera: las piezas del PC, las correcciones que encontró y la prueba de lo que cambió.",
+    "alt.week": "Un resumen semanal: 47 min de juego, sobre todo Roblox, 10,7 GB liberados, 13 cambios.",
     "alt.card": "Una tarjeta del PC: GeForce RTX 4070, Ryzen 7 7800X3D, 32 GB DDR5, en oro sobre mármol negro."
   };
 
