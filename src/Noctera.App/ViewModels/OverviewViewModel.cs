@@ -67,6 +67,7 @@ public sealed class OverviewViewModel : ObservableObject
         _services = services;
         _navigate = navigate;
         ScanCommand = new AsyncCommand(ScanAsync, () => !IsScanning);
+        PcCardCommand = new AsyncCommand(ShowPcCardAsync, () => _profile is not null);
         RefineAllCommand = new AsyncCommand(RefineAllAsync, () => !IsScanning && Findings.Any(f => f.CanRefineNow));
         GoCommand = new RelayCommand(p => _navigate(p as string ?? "overview"));
         TakeAnotherCommand = new RelayCommand(_ =>
@@ -118,6 +119,7 @@ public sealed class OverviewViewModel : ObservableObject
     public ObservableCollection<FindingItem> Findings { get; } = [];
 
     public ICommand ScanCommand { get; }
+    public ICommand PcCardCommand { get; }
     public ICommand RefineAllCommand { get; }
     public ICommand GoCommand { get; }
     public ICommand TakeAnotherCommand { get; }
@@ -300,6 +302,17 @@ public sealed class OverviewViewModel : ObservableObject
             await f.RefineAsync();
             if (f.Error is not null) break;
         }
+    }
+
+    /// <summary>The PC Card: this PC's parts and what Noctera measured, as a picture to share.</summary>
+    private async Task ShowPcCardAsync()
+    {
+        if (_profile is null) return;
+        var points = await _services.Store.ListAsync();
+        var changes = points.Count(p => p.UndoneAt is null && p.CanUndo);
+        var data = Views.PcCardData.From(_profile, _services.Sessions.History, changes);
+        var image = await Views.PcCard.RenderAsync(data);
+        new Views.PcCardWindow(image, _services.IsDemo) { Owner = System.Windows.Application.Current.MainWindow }.Show();
     }
 
     private void BuildSpecs(HardwareProfile p, IReadOnlyList<Finding> findings)

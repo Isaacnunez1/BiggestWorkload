@@ -16,21 +16,39 @@ public static class Win {
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
     public struct RECT { public int Left, Top, Right, Bottom; }
 }
 "@
 [Win]::SetProcessDPIAware() | Out-Null
 
-function Save-Shot([System.Diagnostics.Process] $p, [string] $name) {
+# The whole window, even where it runs past the edge of the runner's small screen (PrintWindow draws it off-screen).
+function Save-Window([IntPtr] $hwnd, [string] $name) {
     $r = New-Object Win+RECT
-    [Win]::GetWindowRect($p.MainWindowHandle, [ref] $r) | Out-Null
+    [Win]::GetWindowRect($hwnd, [ref] $r) | Out-Null
     $w = $r.Right - $r.Left; $h = $r.Bottom - $r.Top
     $bmp = New-Object System.Drawing.Bitmap $w, $h
     $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.CopyFromScreen($r.Left, $r.Top, 0, 0, $bmp.Size)
+    $hdc = $g.GetHdc()
+    $ok = [Win]::PrintWindow($hwnd, $hdc, 2)
+    $g.ReleaseHdc($hdc)
+    if (-not $ok) { $g.CopyFromScreen($r.Left, $r.Top, 0, 0, $bmp.Size) }
     $bmp.Save((Join-Path $Out "$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
     $g.Dispose(); $bmp.Dispose()
     Write-Host "Saved $name.png ($w x $h)"
+}
+
+function Save-Shot([System.Diagnostics.Process] $p, [string] $name) { Save-Window $p.MainWindowHandle $name }
+
+# A window of Noctera's other than the main one (the PC Card), found by its title.
+function Find-Window([string] $title) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $title)
+    for ($i = 0; $i -lt 20; $i++) {
+        $el = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $cond)
+        if ($el) { return $el }
+        Start-Sleep -Milliseconds 500
+    }
+    throw "Window '$title' did not open."
 }
 
 function Click-Button($root, [string] $name) {
@@ -278,6 +296,22 @@ Toggle-Box $root 'FPS overlay'
 Go $root 'Focus' 'Render watch'
 Start-Sleep -Seconds 1
 Save-Shot $p 'render-watch'
+
+# PC Card: a picture of the sample PC, copied for Discord.
+Click-Button $root 'Home'
+Start-Sleep -Seconds 1
+Click-Button $root 'Share PC Card'
+$card = Find-Window 'PC Card'
+Start-Sleep -Seconds 1
+Save-Window ([IntPtr] $card.Current.NativeWindowHandle) 'pc-card'
+Click-Button $card 'Copy PC Card'
+Start-Sleep -Milliseconds 500
+Click-Button $card 'Save PC Card'
+Start-Sleep -Seconds 1
+$saved = Get-ChildItem (Join-Path $env:TEMP "Noctera-demo-$($p.Id)\Pictures") -Filter *.png -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $saved) { throw "The PC Card was not saved." }
+Copy-Item $saved.FullName (Join-Path $Out 'pc-card-image.png')
+Click-Button $card 'Close PC Card'
 
 # Suggestions: write one and send it (demo mode only pretends to send).
 Click-Button $root 'Suggestions'
