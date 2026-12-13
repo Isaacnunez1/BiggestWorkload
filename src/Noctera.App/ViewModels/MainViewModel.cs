@@ -36,7 +36,7 @@ public sealed class MainViewModel : ObservableObject
         Heat = new HeatViewModel(services, settings);
         Games = new GamesViewModel(services, () => Overview.Profile);
         Renders = new RenderWatchViewModel(services.Renders);
-        Reports = new GameReportsViewModel(services.Sessions);
+        Reports = new GameReportsViewModel(services.Sessions, settings);
         Storage = new StorageViewModel(services.IsDemo);
         SharedDrives = new SharedDrivesViewModel(services.IsDemo, services.Snapshots);
         Recover = new RecoverViewModel(services.IsDemo, System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"Noctera-demo-{Environment.ProcessId}", "Recover"));

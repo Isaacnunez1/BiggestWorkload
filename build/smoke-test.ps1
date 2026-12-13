@@ -265,6 +265,15 @@ Save-Shot $p 'quiet-windows'
 Toggle-Box $root 'Turn off Ads and suggestions in Start'
 Start-Sleep -Milliseconds 500
 
+# FPS overlay: off until turned on; turning it on shows a short preview in the chosen corner.
+Go $root 'Focus' 'Game reports'
+Start-Sleep -Seconds 1
+Toggle-Box $root 'FPS overlay'
+Click-Button $root 'Overlay top right'
+Start-Sleep -Seconds 1
+Save-Shot $p 'fps-overlay-settings'
+Toggle-Box $root 'FPS overlay'
+
 # Render watch: on, waiting for a render.
 Go $root 'Focus' 'Render watch'
 Start-Sleep -Seconds 1

@@ -37,6 +37,9 @@ public sealed class FrameStatsBuilder
 
     public int Frames => _count;
 
+    /// <summary>The frame rate right now, from the last 60 frames: what an on-screen counter shows.</summary>
+    public double? CurrentFps => _recent.Count >= 10 && _recentSum > 0 ? Math.Round(_recent.Count / (_recentSum / 1000)) : null;
+
     public void Add(double ms)
     {
         if (double.IsNaN(ms) || ms <= 0 || ms >= PauseMs) return;
@@ -108,4 +111,7 @@ public sealed class PresentMonReader
     }
 
     public FrameStats? Build() => _chains.Values.OrderByDescending(b => b.Frames).FirstOrDefault()?.Build();
+
+    /// <summary>The game's frame rate right now.</summary>
+    public double? CurrentFps => _chains.Values.OrderByDescending(b => b.Frames).FirstOrDefault()?.CurrentFps;
 }

@@ -41,6 +41,10 @@ public sealed class GameSessionService : IDisposable
 
     private static FrameStats? Best(FrameStats? a, FrameStats? b) => (a?.Frames ?? 0) >= (b?.Frames ?? 0) ? a : b;
     public string? FpsProblem => _fps?.Problem;
+    /// <summary>The frame rate right now, when it's being measured.</summary>
+    public double? CurrentFps => _fps?.CurrentFps;
+    /// <summary>The latest graphics card and processor reading in the game being played.</summary>
+    public HeatReading? LastReading { get; private set; }
     public DateTimeOffset? Since => _rec?.Started;
     public IReadOnlyList<GameSession> History => _store.Load();
 
@@ -63,6 +67,7 @@ public sealed class GameSessionService : IDisposable
             (_sensors as IDisposable)?.Dispose();
             _sensors = null;
             _threads = null;
+            LastReading = null;
             if (done.Length >= Shortest && done.Readings > 0)
             {
                 try { _store.Add(done); } catch (IOException) { }
@@ -94,6 +99,7 @@ public sealed class GameSessionService : IDisposable
             var reading = _sensors.Read();
             if (_threads.Read() is { } busiest) reading = reading with { BusiestThreadPercent = busiest };
             _rec.Add(reading);
+            LastReading = reading;
         }
         catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or IOException) { }
     }

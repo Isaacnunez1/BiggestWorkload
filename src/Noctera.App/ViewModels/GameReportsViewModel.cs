@@ -10,13 +10,52 @@ public sealed class GameReportsViewModel : ObservableObject
 {
     private readonly GameSessionService _service;
 
-    public GameReportsViewModel(GameSessionService service)
+    private readonly SettingsViewModel _settings;
+
+    public GameReportsViewModel(GameSessionService service, SettingsViewModel settings)
     {
         _service = service;
+        _settings = settings;
+        CornerCommand = new RelayCommand(p =>
+        {
+            _settings.Save(_settings.Current with { OverlayCorner = p as string ?? "TopLeft" });
+            RaiseCorners();
+            PreviewOverlay?.Invoke();
+        });
         service.Changed += _ => Application.Current?.Dispatcher.BeginInvoke(Refresh);
         TurnOnCommand = new RelayCommand(_ => Change(on: true));
         TurnOffCommand = new RelayCommand(_ => Change(on: false));
         Refresh();
+    }
+
+    /// <summary>Shows the overlay for a few seconds; set by the app.</summary>
+    public Action? PreviewOverlay { get; set; }
+    public System.Windows.Input.ICommand CornerCommand { get; }
+
+    public bool OverlayOn
+    {
+        get => _settings.Current.FpsOverlay;
+        set
+        {
+            _settings.Save(_settings.Current with { FpsOverlay = value });
+            Raise();
+            Raise(nameof(OverlayText));
+            if (value) PreviewOverlay?.Invoke();
+        }
+    }
+
+    public string OverlayText => OverlayOn
+        ? "On. While you play, a small badge in the corner shows your frame rate and the graphics card's temperature. It can't be clicked, so it never gets in the way."
+        : "Off. Turn it on to see your frame rate and graphics card temperature in a corner of the screen while you play.";
+
+    public bool IsTopLeft => _settings.Current.OverlayCorner == "TopLeft";
+    public bool IsTopRight => _settings.Current.OverlayCorner == "TopRight";
+    public bool IsBottomLeft => _settings.Current.OverlayCorner == "BottomLeft";
+    public bool IsBottomRight => _settings.Current.OverlayCorner == "BottomRight";
+
+    private void RaiseCorners()
+    {
+        Raise(nameof(IsTopLeft)); Raise(nameof(IsTopRight)); Raise(nameof(IsBottomLeft)); Raise(nameof(IsBottomRight));
     }
 
     public RelayCommand TurnOnCommand { get; }

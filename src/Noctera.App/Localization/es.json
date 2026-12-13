@@ -854,7 +854,17 @@
   "{0} of {1} turned off.": "{0} de {1} desactivados.",
   "Switched on means turned off in Windows. Only your own Windows account is changed, so no administrator prompt. Most changes show straight away; a few show after you sign out and back in. Undo any of them here or in Backups › Undo changes.": "Activado aquí significa desactivado en Windows. Solo cambia tu propia cuenta de Windows, así que no hay aviso de administrador. La mayoría de cambios se ven al instante; algunos tras cerrar sesión y volver a entrar. Deshaz cualquiera aquí o en Respaldos › Deshacer cambios.",
   "Turned off": "Desactivado",
-  "Quiet Windows: {0}": "Windows tranquilo: {0}"
+  "Quiet Windows: {0}": "Windows tranquilo: {0}",
+  "FPS overlay": "Indicador de FPS",
+  "On. While you play, a small badge in the corner shows your frame rate and the graphics card's temperature. It can't be clicked, so it never gets in the way.": "Activado. Mientras juegas, una pequeña insignia en la esquina muestra tus FPS y la temperatura de la tarjeta gráfica. No se puede hacer clic en ella, así que nunca estorba.",
+  "Off. Turn it on to see your frame rate and graphics card temperature in a corner of the screen while you play.": "Desactivado. Actívalo para ver tus FPS y la temperatura de la tarjeta gráfica en una esquina de la pantalla mientras juegas.",
+  "CORNER": "ESQUINA",
+  "↖ TOP LEFT": "↖ ARRIBA IZQUIERDA",
+  "TOP RIGHT ↗": "ARRIBA DERECHA ↗",
+  "↙ BOTTOM LEFT": "↙ ABAJO IZQUIERDA",
+  "BOTTOM RIGHT ↘": "ABAJO DERECHA ↘",
+  "The frame rate needs Frame-rate measurement turned on, above. Shows over games in borderless or windowed mode, which most games use today; exclusive full screen hides it.": "Los FPS necesitan la Medición de FPS activada, arriba. Se muestra sobre juegos en modo sin bordes o en ventana, que es lo que usan la mayoría hoy; la pantalla completa exclusiva lo oculta.",
+  "Reading…": "Leyendo…"
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",

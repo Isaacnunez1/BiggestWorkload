@@ -37,6 +37,8 @@ public interface IFpsMeter : IDisposable
 {
     /// <summary>What's been measured so far. Null until there's enough.</summary>
     FrameStats? Stats { get; }
+    /// <summary>The frame rate right now, for the overlay.</summary>
+    double? CurrentFps { get; }
     /// <summary>Set when PresentMon could not start, in plain words.</summary>
     string? Problem { get; }
 }
@@ -162,6 +164,7 @@ internal sealed class PresentMonMeter : IFpsMeter
     }
 
     public FrameStats? Stats { get { lock (_lock) return _reader.Build(); } }
+    public double? CurrentFps { get { lock (_lock) return _reader.CurrentFps; } }
     public string? Problem => _problem;
 
     public void Dispose()

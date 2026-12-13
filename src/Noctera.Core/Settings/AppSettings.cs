@@ -17,6 +17,10 @@ public sealed record AppSettings
     public bool EmptyRecycleBin { get; init; }
     /// <summary>A note by the clock when the PC gets too hot.</summary>
     public bool HeatAlerts { get; init; } = true;
+    /// <summary>The FPS overlay over games. Off until the person turns it on.</summary>
+    public bool FpsOverlay { get; init; }
+    /// <summary>Which corner of the screen it sits in: TopLeft, TopRight, BottomLeft or BottomRight.</summary>
+    public string OverlayCorner { get; init; } = "TopLeft";
     /// <summary>"en" or "es".</summary>
     public string Language { get; init; } = "en";
 }

@@ -72,3 +72,16 @@ public class FrameStatsTests
         Assert.Contains("graphics card was the limit", s.Explanation);
     }
 }
+
+public class CurrentFpsTests
+{
+    [Xunit.Fact]
+    public void Shows_the_recent_pace_not_the_session_average()
+    {
+        var b = new Noctera.Core.Sensors.FrameStatsBuilder();
+        for (var i = 0; i < 500; i++) b.Add(1000 / 60.0);   // a long stretch at 60
+        for (var i = 0; i < 60; i++) b.Add(1000 / 144.0);   // then 144 for the last 60 frames
+        Xunit.Assert.Equal(144, b.CurrentFps);
+        Xunit.Assert.True(b.Build()!.AvgFps < 80);
+    }
+}
