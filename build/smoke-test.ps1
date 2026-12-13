@@ -325,6 +325,14 @@ Click-Button $root 'Turn off Wi-Fi power saving'
 Toggle-Box $root 'Steady Wi-Fi while gaming'
 Start-Sleep -Seconds 2
 Save-Shot $p 'wifi-tuned'
+# The whole network: the demo TP-Link lags when busy (grade C) and sits on a crowded channel.
+Click-Button $root 'Check whole network'
+Start-Sleep -Seconds 5
+Expect-Text $root 'Turn on QoS (grade C when busy)'
+Save-Shot $p 'wifi-whole-network'
+Show-Element $root 'Check Wi-Fi again'
+Start-Sleep -Milliseconds 500
+Save-Shot $p 'wifi-router-steps'
 
 # Heat check: live readings, the sample heat alert with its steps; alerts switched off and on again.
 Go $root 'Focus' 'Heat check'

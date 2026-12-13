@@ -93,4 +93,31 @@ public class TranslatorTests
         }
         finally { Translator.SetLanguage(Translator.English); }
     }
+
+    [Fact]
+    public void Router_steps_are_fully_in_spanish()
+    {
+        var link = new Noctera.Core.Network.WifiLink("Casa", 2437, 58, 144, 130, "Wi-Fi 6");
+        Noctera.Core.Network.WifiNeighbour[] around = [new("Casa", 2437, 58), new("A", 2437, 66), new("B", 2442, 51), new("C", 2432, 44), new("D", 2437, 38)];
+        var reports = new[]
+        {
+            new Noctera.Core.Network.HomeNetworkReport(new("192.168.1.1", "TP-Link", "Archer AX55"), new(14, 182, 96, 312, 38), 24, link, around),
+            new Noctera.Core.Network.HomeNetworkReport(new("192.168.1.254", "Huawei", "HG8145V5"), new(14, 30, 400, 90, 10), 3, null, null),
+            new Noctera.Core.Network.HomeNetworkReport(new("192.168.4.1", "eero", "eero 6"), new(14, 20, 20, 90, 10), 3, link, around),
+            new Noctera.Core.Network.HomeNetworkReport(new("10.0.0.1", "Acme", null), new(14, 120, 20, 90, 10), 3, null, null),
+            new Noctera.Core.Network.HomeNetworkReport(null, null, null, null, null),
+        };
+        Spanish();
+        try
+        {
+            foreach (var step in reports.SelectMany(Noctera.Core.Network.HomeNetwork.Steps))
+                foreach (var text in new[] { step.Title, step.Text })
+                {
+                    var es = Translator.T(text);
+                    foreach (var word in new[] { " the ", "every ", " your ", "When ", "Turn ", " usually ", "Channel ", " is " })
+                        Assert.False(es.Contains(word), $"Not translated: {es}");
+                }
+        }
+        finally { Translator.SetLanguage(Translator.English); }
+    }
 }

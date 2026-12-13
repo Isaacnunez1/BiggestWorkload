@@ -87,7 +87,7 @@ public sealed class WindowsNetworkProbe : INetworkProbe
     }
 
     /// <summary>The router: the default gateway of the connection that is up and carries traffic.</summary>
-    private static IPAddress? Gateway() =>
+    internal static IPAddress? Gateway() =>
         NetworkInterface.GetAllNetworkInterfaces()
             .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
             .SelectMany(n => n.GetIPProperties().GatewayAddresses)

@@ -74,6 +74,7 @@ public sealed class WifiViewModel : ObservableObject
     private readonly SettingsViewModel _settings;
     private readonly WifiPowerFix _powerFix;
     private WifiLink? _link;
+    private IReadOnlyList<WifiNeighbour>? _around;
     private bool? _powerSaving;
     private string? _message;
 
@@ -86,6 +87,67 @@ public sealed class WifiViewModel : ObservableObject
         PowerCommand = new AsyncCommand(TurnOffPowerSavingAsync, () => _powerSaving == true);
         AdapterCommand = new RelayCommand(_ => { if (!_services.IsDemo) Launcher.Open("devmgmt.msc"); });
         LocationCommand = new RelayCommand(_ => { if (!_services.IsDemo) Launcher.Open("ms-settings:privacy-location"); });
+        WholeCommand = new AsyncCommand(CheckWholeAsync, () => !_wholeBusy);
+        RouterCommand = new RelayCommand(_ => { if (_router is not null && !_services.IsDemo) Launcher.Open(_router.AdminUrl); }, _ => _router is not null);
+    }
+
+    // ---- The whole home network ----
+
+    private bool _wholeBusy, _wholeChecked;
+    private RouterInfo? _router;
+    private BusyTest? _busy;
+    private int? _devices;
+    private string _wholeStatus = "Finds your router, tests how the connection holds up when the line is busy, and counts the devices sharing it. About 25 seconds; it downloads and uploads up to a few hundred MB on fast connections. Nothing on the router is changed.";
+
+    public ICommand WholeCommand { get; }
+    public ICommand RouterCommand { get; }
+    public string WholeText => _wholeChecked ? "CHECK AGAIN" : "CHECK WHOLE NETWORK";
+    public string WholeStatus { get => _wholeStatus; private set => Set(ref _wholeStatus, value); }
+    public bool HasWhole => _wholeChecked;
+    public string RouterName => _router?.Name ?? "No router found";
+    public string RouterFacts => _router is null ? "" : $"At {_router.Address}. The address and password to sign in are usually on a sticker on the router.";
+    public string Grade => _busy?.Grade ?? "—";
+    public bool GradePoor => _busy?.Poor ?? false;
+    public string GradeText => _busy is not { } b ? "The internet didn't answer, so the busy-line test couldn't run."
+        : $"Delay {b.IdlePing:0} ms when quiet, {b.DownloadPing:0} ms while downloading, {b.UploadPing:0} ms while uploading. Measured {b.DownloadMbps:0} Mbps down, {b.UploadMbps:0} Mbps up.";
+    public string DevicesText => _devices switch
+    {
+        null => "Couldn't count the devices on this network.",
+        1 => "Only this PC is awake on the network right now.",
+        { } n => $"{n} devices are awake on the network right now, this PC included. Sleeping phones may not show up.",
+    };
+    public ObservableCollection<WifiCheckRow> RouterSteps { get; } = [];
+
+    private async Task CheckWholeAsync()
+    {
+        _wholeBusy = true;
+        CommandManager.InvalidateRequerySuggested();
+        try
+        {
+            WholeStatus = "Looking for your router…";
+            var home = _services.Home;
+            var routerTask = home.RouterAsync();
+            var devicesTask = home.DevicesAsync();
+            _router = await routerTask;
+            var stage = new Progress<string>(s => WholeStatus = s);
+            _busy = await home.BusyAsync(stage);
+            WholeStatus = "Counting devices…";
+            _devices = await devicesTask;
+            RouterSteps.Clear();
+            foreach (var step in HomeNetwork.Steps(new HomeNetworkReport(_router, _busy, _devices, _link, _around))) RouterSteps.Add(new WifiCheckRow(step));
+            _wholeChecked = true;
+            WholeStatus = "The grade shows how much the delay rises when someone downloads or uploads: A is barely at all, F is a lot. Changes on the router apply to every device at home.";
+        }
+        catch (Exception e) when (e is System.Net.Http.HttpRequestException or System.Net.Sockets.SocketException or InvalidOperationException)
+        {
+            WholeStatus = "The check stopped: " + e.Message;
+        }
+        finally
+        {
+            _wholeBusy = false;
+            foreach (var n in new[] { nameof(WholeText), nameof(HasWhole), nameof(RouterName), nameof(RouterFacts), nameof(Grade), nameof(GradePoor), nameof(GradeText), nameof(DevicesText) }) Raise(n);
+            CommandManager.InvalidateRequerySuggested();
+        }
     }
 
     public ICommand RefreshCommand { get; }
@@ -134,6 +196,7 @@ public sealed class WifiViewModel : ObservableObject
     {
         var (link, around, power) = await Task.Run(() => (_services.Network.Wifi(), _services.Network.Around(), _services.Network.PowerSaving()));
         _link = link;
+        _around = around;
         _powerSaving = power;
         _loaded = true;
         Checks.Clear();

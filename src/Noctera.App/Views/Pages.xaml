@@ -2,6 +2,28 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:Noctera.App.ViewModels">
 
+    <!-- One Wi-Fi or router finding: title, state, what to do. -->
+    <DataTemplate x:Key="WifiCheckTemplate" DataType="{x:Type vm:WifiCheckRow}">
+        <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+            <StackPanel>
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding State}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{StaticResource Sage}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsProblem}" Value="True"><Setter Property="Foreground" Value="{StaticResource Amber}" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding Title}" Foreground="{StaticResource TextBright}" FontSize="15" />
+                </DockPanel>
+                <TextBlock Text="{Binding Text}" Style="{StaticResource BodyText}" Margin="0,4,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+    </DataTemplate>
+
     <!-- One PC Doctor finding: numeral, title, impact, plain explanation, fix button. -->
     <DataTemplate x:Key="PingRowTemplate" DataType="{x:Type vm:PingRow}">
         <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,10">
@@ -1214,6 +1236,53 @@
                         <TextBlock Text="This PC is on a network cable (or has no Wi-Fi): the steadiest connection there is for games. Nothing to tune here." Style="{StaticResource BodyText}" Margin="0,6,0,0" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
+                <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="{Binding WholeText}" Style="{StaticResource PrimaryButton}" Command="{Binding WholeCommand}" VerticalAlignment="Center"
+                                    Margin="20,0,0,0" AutomationProperties.Name="Check whole network" />
+                            <StackPanel>
+                                <TextBlock Text="EVERYONE ON YOUR NETWORK" Style="{StaticResource Eyebrow}" FontSize="10" />
+                                <TextBlock Text="Your whole network" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding WholeStatus}" Style="{StaticResource BodyText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                        <StackPanel Visibility="{Binding HasWhole, Converter={StaticResource Visible}}" Margin="0,8,0,0">
+                            <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="OPEN ROUTER SETTINGS" Style="{StaticResource LinkButton}" Command="{Binding RouterCommand}" VerticalAlignment="Center"
+                                            Margin="20,0,0,0" AutomationProperties.Name="Open router settings" />
+                                    <StackPanel>
+                                        <TextBlock Text="ROUTER" Style="{StaticResource Eyebrow}" FontSize="10" />
+                                        <TextBlock Text="{Binding RouterName}" Foreground="{StaticResource TextBright}" FontSize="15" Margin="0,4,0,0" />
+                                        <TextBlock Text="{Binding RouterFacts}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding Grade}" FontFamily="{StaticResource Serif}" FontSize="40" Width="74" VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{StaticResource Sage}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding GradePoor}" Value="True"><Setter Property="Foreground" Value="{StaticResource Amber}" /></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="WHEN THE LINE IS BUSY" Style="{StaticResource Eyebrow}" FontSize="10" />
+                                        <TextBlock Text="{Binding GradeText}" Style="{StaticResource BodyText}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding DevicesText}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <TextBlock Text="CHANGE ON THE ROUTER, FOR EVERYONE" Style="{StaticResource Eyebrow}" FontSize="10" Margin="0,12,0,0" />
+                            <ItemsControl ItemsSource="{Binding RouterSteps}" Focusable="False" ItemTemplate="{StaticResource WifiCheckTemplate}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
                 <StackPanel Visibility="{Binding OnWifi, Converter={StaticResource Visible}}">
                     <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20">
                         <DockPanel>
@@ -1253,30 +1322,7 @@
                     <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20">
                         <StackPanel>
                             <TextBlock Text="WHAT NOCTERA FOUND" Style="{StaticResource Eyebrow}" FontSize="10" Margin="0,0,0,6" />
-                            <ItemsControl ItemsSource="{Binding Checks}" Focusable="False">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type vm:WifiCheckRow}">
-                                        <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
-                                            <StackPanel>
-                                                <DockPanel>
-                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding State}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock">
-                                                                <Setter Property="Foreground" Value="{StaticResource Sage}" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsProblem}" Value="True"><Setter Property="Foreground" Value="{StaticResource Amber}" /></DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
-                                                    <TextBlock Text="{Binding Title}" Foreground="{StaticResource TextBright}" FontSize="15" />
-                                                </DockPanel>
-                                                <TextBlock Text="{Binding Text}" Style="{StaticResource BodyText}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <ItemsControl ItemsSource="{Binding Checks}" Focusable="False" ItemTemplate="{StaticResource WifiCheckTemplate}" />
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                 <Button Content="DEVICE MANAGER" Style="{StaticResource LinkButton}" Command="{Binding AdapterCommand}" Margin="0,0,20,0" AutomationProperties.Name="Open Device Manager" />
                                 <Button Content="LOCATION SETTINGS" Style="{StaticResource LinkButton}" Command="{Binding LocationCommand}" AutomationProperties.Name="Open location settings"

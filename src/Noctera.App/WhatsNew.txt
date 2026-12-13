@@ -1,1 +1,2 @@
+• Your whole network: Network › Wi-Fi now checks the network everyone at home shares. It finds your router by name, grades how much lag rises when someone downloads or uploads, counts the devices, and lists what to change on that router, with where each setting usually is for its brand.
 • NVIDIA drivers in one click: Speed up › Drivers checks NVIDIA for the newest Game Ready (or Studio) driver for your card, then downloads, checks NVIDIA's signature and installs it quietly after a restore point. A note tells you when a new one is out.

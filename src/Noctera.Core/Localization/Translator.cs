@@ -94,6 +94,8 @@ public static class Translator
         {
             var m = p.Regex.Match(text);
             if (!m.Success) continue;
+            // A blank is part of one sentence: "…usually {0}." mustn't swallow the sentences after it.
+            if (!p.Regex.ToString().Contains(@"\.\ ") && Enumerable.Range(0, p.Tokens.Length).Any(i => SentenceBreak.IsMatch(m.Groups["t" + i].Value))) continue;
             var result = p.Template;
             for (var i = 0; i < p.Tokens.Length; i++)
                 result = result.Replace(p.Tokens[i], Dates(Translate(m.Groups["t" + i].Value, depth + 1)));
