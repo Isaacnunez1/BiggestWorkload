@@ -15,6 +15,7 @@ public sealed class GameSessionService : IDisposable
     private GameThreadMeter? _threads;
     private IFpsMeter? _fps;
     private int _fpsPid;
+    private DateTimeOffset _fpsTried;
     private FrameStats? _earlierFrames;   // from an earlier process of the same game (Roblox starts a new one per experience)
 
     public static readonly TimeSpan Shortest = TimeSpan.FromMinutes(2);
@@ -62,7 +63,20 @@ public sealed class GameSessionService : IDisposable
     public FrameStats? LiveFrames => Best(_fps?.Stats, _earlierFrames);
 
     private static FrameStats? Best(FrameStats? a, FrameStats? b) => (a?.Frames ?? 0) >= (b?.Frames ?? 0) ? a : b;
-    public string? FpsProblem => _fps?.Problem;
+    public string? FpsProblem => _fps?.Problem ?? (_fps is null ? _lastProblem : null);
+    private string? _lastProblem;
+
+    /// <summary>
+    /// Why the overlay has no frame rate to show, in a few words, or null while it simply waits for frames.
+    /// </summary>
+    public string? NoFpsReason => CurrentFps is not null || Playing is null ? null : Fps.Status switch
+    {
+        FpsAccess.Off => "Turn on frame rate in Game reports",
+        FpsAccess.SignOutNeeded => "Sign out of Windows once to see FPS",
+        FpsAccess.Missing => "Frame-rate tool missing: reinstall",
+        _ when FpsProblem is not null => "Can't read FPS: see Game reports",
+        _ => _fps is not null && DateTimeOffset.Now - _fpsTried > TimeSpan.FromSeconds(15) ? "No frames from the game yet" : null,
+    };
     /// <summary>The frame rate right now, when it's being measured.</summary>
     public double? CurrentFps => _fps?.CurrentFps;
     /// <summary>The latest graphics card and processor reading in the game being played.</summary>
@@ -76,7 +90,9 @@ public sealed class GameSessionService : IDisposable
     public void Tick(IReadOnlyList<RunningProcess> running)
     {
         var now = DateTimeOffset.Now;
-        var proc = running.FirstOrDefault(GameDetector.IsGame);
+        // Stay with the process being measured while it runs, so two copies of a game never swap back and forth.
+        var proc = running.FirstOrDefault(p => p.Pid == _fpsPid && _fpsPid != 0 && GameDetector.IsGame(p))
+            ?? running.FirstOrDefault(GameDetector.IsGame);
         var game = proc is null ? null : GameDetector.NameOf(proc);
 
         if (_rec is not null && _rec.Game != game)
@@ -105,13 +121,19 @@ public sealed class GameSessionService : IDisposable
             _lastRead = DateTimeOffset.MinValue;
             Changed?.Invoke(null);
         }
-        if (_fpsPid != proc!.Pid)
+        // A new process, or no meter running yet (measurement turned on mid-game, or the tool stopped): try again,
+        // at most every 20 seconds, keeping what was measured so far.
+        var newProcess = _fpsPid != proc!.Pid;
+        if (newProcess || (_fps is null || _fps.Stopped) && now - _fpsTried >= TimeSpan.FromSeconds(20))
         {
             _earlierFrames = LiveFrames;
+            var problem = _fps?.Problem;
             StopFps();
             _fpsPid = proc.Pid;
+            _fpsTried = now;
             try { _fps = Fps.Start(proc.Pid); }
             catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or IOException) { _fps = null; }
+            _lastProblem = newProcess ? null : problem;
         }
         if (now - _lastRead < TimeSpan.FromSeconds(3) || _sensors is null) return;
         _lastRead = now;

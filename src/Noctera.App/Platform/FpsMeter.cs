@@ -39,8 +39,10 @@ public interface IFpsMeter : IDisposable
     FrameStats? Stats { get; }
     /// <summary>The frame rate right now, for the overlay.</summary>
     double? CurrentFps { get; }
-    /// <summary>Set when PresentMon could not start, in plain words.</summary>
+    /// <summary>Set when PresentMon could not start or stopped, in plain words.</summary>
     string? Problem { get; }
+    /// <summary>PresentMon is no longer running (it failed, or was stopped), so nothing more will arrive.</summary>
+    bool Stopped { get; }
 }
 
 internal sealed class WindowsFpsAccess : IFpsAccess
@@ -134,9 +136,20 @@ internal sealed class PresentMonMeter : IFpsMeter
     private readonly PresentMonReader _reader = new();
     private readonly object _lock = new();
     private string? _problem;
+    private int _logged;
+
+    /// <summary>What PresentMon said on its error output in the latest game, for when the overlay shows no frame rate.</summary>
+    public static string Log => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Noctera", "frame-rate-tool.log");
 
     public PresentMonMeter(int pid)
     {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Log)!);
+            File.WriteAllText(Log, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} measuring process {pid}{Environment.NewLine}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         try
         {
             // No keyboard or mouse tracking, no GPU timing: frames only, for the least overhead.
@@ -151,8 +164,16 @@ internal sealed class PresentMonMeter : IFpsMeter
             _process.OutputDataReceived += (_, e) => { if (e.Data is { } line) lock (_lock) _reader.Line(line); };
             _process.ErrorDataReceived += (_, e) =>
             {
-                if (e.Data is { } line && line.Contains("access denied", StringComparison.OrdinalIgnoreCase))
+                if (e.Data is not { } line || line.Length == 0) return;
+                lock (_lock)
+                    if (_logged++ < 200)
+                        try { File.AppendAllText(Log, line + Environment.NewLine); }
+                        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
+                if (line.Contains("access denied", StringComparison.OrdinalIgnoreCase)
+                    || line.Contains("Performance Log Users", StringComparison.OrdinalIgnoreCase))
                     _problem = "Windows refused frame-rate measurement. Sign out and back in once after turning it on.";
+                else if (line.StartsWith("error", StringComparison.OrdinalIgnoreCase))
+                    _problem ??= "The frame-rate tool couldn't read this game.";
             };
             _process.BeginOutputReadLine();
             _process.BeginErrorReadLine();
@@ -165,7 +186,16 @@ internal sealed class PresentMonMeter : IFpsMeter
 
     public FrameStats? Stats { get { lock (_lock) return _reader.Build(); } }
     public double? CurrentFps { get { lock (_lock) return _reader.CurrentFps; } }
-    public string? Problem => _problem;
+    public string? Problem => _problem ?? (Stopped && CurrentFps is null ? "The frame-rate tool stopped before any frames arrived." : null);
+
+    public bool Stopped
+    {
+        get
+        {
+            try { return _process is null || _process.HasExited; }
+            catch (InvalidOperationException) { return true; }
+        }
+    }
 
     public void Dispose()
     {

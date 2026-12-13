@@ -23,7 +23,7 @@ public sealed class FpsOverlay
     private readonly Func<OverlayCorner> _corner;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private Window? _window;
-    private TextBlock? _fps, _fpsUnit, _gpu;
+    private TextBlock? _fps, _fpsUnit, _gpu, _note;
     private DateTime _previewUntil;
 
     public FpsOverlay(GameSessionService sessions, Func<bool> enabled, Func<OverlayCorner> corner)
@@ -53,6 +53,9 @@ public sealed class FpsOverlay
         var gpu = playing ? _sessions.LastReading?.Gpu : new Noctera.Core.Sensors.GpuReading(62, null, null, null, null, 78, null, default);
 
         _fps!.Text = fps is { } f ? f.ToString("0") : "–";
+        var why = playing ? _sessions.NoFpsReason : null;
+        _note!.Text = why is null ? "" : Translator.T(why);
+        _note.Visibility = why is null ? Visibility.Collapsed : Visibility.Visible;
         _fpsUnit!.Visibility = Visibility.Visible;
         _gpu!.Text = gpu is { TempC: { } t } ? $"GPU {t:0}°C" + (gpu.UsePercent is { } u ? $" · {u:0}%" : "") : Translator.T("Reading…");
 
@@ -81,6 +84,7 @@ public sealed class FpsOverlay
         _fps = new TextBlock { FontFamily = serif, FontSize = 30, FontWeight = FontWeights.Medium, Foreground = goldLight, VerticalAlignment = VerticalAlignment.Bottom };
         _fpsUnit = new TextBlock { Text = "FPS", FontSize = 11, Foreground = gold, Margin = new Thickness(6, 0, 0, 6), VerticalAlignment = VerticalAlignment.Bottom };
         _gpu = new TextBlock { FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(0xA3, 0x9E, 0x93)), Margin = new Thickness(0, 0, 0, 0) };
+        _note = new TextBlock { FontSize = 10.5, Foreground = gold, Margin = new Thickness(0, 3, 0, 0), Visibility = Visibility.Collapsed };
 
         var mark = new Canvas { Width = 26, Height = 26, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
         mark.Children.Add(new Path { Data = Geometry.Parse("M12.65,2.01 A11,11 0 1 0 23.29,16.90 A9.2,9.2 0 1 1 12.65,2.01 Z"), Stroke = gold, StrokeThickness = 1.2 });
@@ -92,6 +96,7 @@ public sealed class FpsOverlay
         top.Children.Add(_fpsUnit);
         numbers.Children.Add(top);
         numbers.Children.Add(_gpu);
+        numbers.Children.Add(_note);
 
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         row.Children.Add(mark);

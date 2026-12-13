@@ -1197,7 +1197,14 @@
   "Channel to yourself": "Canal para ti solo",
   "Quiet channel ({0} other network)": "Canal tranquilo ({0} red más)",
   "Quiet channel ({0} other networks)": "Canal tranquilo ({0} redes más)",
-  "Channel {0} isn't crowded by your neighbors' Wi-Fi.": "El canal {0} no está saturado por el Wi-Fi de tus vecinos."
+  "Channel {0} isn't crowded by your neighbors' Wi-Fi.": "El canal {0} no está saturado por el Wi-Fi de tus vecinos.",
+  "Turn on frame rate in Game reports": "Activa los FPS en Informes de juego",
+  "Sign out of Windows once to see FPS": "Cierra sesión en Windows una vez para ver los FPS",
+  "Frame-rate tool missing: reinstall": "Falta la herramienta de FPS: reinstala",
+  "Can't read FPS: see Game reports": "No se pueden leer los FPS: mira Informes de juego",
+  "No frames from the game yet": "Aún no llegan fotogramas del juego",
+  "The frame-rate tool couldn't read this game.": "La herramienta de FPS no pudo leer este juego.",
+  "The frame-rate tool stopped before any frames arrived.": "La herramienta de FPS se detuvo antes de que llegara ningún fotograma."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",
