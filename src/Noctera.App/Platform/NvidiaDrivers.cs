@@ -219,27 +219,31 @@ public sealed class WindowsNvidiaDrivers : INvidiaDrivers
     /// "Noctera.exe --nvidia-check "GeForce RTX 4070" --result file": CI asks NVIDIA's service for real, so a change on
     /// NVIDIA's side shows up in the build log rather than on someone's PC.
     /// </summary>
-    public static int RunCheck(string[] args)
+    public static int RunCheck(string[] args) =>
+        // Off the UI thread: waiting on async work from it would block the very thread that work needs to finish.
+        Task.Run(() => Check(args)).GetAwaiter().GetResult();
+
+    private static async Task<int> Check(string[] args)
     {
         var name = WindowsDriverUpdates.Arg(args, "--nvidia-check") ?? "GeForce RTX 4070";
         var resultFile = WindowsDriverUpdates.Arg(args, "--result");
         var lines = new List<string>();
         foreach (var studio in new[] { false, true })
         {
-            var c = new WindowsNvidiaDrivers().CheckAsync(name, "100.00", studio).GetAwaiter().GetResult();
+            var c = await new WindowsNvidiaDrivers().CheckAsync(name, "100.00", studio);
             lines.Add($"{name} {(studio ? "Studio" : "Game Ready")}: " + (c.Latest is { } l ? $"{l.Title} · {l.Released} · {l.Size} · {l.Url} · trusted={NvidiaCatalog.IsTrustedDownload(l.Url)}" : "none: " + c.Problem));
         }
         // "--download": fetch the Game Ready installer and check NVIDIA's signature the way an install does.
         var signed = true;
         if (args.Any(a => a.Equals("--download", StringComparison.OrdinalIgnoreCase)))
         {
-            var c = new WindowsNvidiaDrivers().CheckAsync(name, "100.00", false).GetAwaiter().GetResult();
+            var c = await new WindowsNvidiaDrivers().CheckAsync(name, "100.00", false);
             if (c.Latest is { } l && NvidiaCatalog.IsTrustedDownload(l.Url))
             {
                 var file = Path.Combine(Path.GetTempPath(), Path.GetFileName(new Uri(l.Url).AbsolutePath));
                 try
                 {
-                    DownloadAsync(l.Url, file, null, CancellationToken.None).GetAwaiter().GetResult();
+                    await DownloadAsync(l.Url, file, null, CancellationToken.None);
                     signed = SignedByNvidia(file);
                     lines.Add($"Downloaded {new System.IO.FileInfo(file).Length / 1_048_576} MB · WinVerifyTrust={WinTrust.Verify(file)} · signed by NVIDIA={signed}");
                 }

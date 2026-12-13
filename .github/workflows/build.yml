@@ -51,13 +51,16 @@ jobs:
       - name: Ask NVIDIA's driver service for real (catalog match, newest driver, download and signature)
         shell: pwsh
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 14
         run: |
           foreach ($gpu in 'NVIDIA GeForce RTX 4070', 'NVIDIA GeForce RTX 4060 Laptop GPU', 'NVIDIA GeForce GTX 1660 SUPER') {
             $out = Join-Path $env:RUNNER_TEMP 'nvidia.txt'
             $extra = if ($gpu -eq 'NVIDIA GeForce RTX 4070') { '--download' } else { '' }
-            $p = Start-Process publish/Noctera.exe -ArgumentList "--nvidia-check `"$gpu`" $extra --result `"$out`"" -Wait -PassThru
-            Get-Content $out
+            Remove-Item $out -ErrorAction SilentlyContinue
+            $p = Start-Process publish/Noctera.exe -ArgumentList "--nvidia-check `"$gpu`" $extra --result `"$out`"" -PassThru
+            # Never leave it running: the installer test later expects exactly one Noctera.
+            if (-not $p.WaitForExit(240000)) { Stop-Process -Id $p.Id -Force; Write-Host "::warning::NVIDIA check timed out for $gpu"; continue }
+            if (Test-Path $out) { Get-Content $out }
             if ($p.ExitCode -ne 0) { Write-Host "::warning::NVIDIA check failed for $gpu" }
           }
 
