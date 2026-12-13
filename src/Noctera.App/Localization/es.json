@@ -820,8 +820,8 @@
   "Sent. Every suggestion is read.": "Enviada. Se lee cada sugerencia.",
   "Couldn't save it right now. Please try again in a moment.": "No se pudo guardar ahora. Inténtalo de nuevo en un momento.",
   "WRITE ANOTHER": "ESCRIBIR OTRA",
-  "• Suggestions: share an idea or a problem from the button at the bottom left.": "• Sugerencias: comparte una idea o un problema desde el botón de abajo a la izquierda.",
-  "• Spanish now shows everywhere once chosen in Settings › Language.": "• El español ahora se muestra en todas partes al elegirlo en Ajustes › Idioma."
+  "• Spanish now shows everywhere once chosen in Settings › Language.": "• El español ahora se muestra en todas partes al elegirlo en Ajustes › Idioma.",
+  "• Suggestions: share an idea or a problem from the button at the bottom left. They now reach the Noctera inbox.": "• Sugerencias: comparte una idea o un problema desde el botón de abajo a la izquierda. Ahora llegan al buzón de Noctera."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",

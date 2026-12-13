@@ -11,9 +11,9 @@ namespace Noctera.App.Platform;
 public sealed class GoogleFormSender : ISuggestionSender
 {
     // From the form's "Get pre-filled link": .../forms/d/e/<FormId>/viewform?entry.<n>=...
-    private const string FormId = "";
+    private const string FormId = "1FAIpQLSeSiXWkDsYDBjO4kTcQ6lMXz2gInlYT75LawsINszX8GsLRWA";
     private const string KindEntry = "";
-    private const string TextEntry = "";
+    private const string TextEntry = "1055914058";
     private const string ContactEntry = "";
     private const string VersionEntry = "";
 
@@ -24,7 +24,11 @@ public sealed class GoogleFormSender : ISuggestionSender
     public async Task<bool> SendAsync(Suggestion s, CancellationToken ct = default)
     {
         if (!IsReady) return false;
-        var fields = new Dictionary<string, string> { [$"entry.{TextEntry}"] = s.Text };
+        // The form has one question; what kind it is, who wrote it and the version go in the same answer.
+        var text = $"[{s.KindText}]\n\n{s.Text}\n\n";
+        if (ContactEntry.Length == 0 && !string.IsNullOrWhiteSpace(s.Contact)) text += $"Contact: {s.Contact}\n";
+        text += $"Noctera {s.Version} · {s.At:d MMM yyyy HH:mm}";
+        var fields = new Dictionary<string, string> { [$"entry.{TextEntry}"] = text };
         if (KindEntry.Length > 0) fields[$"entry.{KindEntry}"] = s.KindText;
         if (ContactEntry.Length > 0 && !string.IsNullOrWhiteSpace(s.Contact)) fields[$"entry.{ContactEntry}"] = s.Contact!;
         if (VersionEntry.Length > 0) fields[$"entry.{VersionEntry}"] = s.Version;
