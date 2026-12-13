@@ -7,8 +7,8 @@ public class GameSessionTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 12, 12, 20, 0, 0, TimeSpan.Zero);
 
-    private static HeatReading R(double gpuUse, double temp, double cpu, GpuLimit limits = GpuLimit.PowerCap, bool cpuHot = false) =>
-        new(DateTime.Now, cpu, 120, 3000, cpuHot, new GpuReading(temp, 1900, 2100, 200, 220, gpuUse, 50, limits));
+    private static HeatReading R(double gpuUse, double temp, double thread, GpuLimit limits = GpuLimit.PowerCap, bool cpuHot = false) =>
+        new(DateTime.Now, 100, 120, 3000, cpuHot, new GpuReading(temp, 1900, 2100, 200, 220, gpuUse, 50, limits), thread);
 
     [Fact]
     public void A_session_sums_up_load_and_heat_and_says_what_set_the_pace()
@@ -21,20 +21,33 @@ public class GameSessionTests
         Assert.Equal(TimeSpan.FromMinutes(45), s.Length);
         Assert.Equal(97, s.GpuUseAvg);
         Assert.Equal(72, s.GpuTempPeak);
-        Assert.Equal(40, s.CpuUsePeak);
-        Assert.StartsWith("The graphics card set the pace", s.Verdict);
+        Assert.Equal(35, s.BusiestThreadAvg);
+        Assert.Equal(40, s.BusiestThreadPeak);
+        Assert.Equal(GameRating.GpuMaxed, s.Rating);
+        Assert.Equal("Working at full power", s.Headline);
     }
 
     [Theory]
-    [InlineData(55, 92, false, false, "The processor set the pace")]
-    [InlineData(45, 30, false, false, "Both had room to spare")]
-    [InlineData(98, 30, true, false, "The graphics card slowed itself down")]
-    [InlineData(60, 99, false, true, "The processor slowed itself down")]
-    public void Verdicts(double gpu, double cpu, bool gpuHot, bool cpuHot, string start)
+    [InlineData(55, 92, false, false, GameRating.CpuLimited)]
+    [InlineData(45, 30, false, false, GameRating.Headroom)]
+    [InlineData(80, 50, false, false, GameRating.Balanced)]
+    [InlineData(98, 30, true, false, GameRating.TooHot)]
+    [InlineData(60, 99, false, true, GameRating.TooHot)]
+    public void Ratings(double gpu, double thread, bool gpuHot, bool cpuHot, GameRating expected)
     {
         var rec = new GameSessionRecorder("CS2", T0);
-        for (var i = 0; i < 5; i++) rec.Add(R(gpu, 70, cpu, gpuHot ? GpuLimit.Thermal : GpuLimit.None, cpuHot));
-        Assert.StartsWith(start, rec.Finish(T0.AddMinutes(10)).Verdict);
+        for (var i = 0; i < 5; i++) rec.Add(R(gpu, 70, thread, gpuHot ? GpuLimit.Thermal : GpuLimit.None, cpuHot));
+        var s = rec.Finish(T0.AddMinutes(10));
+        Assert.Equal(expected, s.Rating);
+        Assert.False(string.IsNullOrWhiteSpace(s.Explanation));
+    }
+
+    [Fact]
+    public void Older_reports_with_the_boost_inflated_processor_figure_are_never_blamed_on_the_processor()
+    {
+        // As saved before the fix: processor "100%" all session, graphics card idling at 35%.
+        var old = new GameSession { Game = "Roblox", Started = T0, Ended = T0.AddHours(1), Readings = 900, GpuUseAvg = 35, GpuUsePeak = 83, CpuUseAvg = 100, CpuUsePeak = 100 };
+        Assert.Equal(GameRating.Headroom, old.Rating);
     }
 
     [Fact]

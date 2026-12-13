@@ -35,19 +35,36 @@ public sealed class GameReportsViewModel : ObservableObject
 public sealed record GameReportItem(GameSession S)
 {
     public string Title => S.Game;
-    public string When => $"{S.Started.LocalDateTime:ddd d MMM, HH:mm} · {Format.Duration(S.Length)}";
-    public string Verdict => S.Verdict;
+    public string When => $"{S.Started.LocalDateTime:ddd d MMM, HH:mm} · played {Format.Duration(S.Length)}";
+    public string Headline => S.Headline;
+    public string Explanation => S.Explanation;
+    /// <summary>Good, Okay or Warning: colours the headline.</summary>
+    public string Tone => S.Rating switch
+    {
+        GameRating.TooHot or GameRating.CpuLimited => "Warning",
+        GameRating.Unknown => "Okay",
+        _ => "Good",
+    };
 
-    public string Numbers
+    public IReadOnlyList<GameReportFact> Facts
     {
         get
         {
-            var parts = new List<string>();
-            if (S.GpuUseAvg is { } g) parts.Add($"Graphics card {g:0}% average, {S.GpuUsePeak:0}% peak");
-            if (S.GpuTempPeak is { } t) parts.Add($"{S.GpuTempAvg:0} °C average, {t:0} °C peak");
-            if (S.GpuPowerAvg is { } w) parts.Add($"{w:0} W");
-            if (S.CpuUseAvg is { } c) parts.Add($"Processor {c:0}% average, {S.CpuUsePeak:0}% peak");
-            return string.Join(" · ", parts);
+            var facts = new List<GameReportFact>();
+            if (S.GpuUseAvg is { } g) facts.Add(new("Graphics card", Effort(g), $"{g:0}% busy on average"));
+            if (S.BusiestThreadAvg is { } c) facts.Add(new("Processor", Effort(c), $"busiest thread {c:0}% busy on average"));
+            if (S.GpuTempPeak is { } t) facts.Add(new("Temperature", t switch { < 70 => "Cool", < 80 => "Warm", < 87 => "Hot", _ => "Very hot" }, $"{t:0} °C at its hottest"));
+            return facts;
         }
     }
+
+    private static string Effort(double percent) => percent switch
+    {
+        < 40 => "Light work",
+        < 75 => "Moderate",
+        < 90 => "Busy",
+        _ => "Flat out",
+    };
 }
+
+public sealed record GameReportFact(string Label, string Word, string Detail);

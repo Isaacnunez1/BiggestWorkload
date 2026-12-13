@@ -21,6 +21,7 @@ internal sealed class WindowsHeatSensors : IHeatSensors, IDisposable
 {
     private readonly PerformanceCounter? _use, _perf, _base;
     private readonly List<PerformanceCounter> _passive = [];
+    private readonly List<PerformanceCounter> _cores = [];
     private readonly string? _smi;
     private bool? _eventReasons;  // which field names this driver understands: newer "event", older "throttle"
     private readonly object _lock = new();
@@ -35,6 +36,15 @@ internal sealed class WindowsHeatSensors : IHeatSensors, IDisposable
             var cat = new PerformanceCounterCategory("Thermal Zone Information");
             foreach (var instance in cat.GetInstanceNames())
                 if (Counter("Thermal Zone Information", "% Passive Limit", instance) is { } c) _passive.Add(c);
+        }
+        catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { }
+        try
+        {
+            // One counter per logical processor ("0,0", "0,1", ...). Plain "% Processor Time" stays within 0-100;
+            // "% Processor Utility" counts turbo boost too, so it sits pinned at 100 on a boosting chip.
+            var cat = new PerformanceCounterCategory("Processor Information");
+            foreach (var instance in cat.GetInstanceNames().Where(i => !i.Contains("_Total")))
+                if (Counter("Processor Information", "% Processor Time", instance) is { } c) _cores.Add(c);
         }
         catch (Exception e) when (e is InvalidOperationException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { }
 
@@ -71,7 +81,9 @@ internal sealed class WindowsHeatSensors : IHeatSensors, IDisposable
             var perf = Next(_perf);
             var baseMhz = Next(_base);
             bool? limited = _passive.Count == 0 ? null : _passive.Any(c => Next(c) is > 0 and < 100);
-            return new HeatReading(DateTime.Now, use is null ? null : Math.Min(100, use.Value), perf, baseMhz is > 0 ? baseMhz : null, limited, ReadGpu());
+            var cores = _cores.Select(Next).OfType<double>().ToList();
+            double? busiest = cores.Count == 0 ? null : Math.Clamp(cores.Max(), 0, 100);
+            return new HeatReading(DateTime.Now, use is null ? null : Math.Min(100, use.Value), perf, baseMhz is > 0 ? baseMhz : null, limited, ReadGpu(), busiest);
         }
     }
 
@@ -107,6 +119,7 @@ internal sealed class WindowsHeatSensors : IHeatSensors, IDisposable
     {
         _use?.Dispose(); _perf?.Dispose(); _base?.Dispose();
         foreach (var c in _passive) c.Dispose();
+        foreach (var c in _cores) c.Dispose();
     }
 }
 
@@ -123,6 +136,6 @@ internal sealed class DemoHeatSensors : IHeatSensors
         var warm = Math.Min(1, t / 30.0);
         var gpu = new GpuReading(48 + 30 * warm + (t % 3), 2520 + 210 * (1 - warm) - (t % 4) * 15, 3105, 180 + 255 * warm, 450, 40 + 58 * warm, 35 + 40 * warm,
             warm > 0.6 ? GpuLimit.PowerCap : GpuLimit.None);
-        return new HeatReading(DateTime.Now, 92 + t % 5, 182 - 6 * warm - t % 3, 3000, false, gpu);
+        return new HeatReading(DateTime.Now, 92 + t % 5, 182 - 6 * warm - t % 3, 3000, false, gpu, 96 + t % 4);
     }
 }

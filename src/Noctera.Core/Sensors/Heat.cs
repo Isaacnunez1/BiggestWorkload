@@ -21,7 +21,11 @@ public sealed record GpuReading(double? TempC, double? ClockMhz, double? MaxCloc
 /// so 180 on a 3 GHz chip means about 5.4 GHz. Temperatures for the CPU are not read: Windows
 /// has no way to read them without installing a kernel driver.
 /// </summary>
-public sealed record HeatReading(DateTime Time, double? CpuUsePercent, double? CpuPerformancePercent, double? CpuBaseMhz, bool? CpuThermalLimit, GpuReading? Gpu)
+/// <param name="BusiestThreadPercent">How busy the single busiest processor thread was (0-100): the game's own busiest
+/// thread when Windows lets us read it, otherwise the busiest logical processor. Games lean on one or two threads, so this,
+/// not the all-core figure, shows whether the processor was holding a game back.</param>
+public sealed record HeatReading(DateTime Time, double? CpuUsePercent, double? CpuPerformancePercent, double? CpuBaseMhz, bool? CpuThermalLimit, GpuReading? Gpu,
+    double? BusiestThreadPercent = null)
 {
     public double? CpuMhz => CpuPerformancePercent is { } p && CpuBaseMhz is { } b ? p / 100 * b : null;
 }
