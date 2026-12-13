@@ -54,4 +54,21 @@ public class TranslatorTests
         Assert.Equal("Clean up", Translator.T("Clean up"));
         Assert.Null(Translator.Pair(["Clean", "up"]));
     }
+
+    [Theory]
+    [InlineData("Last scan · 19 hours ago", "Último escaneo · hace 19 horas")]
+    [InlineData("8 start with Windows · 1 turned off · 3 could wait until you open them", "8 se inician con Windows · 1 desactivada · 3 podrían esperar a que las abras")]
+    [InlineData("Rhino has three windows open. Focus one and it gets the fastest cores; the others wait in Windows' efficiency mode until you release it or close that file.", null)]
+    public void Pieces_joined_with_dots_and_number_words(string english, string? spanish)
+    {
+        Spanish();
+        try
+        {
+            var es = Translator.T(english);
+            if (spanish is not null) Assert.Equal(spanish, es);
+            Assert.DoesNotContain("three", es);
+            Assert.DoesNotContain("Last scan", es);
+        }
+        finally { Translator.SetLanguage(Translator.English); }
+    }
 }

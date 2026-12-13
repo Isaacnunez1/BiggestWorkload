@@ -105,18 +105,18 @@ public sealed class HeatViewModel : ObservableObject
         var tiles = new List<HeatTile>();
         if (r.Gpu is { } g)
         {
-            tiles.Add(new("GRAPHICS TEMPERATURE", g.TempC is { } t ? $"{t:0} °C" : "—",
+            tiles.Add(new("GPU TEMPERATURE", g.TempC is { } t ? $"{t:0} °C" : "—",
                 g.Limits.HasFlag(GpuLimit.Thermal) ? "Slowing down from heat" : g.FanPercent is { } f ? $"Fans {f:0}%" : ""));
-            tiles.Add(new("GRAPHICS SPEED", g.ClockMhz is { } c ? $"{c:0} MHz" : "—",
-                g.UsePercent is { } u ? $"{u:0}% busy" + (g.MaxClockMhz is { } m ? $" · up to {m:0}" : "") : ""));
-            tiles.Add(new("GRAPHICS POWER", g.PowerW is { } w ? $"{w:0} W" : "—",
+            tiles.Add(new("GPU CLOCK", g.ClockMhz is { } c ? $"{c / 1000:0.00} GHz" : "—",
+                g.UsePercent is { } u ? $"{u:0}% busy" + (g.MaxClockMhz is { } m ? $" · up to {m / 1000:0.0} GHz" : "") : ""));
+            tiles.Add(new("GPU POWER", g.PowerW is { } w ? $"{w:0} W" : "—",
                 g.PowerLimitW is { } l ? $"of {l:0} W" + (g.Limits.HasFlag(GpuLimit.PowerCap) ? " · at its limit" : "") : ""));
         }
         else
             tiles.Add(new("GRAPHICS", "—", hasGpu ? "NVIDIA's tool did not answer" : "Readings need an NVIDIA card"));
-        tiles.Add(new("PROCESSOR SPEED", r.CpuMhz is { } mhz ? $"{mhz / 1000:0.0} GHz" : "—",
+        tiles.Add(new("CPU SPEED", r.CpuMhz is { } mhz ? $"{mhz / 1000:0.0} GHz" : "—",
             r.CpuBaseMhz is { } b ? $"Rated {b / 1000:0.0} GHz base" + (r.CpuThermalLimit == true ? " · thermal limit" : "") : ""));
-        tiles.Add(new("PROCESSOR LOAD", r.CpuUsePercent is { } cu ? $"{cu:0}%" : "—", "All cores"));
+        tiles.Add(new("CPU LOAD", r.CpuUsePercent is { } cu ? $"{cu:0}%" : "—", "All cores"));
 
         if (Tiles.Count != tiles.Count) { Tiles.Clear(); foreach (var t in tiles) Tiles.Add(t); }
         else for (var i = 0; i < tiles.Count; i++) if (Tiles[i] != tiles[i]) Tiles[i] = tiles[i];

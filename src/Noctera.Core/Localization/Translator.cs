@@ -140,13 +140,15 @@ public static class Translator
             if (tokens.Length == 0) { Exact[en] = es; continue; }
             var literal = Token.Replace(en, "");
             if (literal.Count(char.IsLetter) < 3) continue; // "{0} {1}" would match anything
+            // A blank stays inside one piece of "a · b" text, unless the sentence itself has a "·" or a line break.
+            var blank = en.Contains('·') || en.Contains('\n') ? ".*?" : @"[^·\n]*?";
             var pattern = "^";
             var last = 0;
             foreach (Match m in Token.Matches(en))
             {
                 pattern += Regex.Escape(en[last..m.Index]);
                 var i = Array.IndexOf(tokens, m.Value);
-                pattern += pattern.Contains($"(?<t{i}>") ? $@"\k<t{i}>" : $"(?<t{i}>.*?)";
+                pattern += pattern.Contains($"(?<t{i}>") ? $@"\k<t{i}>" : $"(?<t{i}>{blank})";
                 last = m.Index + m.Length;
             }
             pattern += Regex.Escape(en[last..]) + "$";
@@ -158,6 +160,6 @@ public static class Translator
             RunPairs[e.Name] = (e.Value.GetString() ?? e.Name).Split('|');
     }
 
-    private static int LiteralLength(Pattern p) => Regex.Replace(p.Regex.ToString(), @"\(\?<t\d+>\.\*\?\)|\\k<t\d+>", "").Length;
+    private static int LiteralLength(Pattern p) => Regex.Replace(p.Regex.ToString(), @"\(\?<t\d+>(\.\*\?|\[\^·\\n\]\*\?)\)|\\k<t\d+>", "").Length;
 }
 
