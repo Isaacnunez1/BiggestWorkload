@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write   # to publish releases that the in-app updater reads
 
+# One run at a time per branch: two runs pushing gh-pages and ci-screenshots together fail.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   windows:
     runs-on: windows-latest
