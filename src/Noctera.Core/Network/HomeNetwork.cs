@@ -77,6 +77,8 @@ public static class HomeNetwork
         new("Arris", ["arris", "surfboard", "tg16", "tg24", "tg32"], null, "Gateway › Connection › Wi-Fi (or Wireless › Radio)", null, null, IspBox: true),
         new("Sagemcom", ["sagemcom", "fast"], null, "Wi-Fi › Advanced settings", null, null, IspBox: true),
         new("Xfinity", ["xfinity", "comcast"], "Xfinity app", "Gateway › Connection › Wi-Fi", null, null, IspBox: true),
+        // Spectrum's routers (made by Askey and Sagemcom) are run from the customer's account: channels are automatic, there is no QoS.
+        new("Spectrum", ["spectrum", "charter", "sax1v1", "sax2v1", "sac2v1", "rac2v1", "askey"], "My Spectrum app", null, null, null, IspBox: true),
         new("Nokia", ["nokia", "g-240", "g-2425"], null, "Network › Wireless (2.4GHz or 5GHz)", null, null, IspBox: true),
         new("Sercomm", ["sercomm"], null, "Wi-Fi › Advanced", null, null, IspBox: true),
     ];
@@ -128,7 +130,7 @@ public static class HomeNetwork
         ("linksys", "Linksys"), ("d-link", "D-Link"), ("dlink", "D-Link"), ("fritz", "FRITZ!Box"), ("fritz!box", "FRITZ!Box"),
         ("ubiquiti", "Ubiquiti UniFi"), ("unifi", "Ubiquiti UniFi"), ("mikrotik", "MikroTik"), ("routeros", "MikroTik"), ("xiaomi", "Xiaomi"),
         ("tenda", "Tenda"), ("huawei", "Huawei"), ("zte", "ZTE"), ("zxhn", "ZTE"), ("technicolor", "Technicolor"), ("arris", "Arris"),
-        ("surfboard", "Arris"), ("sagemcom", "Sagemcom"), ("xfinity", "Xfinity"), ("nokia", "Nokia"), ("sercomm", "Sercomm"),
+        ("surfboard", "Arris"), ("sagemcom", "Sagemcom"), ("xfinity", "Xfinity"), ("spectrum", "Spectrum"), ("charter", "Spectrum"), ("askey", "Spectrum"), ("nokia", "Nokia"), ("sercomm", "Sercomm"),
     ];
 
     /// <summary>
@@ -194,7 +196,7 @@ public static class HomeNetwork
                 else if (guide is { Channel: null })
                     steps.Add(new("channel", $"Crowded channel ({others} networks nearby)", $"Your {brand} shares channel {link.Channel} with {others} neighbors. It picks channels itself: restart it from the {guide.App ?? "app"} so it looks again; channel {best} is the quietest here right now.", WifiCheckState.Problem));
                 else
-                    steps.Add(new("channel", $"Set the {band} channel to {best}", $"Your router shares channel {link.Channel} with {others} neighbors and every device at home waits its turn. Channel {best} is the quietest here. {Where(guide?.Channel ?? "Wireless or Wi-Fi settings › Channel")} Devices reconnect by themselves within a minute.", WifiCheckState.Problem));
+                    steps.Add(new("channel", $"Set the {band} channel to {best}", $"Your router shares channel {link.Channel} with {others} neighbors and every device at home waits its turn. Channel {best} is the quietest here. {Where(guide?.Channel ?? "Wireless or Wi-Fi settings › Channel")} Devices reconnect by themselves within a minute.{(guide is null ? " If there's no channel setting, the router picks channels itself: restart it (unplug it for 30 seconds) so it looks again." : "")}", WifiCheckState.Problem));
             }
 
             // Only 2.4 GHz: everyone at home is on the slow, crowded band.

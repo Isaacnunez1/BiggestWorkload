@@ -1353,7 +1353,8 @@
   "NVIDIA driver {0}": "Controlador NVIDIA {0}",
   "installed just now": "recién instalado",
   "installed just now.": "recién instalado.",
-  "If the browser warns that the connection isn't private, that's normal for routers: choose Advanced, then continue to {0}.": "Si el navegador avisa que la conexión no es privada, es normal en los routers: elige Configuración avanzada y luego continúa a {0}."
+  "If the browser warns that the connection isn't private, that's normal for routers: choose Advanced, then continue to {0}.": "Si el navegador avisa que la conexión no es privada, es normal en los routers: elige Configuración avanzada y luego continúa a {0}.",
+  "If there's no channel setting, the router picks channels itself: restart it (unplug it for 30 seconds) so it looks again.": "Si no hay un ajuste de canal, el router elige los canales por su cuenta: reinícialo (desconéctalo 30 segundos) para que vuelva a buscar."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",

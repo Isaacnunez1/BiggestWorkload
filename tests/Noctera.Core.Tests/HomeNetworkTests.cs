@@ -113,4 +113,17 @@ public class HomeNetworkTests
         // Words that only contain a brand don't count.
         Assert.Null(HomeNetwork.BrandIn("<style>a{text-decoration:none}</style><p>Grandeco Teendance</p>", ["nginx"]).Maker);
     }
+
+    [Fact]
+    public void Spectrum_gets_steps_its_routers_can_do()
+    {
+        Assert.Equal("Spectrum", HomeNetwork.BrandIn("<title>Spectrum</title>", []).Maker);
+        Assert.Equal("Spectrum", HomeNetwork.GuideFor(new RouterInfo("192.168.1.1", "Askey", "SAX1V1K"))!.Brand);
+        var link = new WifiLink("Wifi", 2437, 58, 144, 130, "Wi-Fi 6");
+        WifiNeighbour[] around = [new("Wifi", 2437, 58), new("A", 2437, 66), new("B", 2442, 51), new("C", 2432, 44), new("D", 2437, 38)];
+        var steps = HomeNetwork.Steps(new(new RouterInfo("192.168.1.1", "Spectrum", null), new BusyTest(13, 48, 83, 458, 25), 6, link, around));
+        Assert.Contains("rarely have a setting", Assert.Single(steps, s => s.Id == "qos").Text);
+        Assert.Contains("restart it from the My Spectrum app", Assert.Single(steps, s => s.Id == "channel").Text);
+        Assert.Equal("Router updates come from your provider", Assert.Single(steps, s => s.Id == "firmware").Title);
+    }
 }
