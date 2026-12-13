@@ -666,7 +666,7 @@
   "Measuring what can be cleared…": "Midiendo lo que se puede borrar…",
   "Not touched: Documents, Desktop, Downloads, Pictures, Videos, Music, the Recycle Bin, and anything outside the folders listed above.": "No se toca: Documentos, Escritorio, Descargas, Imágenes, Videos, Música, la Papelera de reciclaje ni nada fuera de las carpetas de arriba.",
   "Backups, autosaves and caches from Rhino, ZBrush, Blender and Unreal. Some are worth keeping, so nothing is ticked for you: open a group and choose. Files go to the Recycle Bin.": "Respaldos, guardados automáticos y cachés de Rhino, ZBrush, Blender y Unreal. Algunos merecen conservarse, así que no hay nada marcado: abre un grupo y elige. Los archivos van a la Papelera de reciclaje.",
-  "LOOK AGAIN": "REVISAR DE NUEVO",
+  "LOOK AGAIN": "BUSCAR DE NUEVO",
   "SHOW": "VER",
   "READINGS": "MEDICIONES",
   "Only real measurements from this PC, never estimates. The first reading is taken automatically the first time Noctera opens. Game frame rates are in Focus › Game reports.": "Solo mediciones reales de esta PC, nunca estimaciones. La primera medición se hace automáticamente la primera vez que se abre Noctera. Los FPS de los juegos están en Enfoque › Informes de juego.",
@@ -1011,7 +1011,27 @@
   "ALSO SUPPORTED": "TAMBIÉN COMPATIBLES",
   "Not found on this PC. Start one once, so it creates its settings, and it shows up here.": "No están en esta PC. Abre uno una vez para que cree sus ajustes y aparecerá aquí.",
   "Noctera changes only the settings each game's own menu writes, never game files, so anti-cheat has nothing to object to. Want another game? Send it from Suggestions.": "Noctera solo cambia los ajustes que escribe el propio menú de cada juego, nunca los archivos del juego, así que el anticheat no tiene nada que objetar. ¿Quieres otro juego? Pídelo desde Sugerencias.",
-  "Lighting and shadows cost the most frames in {0}; this level keeps it smooth on this PC.": "La iluminación y las sombras son lo que más FPS cuesta en {0}; este nivel lo mantiene fluido en esta PC."
+  "Lighting and shadows cost the most frames in {0}; this level keeps it smooth on this PC.": "La iluminación y las sombras son lo que más FPS cuesta en {0}; este nivel lo mantiene fluido en esta PC.",
+  "Copies, crash recovery, storage, duplicates, undo": "Copias, recuperación, almacenamiento, duplicados, deshacer",
+  "Duplicates": "Duplicados",
+  "The same render, export or download saved twice or more. One copy of each always stays; the others can go to the Recycle Bin, so nothing is lost by mistake.": "El mismo render, exportación o descarga guardado dos veces o más. Siempre se queda una copia de cada uno; las demás pueden ir a la Papelera de reciclaje, así que nada se pierde por error.",
+  "FIND DUPLICATES": "BUSCAR DUPLICADOS",
+  "Looks in {0}. Only files of 1 MB or more, and only exact copies: every byte the same, whatever the name.": "Busca en {0}. Solo archivos de 1 MB o más, y solo copias exactas: cada byte igual, tenga el nombre que tenga.",
+  "Desktop, Documents, Downloads, Pictures, Videos, Music, your project folders": "Escritorio, Documentos, Descargas, Imágenes, Videos, Música y tus carpetas de proyectos",
+  "Looking… Files are compared by size first, so most are never opened.": "Buscando… Los archivos se comparan primero por tamaño, así que la mayoría ni se abre.",
+  "Looking… {0}.": "Buscando… {0}.",
+  "{0} files looked at": "{0} archivos revisados",
+  "Comparing {0} of {1} possible matches": "Comparando {0} de {1} posibles coincidencias",
+  "No duplicates. Every file of 1 MB or more in these folders is one of a kind.": "Sin duplicados. Cada archivo de 1 MB o más en estas carpetas es único.",
+  "The oldest copy of each is marked as the original. Recycle the others, or keep any you need where they are: nothing is removed by itself.": "La copia más antigua de cada uno se marca como original. Recicla las demás, o deja donde están las que necesites: nada se borra solo.",
+  "Every duplicate found is in the Recycle Bin. Empty it to get the space back.": "Todos los duplicados encontrados están en la Papelera de reciclaje. Vacíala para recuperar el espacio.",
+  "One file is kept more than once · {0} to free": "Un archivo está guardado más de una vez · {0} para liberar",
+  "{0} files are kept more than once · {1} to free": "{0} archivos están guardados más de una vez · {1} para liberar",
+  "{0} each · {1} copies · {2} to free": "{0} cada uno · {1} copias · {2} para liberar",
+  "Changed {0}": "Modificado {0}",
+  "ORIGINAL": "ORIGINAL",
+  "IN THE RECYCLE BIN": "EN LA PAPELERA",
+  "This copy, or the others, changed since the search. Look again before removing anything.": "Esta copia, o las demás, cambiaron desde la búsqueda. Busca de nuevo antes de quitar nada."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",
@@ -1029,6 +1049,7 @@
   "Game|settings": "Ajustes|de juego",
   "Heat|check": "Control|de calor",
   "Your|suggestions": "Tus|sugerencias",
-  "Quiet|Windows": "Windows|tranquilo"
+  "Quiet|Windows": "Windows|tranquilo",
+  "Duplicate|files": "Archivos|duplicados"
  }
 }

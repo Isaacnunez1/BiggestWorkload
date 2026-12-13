@@ -37,6 +37,7 @@ public sealed class MainViewModel : ObservableObject
         Games = new GamesViewModel(services, () => Overview.Profile);
         Reports = new GameReportsViewModel(services.Sessions, settings);
         Storage = new StorageViewModel(services.IsDemo);
+        Duplicates = new DuplicatesViewModel(services.IsDemo, services.Snapshots);
         SharedDrives = new SharedDrivesViewModel(services.IsDemo, services.Snapshots);
         Recover = new RecoverViewModel(services.IsDemo, System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"Noctera-demo-{Environment.ProcessId}", "Recover"));
         Proof = new ProofViewModel(services, () => Overview.Profile);
@@ -70,6 +71,7 @@ public sealed class MainViewModel : ObservableObject
             Tab("snapshots", "Your projects", Snapshots),
             Tab("recover", "Recover", Recover),
             Tab("storage", "Storage", Storage),
+            Tab("duplicates", "Duplicates", Duplicates),
             Tab("restore", "Undo changes", RestorePoints),
         ]));
         Add("settings", settings);
@@ -81,7 +83,7 @@ public sealed class MainViewModel : ObservableObject
             new("home", "Home", "Your PC at a glance", "M3,11 L12,3 L21,11 M5.5,9 L5.5,21 L18.5,21 L18.5,9 M10,21 L10,15 L14,15 L14,21"),
             new("speed", "Speed up", "Fixes, clean up, quiet Windows", "M13,2 L4,14 L11,14 L10,22 L20,9 L13,9 Z"),
             new("focus", "Focus", "Your apps and games, at their best", "M12,3 A9,9 0 1 1 11.99,3 Z M12,8 A4,4 0 1 1 11.99,8 Z M12,11.2 A0.8,0.8 0 1 1 11.99,11.2 Z"),
-            new("backups", "Backups", "Copies, crash recovery, storage, undo", "M8,3 L19,3 L19,16 L8,16 Z M5,7 L5,20 L15,20"),
+            new("backups", "Backups", "Copies, crash recovery, storage, duplicates, undo", "M8,3 L19,3 L19,16 L8,16 Z M5,7 L5,20 L15,20"),
         ];
         Overview.Findings.CollectionChanged += (_, _) => Sections[1].NeedsAttention = Overview.HasFindings;
 
@@ -120,6 +122,7 @@ public sealed class MainViewModel : ObservableObject
     public RecoverViewModel Recover { get; }
     public SharedDrivesViewModel SharedDrives { get; }
     public StorageViewModel Storage { get; }
+    public DuplicatesViewModel Duplicates { get; }
     public SuggestionsViewModel Suggestions { get; }
     public ICommand NavigateCommand { get; }
     public IReadOnlyList<NavSection> Sections { get; }

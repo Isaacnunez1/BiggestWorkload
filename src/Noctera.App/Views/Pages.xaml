@@ -901,6 +901,62 @@
         </ScrollViewer>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type vm:DuplicatesViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <TextBlock Style="{StaticResource Display}"><Run Text="Duplicate" /> <Run Text="files" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,20" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
+                           Text="The same render, export or download saved twice or more. One copy of each always stays; the others can go to the Recycle Bin, so nothing is lost by mistake." />
+                <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="{Binding FindText}" Style="{StaticResource PrimaryButton}" Command="{Binding FindCommand}" VerticalAlignment="Center"
+                                Margin="20,0,0,0" AutomationProperties.Name="Find duplicates" />
+                        <StackPanel>
+                            <TextBlock Text="{Binding Summary}" FontFamily="{StaticResource Serif}" FontSize="20" Foreground="{StaticResource TextBright}" TextWrapping="Wrap" Margin="0,0,0,4"
+                                       Visibility="{Binding HasResults, Converter={StaticResource Visible}}" />
+                            <TextBlock Text="{Binding Status}" Style="{StaticResource BodyText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:DuplicateGroup}">
+                            <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontFamily="{StaticResource Serif}" FontSize="20" Foreground="{StaticResource TextBright}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Sage}" Margin="0,2,0,8" />
+                                    <ItemsControl ItemsSource="{Binding Copies}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:DuplicateCopy}">
+                                                <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,10">
+                                                    <StackPanel>
+                                                        <DockPanel>
+                                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Tag}" Style="{StaticResource Eyebrow}" FontSize="10" VerticalAlignment="Center" Margin="0,0,16,0" />
+                                                                <Button Content="SHOW" Style="{StaticResource LinkButton}" Command="{Binding ShowCommand}" Margin="0,0,16,0" />
+                                                                <Button Content="{Binding RecycleText}" Style="{StaticResource LinkButton}" Command="{Binding RecycleCommand}" AutomationProperties.Name="{Binding RecycleName}"
+                                                                        Visibility="{Binding CanRecycle, Converter={StaticResource Visible}}" />
+                                                            </StackPanel>
+                                                            <StackPanel Margin="0,0,20,0">
+                                                                <TextBlock Text="{Binding FileName}" Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock FontSize="11" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"><Run Text="{Binding Folder, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding When, Mode=OneWay}" /></TextBlock>
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                        <TextBlock Text="{Binding Message}" Foreground="{StaticResource Amber}" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="{Binding HasMessage, Converter={StaticResource Visible}}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vm:GameReportsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
