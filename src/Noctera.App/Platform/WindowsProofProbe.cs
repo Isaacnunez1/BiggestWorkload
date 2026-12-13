@@ -110,6 +110,7 @@ internal sealed class WindowsProofProbe : IProofProbe
 
         using var blender = Process.Start(start);
         if (blender is null) return null;
+        ProcessWatcher.Ignore(blender.Id);
         _ = blender.StandardError.ReadToEndAsync(ct); // keep the pipe drained
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromMinutes(5));
@@ -127,6 +128,12 @@ internal sealed class WindowsProofProbe : IProofProbe
             try { blender.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
             if (ct.IsCancellationRequested) throw;
             return null;
+        }
+        finally
+        {
+            // Kept hidden a little longer than it runs, so the watcher's next look can't catch it on the way out.
+            var pid = blender.Id;
+            _ = Task.Delay(TimeSpan.FromSeconds(10)).ContinueWith(_ => ProcessWatcher.Forget(pid), TaskScheduler.Default);
         }
         return seconds;
     }

@@ -233,13 +233,36 @@ Toggle-Box $root 'Empty the Recycle Bin too'
 Start-Sleep -Milliseconds 500
 Save-Shot $p 'clean-up-recycle-bin-on'
 Toggle-Box $root 'Empty the Recycle Bin too'
+Click-Button $root 'Select all'
+Start-Sleep -Milliseconds 300
+Click-Button $root 'Select all'
+
+# Work mode: the recent list starts folded away.
+Go $root 'Focus' 'Work mode'
+Start-Sleep -Seconds 1
+Click-Button $root 'Show recent work modes'
+Start-Sleep -Milliseconds 500
+Save-Shot $p 'work-mode-recent'
 
 Click-Button $root 'Settings'
 Start-Sleep -Seconds 1
 Save-Shot $p 'settings'
-Toggle-Box $root 'Update automatically'
-Start-Sleep -Milliseconds 300
-Toggle-Box $root 'Update automatically'
+
+# Language: Spanish straight away, then back to English.
+Click-Button $root 'Español'
+Start-Sleep -Seconds 1
+Save-Shot $p 'settings-spanish'
+Click-Button $root 'Home'
+Start-Sleep -Seconds 1
+Save-Shot $p 'overview-spanish'
+Go $root 'Speed up' 'Clean up'
+Start-Sleep -Seconds 1
+Save-Shot $p 'clean-up-spanish'
+Click-Button $root 'Settings'
+Start-Sleep -Seconds 1
+Click-Button $root 'English'
+Start-Sleep -Seconds 1
+Save-Shot $p 'settings-english-again'
 
 $p.Refresh()
 if ($p.HasExited) { throw "Noctera exited while being used (code $($p.ExitCode))." }

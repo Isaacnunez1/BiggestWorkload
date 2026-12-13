@@ -1,3 +1,4 @@
+using Noctera.Core.Localization;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
@@ -53,7 +54,24 @@ public sealed class SettingsViewModel : ObservableObject
 
     public bool CloseToTray { get => _s.CloseToTray; set => Save(_s with { CloseToTray = value }); }
     public bool CheckForUpdates { get => _s.CheckForUpdates; set => Save(_s with { CheckForUpdates = value }); }
-    public bool AutoUpdate { get => _s.AutoUpdate; set => Save(_s with { AutoUpdate = value }); }
+    /// <summary>The language Noctera is shown in. Changes straight away.</summary>
+    public bool IsSpanish
+    {
+        get => _s.Language == Translator.Spanish;
+        set
+        {
+            Save(_s with { Language = value ? Translator.Spanish : Translator.English });
+            Translator.SetLanguage(_s.Language);
+            Raise(nameof(IsEnglish));
+        }
+    }
+    public bool IsEnglish { get => !IsSpanish; set => IsSpanish = !value; }
+    public ICommand UseEnglishCommand => new RelayCommand(() => IsSpanish = false);
+    public ICommand UseSpanishCommand => new RelayCommand(() => IsSpanish = true);
+
+    /// <summary>A few plain lines on what this version changed.</summary>
+    public string WhatsNew => AppInfo.WhatsNew;
+    public bool HasWhatsNew => WhatsNew.Length > 0;
 
     public AvailableUpdate? Update
     {
@@ -85,7 +103,7 @@ public sealed class SettingsViewModel : ObservableObject
         try { _store.Save(s); } catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { Error = "Could not save settings: " + e.Message; }
         Raise(nameof(CloseToTray));
         Raise(nameof(CheckForUpdates));
-        Raise(nameof(AutoUpdate));
+        Raise(nameof(IsSpanish));
     }
 
     /// <summary>Checks at most about once a day on its own; "Check now" always checks.</summary>
@@ -114,12 +132,12 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// As Noctera starts: when automatic updates are on and the PC is quiet, downloads and installs a new version
+    /// As Noctera starts (always: every copy stays on the newest version), when the PC is quiet, downloads and installs a new version
     /// without asking, and Noctera reopens on its own. True when that has begun (Noctera is closing).
     /// </summary>
     public async Task<bool> UpdateOnStartAsync(Func<bool> quiet, bool reopenInTray)
     {
-        if (_demo || !_s.AutoUpdate || !Install.IsInstalled) return false;
+        if (_demo || !Install.IsInstalled) return false;
         await CheckAsync(manual: true);
         if (Update is not { } u || !quiet()) return false;
         var version = u.Version.ToString(3);

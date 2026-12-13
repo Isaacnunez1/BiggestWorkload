@@ -1,0 +1,57 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Noctera.Core.Localization;
+using Xunit;
+
+namespace Noctera.Core.Tests;
+
+public class TranslatorTests
+{
+    private static string DictionaryFile()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "src", "Noctera.App", "Localization", "es.json")))
+            dir = dir.Parent;
+        return Path.Combine(dir!.FullName, "src", "Noctera.App", "Localization", "es.json");
+    }
+
+    private static void Spanish()
+    {
+        var file = DictionaryFile();
+        Translator.UseDictionary(() => File.ReadAllText(file));
+        Translator.SetLanguage(Translator.Spanish);
+    }
+
+    [Fact]
+    public void Every_translation_keeps_its_placeholders()
+    {
+        using var doc = JsonDocument.Parse(File.ReadAllText(DictionaryFile()));
+        var token = new Regex(@"\{[^{}]+\}");
+        foreach (var e in doc.RootElement.GetProperty("strings").EnumerateObject())
+        {
+            var en = token.Matches(e.Name).Select(m => m.Value).ToHashSet();
+            var es = token.Matches(e.Value.GetString()!).Select(m => m.Value).ToHashSet();
+            Assert.True(en.SetEquals(es), $"\"{e.Name}\" and its translation have different placeholders.");
+        }
+    }
+
+    [Fact]
+    public void Translates_fixed_text_sentences_with_numbers_and_dates()
+    {
+        Spanish();
+        Assert.Equal("Limpieza", Translator.T("Clean up"));
+        Assert.Equal("  SELECCIONAR TODO ", Translator.T("  SELECT ALL "));
+        Assert.Equal("12 archivos", Translator.T("12 files"));
+        Assert.Equal("Activado. 4 copias de 2 archivos, usando 1.2 GB.", Translator.T("On. 4 copies of 2 files, using 1.2 GB."));
+        Assert.Equal("Actualizado 13 dic", Translator.T("Updated 13 Dec"));
+        Assert.Equal("Activo durante 5 min desde hace un minuto.", Translator.T("Active for 5 min since a minute ago."));
+        Assert.Equal("3 mejoras encontradas.", Translator.T("3 refinements found."));
+        Assert.Equal("Una pantalla de 180 Hz funcionando a 60 Hz", Translator.T("A 180 Hz display held at 60 Hz"));
+        Assert.Equal("Blender · usado hoy", Translator.T("Blender · used today"));
+        Assert.Equal("Something nobody wrote", Translator.T("Something nobody wrote"));
+        Assert.Equal(["Limpieza", ""], Translator.Pair(["Clean", "up"])!);
+        Translator.SetLanguage(Translator.English);
+        Assert.Equal("Clean up", Translator.T("Clean up"));
+        Assert.Null(Translator.Pair(["Clean", "up"]));
+    }
+}

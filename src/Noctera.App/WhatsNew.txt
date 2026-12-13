@@ -1,0 +1,4 @@
+• Noctera now speaks Spanish: choose it in Settings › Language.
+• Before and after no longer mistakes its own test for you opening Blender.
+• Clean up has Select all; Work mode's recent list folds away.
+• Simpler Project snapshots, and full text on the Home tiles.

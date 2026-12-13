@@ -22,6 +22,19 @@ public static class AppInfo
     /// <summary>A quiet, readable line for the version, e.g. "Updated 13 December 2026". The full number is in the tooltip.</summary>
     public static string VersionText => BuildDate is { } d ? $"Updated {d:d MMMM yyyy}" : $"Release {Version.Build}";
 
+    /// <summary>What this version changed, in a few plain lines (WhatsNew.txt, also used as the release notes).</summary>
+    public static string WhatsNew { get; } = ReadWhatsNew();
+
+    private static string ReadWhatsNew()
+    {
+        try
+        {
+            using var s = typeof(AppInfo).Assembly.GetManifestResourceStream("Noctera.App.WhatsNew.txt");
+            return s is null ? "" : new System.IO.StreamReader(s).ReadToEnd().Trim();
+        }
+        catch (System.IO.IOException) { return ""; }
+    }
+
     /// <summary>The short form under the sidebar, e.g. "Updated 13 Dec".</summary>
     public static string VersionShort => BuildDate is { } d ? $"Updated {d:d MMM}" : $"Release {Version.Build}";
 }

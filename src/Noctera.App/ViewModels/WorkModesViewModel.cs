@@ -135,6 +135,14 @@ public sealed class WorkModesViewModel : ObservableObject
     public bool IsActive => _controller.Session is not null;
     public bool HasApps => Apps.Count > 0;
     public bool HasHistory => History.Count > 0;
+
+    private bool _showHistory;
+    /// <summary>The Recent list starts folded away; its header opens it.</summary>
+    public bool ShowHistory { get => _showHistory; set { Set(ref _showHistory, value); Raise(nameof(HistoryArrowAngle)); } }
+    public double HistoryArrowAngle => ShowHistory ? 180 : 0;
+    public string HistoryHeading => $"RECENT · {History.Count}";
+    public System.Windows.Input.ICommand ToggleHistoryCommand => _toggleHistory ??= new RelayCommand(_ => ShowHistory = !ShowHistory);
+    private System.Windows.Input.ICommand? _toggleHistory;
     public string SwitchText => Enabled ? "ON" : "OFF";
     public string BackgroundList => string.Join(", ", BackgroundApps.Known.Values.Distinct());
 
@@ -182,7 +190,7 @@ public sealed class WorkModesViewModel : ObservableObject
 
         UpdateOffer();
         foreach (var n in new[] { nameof(Enabled), nameof(Games), nameof(RaisePriority), nameof(PowerPlan), nameof(QuietBackground),
-                     nameof(IsActive), nameof(HasApps), nameof(HasHistory), nameof(SwitchText), nameof(Status) })
+                     nameof(IsActive), nameof(HasApps), nameof(HasHistory), nameof(HistoryHeading), nameof(SwitchText), nameof(Status) })
             Raise(n);
     }
 

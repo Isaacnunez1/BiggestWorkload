@@ -1,3 +1,4 @@
+using Noctera.Core.Localization;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Threading;
@@ -52,6 +53,8 @@ public partial class App : Application
         var settings = new SettingsViewModel(new AppSettingsStore(demo
             ? System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"Noctera-demo-{Environment.ProcessId}", "settings.json")
             : AppSettingsStore.DefaultFile), demo);
+        ScreenTranslator.Install();
+        Translator.SetLanguage(settings.Current.Language);
         _main = new MainViewModel(services, settings);
         _window = new MainWindow { DataContext = _main };
         _window.Closing += OnWindowClosing;
@@ -68,7 +71,7 @@ public partial class App : Application
             _tray.Note(offer.Title, offer.IsGame ? "Open Noctera to use Work mode for games." : $"Open Noctera to use Work mode for {offer.Name}.");
         };
 
-        _main.TuneUp.Done += summary => _tray.Note("Weekly tune-up done", summary + ". Details in Noctera.");
+        _main.TuneUp.Done += summary => _tray.Note("Weekly tune-up done", Translator.T(summary) + Translator.T(". Details in Noctera."));
         _main.Games.AutoMatched += names => _tray.Note(
             $"{string.Join(", ", names)} matched to this PC",
             "Noctera set the game's own settings for this PC. To go back, use Backups › Undo changes.");
@@ -93,7 +96,7 @@ public partial class App : Application
         services.HeatWatch.Alert += alert => Dispatcher.BeginInvoke(() =>
         {
             _main.Heat.Refresh();
-            _tray?.Note(alert.Title, alert.Message + " Click for what to do.", () => { ShowWindow(); _main.Navigate("heat"); });
+            _tray?.Note(alert.Title, Translator.T(alert.Message) + " " + Translator.T("Click for what to do."), () => { ShowWindow(); _main.Navigate("heat"); });
         });
         services.HeatWatch.Start();
         services.Snapshots.Start();
@@ -191,7 +194,7 @@ public partial class App : Application
     private static void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         MessageBox.Show(
-            "Something went wrong, and Noctera stopped what it was doing. Nothing was changed without a restore point.\n\n" + e.Exception.Message,
+            Translator.T("Something went wrong, and Noctera stopped what it was doing. Nothing was changed without a restore point.") + "\n\n" + e.Exception.Message,
             "Noctera", MessageBoxButton.OK, MessageBoxImage.Warning);
         e.Handled = true;
     }

@@ -259,7 +259,7 @@ internal sealed class WmiHardwareScanner : IHardwareScanner
         var names = new HashSet<string>();
         foreach (var p in System.Diagnostics.Process.GetProcesses())
             using (p)
-                if (AppCatalog.ByExe(p.ProcessName + ".exe") is { } k) names.Add(k.Name);
+                if (!ProcessWatcher.IsOwn(p.Id) && AppCatalog.ByExe(p.ProcessName + ".exe") is { } k) names.Add(k.Name);
         return names;
     }
 
@@ -272,7 +272,7 @@ internal sealed class WmiHardwareScanner : IHardwareScanner
             using (p)
             {
                 var name = p.ProcessName + ".exe";
-                if (AppCatalog.ByExe(name) is null) continue;
+                if (ProcessWatcher.IsOwn(p.Id) || AppCatalog.ByExe(name) is null) continue;
                 string path = name;
                 try { path = p.MainModule?.FileName ?? name; }
                 catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { }

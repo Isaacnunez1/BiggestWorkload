@@ -1,3 +1,4 @@
+using Noctera.Core.Localization;
 using System.Windows;
 using Forms = System.Windows.Forms;
 
@@ -12,13 +13,19 @@ internal sealed class Tray : IDisposable
     public Tray(Action open, Func<bool> workModesOn, Action<bool> setWorkModes, Action quit)
     {
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Open Noctera", null, (_, _) => open());
+        var openItem = menu.Items.Add("Open Noctera", null, (_, _) => open());
         _workModes = new Forms.ToolStripMenuItem("Work modes") { CheckOnClick = true };
         _workModes.Click += (_, _) => setWorkModes(_workModes.Checked);
         menu.Items.Add(_workModes);
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Quit Noctera", null, (_, _) => quit());
-        menu.Opening += (_, _) => _workModes.Checked = workModesOn();
+        var quitItem = menu.Items.Add("Quit Noctera", null, (_, _) => quit());
+        menu.Opening += (_, _) =>
+        {
+            _workModes.Checked = workModesOn();
+            openItem.Text = Translator.T("Open Noctera");
+            _workModes.Text = Translator.T("Work modes");
+            quitItem.Text = Translator.T("Quit Noctera");
+        };
 
         using var stream = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/Noctera.ico"))!.Stream;
         _icon = new Forms.NotifyIcon
@@ -39,7 +46,7 @@ internal sealed class Tray : IDisposable
     public void Note(string title, string text, Action? onClick = null)
     {
         _onClick = onClick;
-        _icon.ShowBalloonTip(5000, title, text, Forms.ToolTipIcon.None);
+        _icon.ShowBalloonTip(5000, Translator.T(title), Translator.T(text), Forms.ToolTipIcon.None);
     }
 
     public void Dispose()

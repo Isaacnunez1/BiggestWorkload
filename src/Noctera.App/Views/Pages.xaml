@@ -204,9 +204,8 @@
                                             <TextBlock Text="{Binding Label}" Style="{StaticResource Eyebrow}" VerticalAlignment="Center" />
                                         </DockPanel>
                                         <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Serif}" FontWeight="Medium" FontSize="19"
-                                                   Foreground="{StaticResource TextBright}" Margin="0,5,0,3" TextTrimming="CharacterEllipsis"
-                                                   ToolTip="{Binding Value}" />
-                                        <TextBlock Text="{Binding Note}" FontSize="12" TextTrimming="CharacterEllipsis">
+                                                   Foreground="{StaticResource TextBright}" Margin="0,5,0,3" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Note}" FontSize="12" TextWrapping="Wrap">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="Foreground" Value="{StaticResource Body}" />
@@ -412,6 +411,8 @@
                         <DockPanel Visibility="{Binding ShowActions, Converter={StaticResource Visible}}">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                 <Button Content="MEASURE AGAIN" Command="{Binding MeasureCommand}" Style="{StaticResource OutlineButton}" Margin="0,0,12,0" />
+                                <Button Content="{Binding SelectAllLabel}" Command="{Binding SelectAllCommand}" Style="{StaticResource OutlineButton}" Margin="0,0,12,0"
+                                        AutomationProperties.Name="Select all" />
                                 <Button Content="CLEAN SELECTED" Command="{Binding CleanCommand}" Style="{StaticResource PrimaryButton}" />
                             </StackPanel>
                             <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding StatusText}">
@@ -1146,8 +1147,22 @@
 
                 <Border Style="{StaticResource Card}" Padding="24,6" Margin="0,22,0,0" Visibility="{Binding HasHistory, Converter={StaticResource Visible}}">
                     <StackPanel>
-                        <TextBlock Text="RECENT" Style="{StaticResource Eyebrow}" Margin="0,14,0,4" />
-                        <ItemsControl ItemsSource="{Binding History}">
+                        <Button Command="{Binding ToggleHistoryCommand}" AutomationProperties.Name="Show recent work modes" Cursor="Hand" Focusable="False" Padding="0,14">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <DockPanel Background="Transparent">
+                                        <Path DockPanel.Dock="Right" x:Name="arrow" Data="M0,0 L5,5 L10,0" Stroke="{StaticResource Soft}" StrokeThickness="1.4" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                            <Path.RenderTransform><RotateTransform Angle="{Binding HistoryArrowAngle}" /></Path.RenderTransform>
+                                        </Path>
+                                        <TextBlock Text="{Binding HistoryHeading}" Style="{StaticResource Eyebrow}" Margin="0,14,0,14" />
+                                    </DockPanel>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="arrow" Property="Stroke" Value="{StaticResource GoldLight}" /></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                        <ItemsControl ItemsSource="{Binding History}" Margin="0,0,0,8" Visibility="{Binding ShowHistory, Converter={StaticResource Visible}}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:WorkModeHistoryItem}">
                                     <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,10">
@@ -1205,14 +1220,45 @@
                                 <TextBlock Text="Lets you know when a new version of Noctera is ready." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
                             </StackPanel>
                         </DockPanel>
-                        <DockPanel Margin="0,0,0,16">
-                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding AutoUpdate}" VerticalAlignment="Center" Margin="24,0,0,0" AutomationProperties.Name="Update automatically" />
-                            <StackPanel>
-                                <TextBlock Text="Update automatically" Foreground="{StaticResource TextBright}" FontSize="15" />
-                                <TextBlock Text="Installs the newest version each time Noctera starts." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
-                            </StackPanel>
-                        </DockPanel>
                     </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,22">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="English" Command="{Binding UseEnglishCommand}" Margin="0,0,10,0" AutomationProperties.Name="English">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsEnglish}" Value="True">
+                                                <Setter Property="Background" Value="{StaticResource Gold}" />
+                                                <Setter Property="BorderBrush" Value="{StaticResource Gold}" />
+                                                <Setter Property="Foreground" Value="{StaticResource Ink}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="Español" Command="{Binding UseSpanishCommand}" AutomationProperties.Name="Español">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSpanish}" Value="True">
+                                                <Setter Property="Background" Value="{StaticResource Gold}" />
+                                                <Setter Property="BorderBrush" Value="{StaticResource Gold}" />
+                                                <Setter Property="Foreground" Value="{StaticResource Ink}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,24,0">
+                            <TextBlock Text="LANGUAGE" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
+                            <TextBlock Text="Language" Foreground="{StaticResource TextBright}" FontSize="15" />
+                            <TextBlock Text="Noctera is shown in the language you choose. Changes straight away." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </DockPanel>
                 </Border>
 
                 <Border Style="{StaticResource Card}" Margin="0,0,0,22">
@@ -1231,7 +1277,8 @@
                         </DockPanel>
                         <TextBlock Text="{Binding UpdateNotes}" Style="{StaticResource BodyText}" Foreground="{StaticResource GoldLight}" Margin="0,12,0,0"
                                    Visibility="{Binding HasUpdate, Converter={StaticResource Visible}}" />
-                        <TextBlock Text="{Binding InstallText}" Style="{StaticResource BodyText}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,14,0,0" />
+                        <TextBlock Text="WHAT'S NEW" Style="{StaticResource Eyebrow}" Margin="0,18,0,6" Visibility="{Binding HasWhatsNew, Converter={StaticResource Visible}}" />
+                        <TextBlock Text="{Binding WhatsNew}" Style="{StaticResource BodyText}" LineHeight="21" Visibility="{Binding HasWhatsNew, Converter={StaticResource Visible}}" />
                     </StackPanel>
                 </Border>
 
@@ -1239,9 +1286,9 @@
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="OPEN FOLDER" Command="{Binding OpenDataFolderCommand}" Style="{StaticResource OutlineButton}" VerticalAlignment="Center" />
                         <StackPanel Margin="0,0,24,0">
-                            <TextBlock Text="Your data" Foreground="{StaticResource TextBright}" FontSize="15" />
+                            <TextBlock Text="Kept on this PC" Foreground="{StaticResource TextBright}" FontSize="15" />
                             <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0"
-                                       Text="Restore points, Proof readings and settings stay on this PC, in AppData\Local\Noctera. Uninstalling leaves them, so restore points can still be undone if you reinstall." />
+                                       Text="Your settings, undo history and Before and after readings live only on this PC. None of it is ever sent anywhere. They stay if you reinstall, so you can still undo past changes." />
                         </StackPanel>
                     </DockPanel>
                 </Border>
@@ -1254,7 +1301,7 @@
             <StackPanel Margin="44,26,44,32">
                 <TextBlock Style="{StaticResource Display}"><Run Text="Project" /> <Run Text="snapshots" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
-                           Text="Every time you save a project, Noctera keeps a timed copy, so a crash or a bad save costs minutes, not days. Your files are only read, never changed." />
+                           Text="Each time you save a project, Noctera keeps a copy. If something goes wrong, you can go back." />
 
                 <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="16,10" Margin="0,0,0,16"
                         Visibility="{Binding HasError, Converter={StaticResource Visible}}">
@@ -1288,9 +1335,9 @@
                                 <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Everywhere}" VerticalAlignment="Center"
                                           AutomationProperties.Name="Wherever I save switch" />
                                 <StackPanel Margin="0,0,18,0">
-                                    <TextBlock Text="Wherever I save" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" />
+                                    <TextBlock Text="All my projects" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" />
                                     <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0"
-                                               Text="Any project file saved on this PC's own drives, in any folder. Skips Windows, programs, app data and the Recycle Bin. Shared and network drives are added below." />
+                                               Text="Anywhere on this PC." />
                                     <TextBlock Text="{Binding EverywhereText}" FontSize="12" Foreground="{StaticResource Sage}" Margin="0,4,0,0"
                                                Visibility="{Binding Everywhere, Converter={StaticResource Visible}}" />
                                 </StackPanel>
@@ -1299,9 +1346,9 @@
                                 <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding OnlyMine}" VerticalAlignment="Center"
                                           AutomationProperties.Name="Only files I work on switch" />
                                 <StackPanel Margin="0,0,18,0">
-                                    <TextBlock Text="Only files I work on" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" />
+                                    <TextBlock Text="Only my files on shared drives" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" />
                                     <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0"
-                                               Text="On shared and network drives, keeps a save only if the file is open in an app on this PC, or was opened on this PC lately. Colleagues' saves are left alone. Your own drives always count." />
+                                               Text="Skips colleagues' files." />
                                 </StackPanel>
                             </DockPanel>
                             <StackPanel>
@@ -1319,7 +1366,7 @@
                             </ItemsControl>
                             <Button Content="ADD A FOLDER" Command="{Binding AddFolderCommand}" Style="{StaticResource OutlineButton}" HorizontalAlignment="Left" Margin="0,6,0,0" />
                             <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,12,0,0" Visibility="{Binding NoSuggestions, Converter={StaticResource Visible}}"
-                                       Text="No recently opened project folders were found to suggest. Add the folder where you keep your projects." />
+                                       Text="Add the folder where you keep your projects." />
                             <StackPanel Margin="0,18,0,0" Visibility="{Binding HasSuggestions, Converter={StaticResource Visible}}">
                                 <TextBlock Text="WHERE YOU HAVE BEEN WORKING" Style="{StaticResource Eyebrow}" Margin="0,0,0,8" />
                                 <ItemsControl ItemsSource="{Binding Suggestions}">
@@ -1340,29 +1387,29 @@
 
                     <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
                         <StackPanel>
-                            <TextBlock Text="KEPT IN" Style="{StaticResource Eyebrow}" Margin="0,0,0,8" />
+                            <TextBlock Text="COPIES ARE SAVED IN" Style="{StaticResource Eyebrow}" Margin="0,0,0,8" />
                             <TextBlock Text="{Binding RootText}" Foreground="{StaticResource Text}" TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                 <Button Content="CHANGE" Command="{Binding ChangeRootCommand}" Style="{StaticResource LinkButton}" Margin="0,0,18,0" />
                                 <Button Content="OPEN" Command="{Binding OpenRootCommand}" Style="{StaticResource LinkButton}" />
                             </StackPanel>
-                            <TextBlock Text="Another drive is safest: copies there survive this one failing." Style="{StaticResource BodyText}" FontSize="12" Margin="0,6,0,18" />
+                            <TextBlock Text="Tip: another drive is safest." Style="{StaticResource BodyText}" FontSize="12" Margin="0,6,0,18" />
 
-                            <TextBlock Text="SPACE THEY MAY USE" Style="{StaticResource Eyebrow}" Margin="0,0,0,8" />
+                            <TextBlock Text="SPACE FOR COPIES" Style="{StaticResource Eyebrow}" Margin="0,0,0,8" />
                             <StackPanel Orientation="Horizontal">
                                 <Button Content="−" Command="{Binding LessSpaceCommand}" Style="{StaticResource OutlineButton}" Padding="14,4" AutomationProperties.Name="Less space" />
                                 <TextBlock Text="{Binding BudgetText}" FontFamily="{StaticResource Serif}" FontSize="26" Foreground="{StaticResource TextBright}" Margin="18,0" VerticalAlignment="Center" MinWidth="80" TextAlignment="Center" />
                                 <Button Content="+" Command="{Binding MoreSpaceCommand}" Style="{StaticResource OutlineButton}" Padding="14,4" AutomationProperties.Name="More space" />
                             </StackPanel>
                             <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,10,0,0"
-                                       Text="A copy every 10 minutes from the last day, one a day for a month, then one a week. At the limit the oldest go first; the newest copy of each file always stays." />
+                                       Text="Old copies are cleared out on their own. Your newest copy of each file always stays." />
                         </StackPanel>
                     </Border>
                 </Grid>
 
                 <Border Style="{StaticResource Card}" Padding="24,6" Visibility="{Binding HasFiles, Converter={StaticResource Visible}}">
                     <StackPanel>
-                        <TextBlock Text="KEPT FILES" Style="{StaticResource Eyebrow}" Margin="0,14,0,4" />
+                        <TextBlock Text="YOUR COPIES" Style="{StaticResource Eyebrow}" Margin="0,14,0,4" />
                         <ItemsControl ItemsSource="{Binding Files}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:SnapshotFileItem}">

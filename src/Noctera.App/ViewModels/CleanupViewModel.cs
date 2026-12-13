@@ -28,6 +28,11 @@ public sealed class CleanupViewModel : ObservableObject
         CleanCommand = new RelayCommand(() => Stage = CleanupStage.Confirming, () => Stage is CleanupStage.Ready or CleanupStage.Done && SelectedBytes > 0);
         ConfirmCommand = new AsyncCommand(CleanAsync, () => Stage == CleanupStage.Confirming);
         CancelCommand = new RelayCommand(() => Stage = CleanupStage.Ready, () => Stage == CleanupStage.Confirming);
+        SelectAllCommand = new RelayCommand(() =>
+        {
+            var all = !AllSelected;
+            foreach (var i in Items.Where(i => i.Bytes > 0)) i.IsSelected = all;
+        }, () => Stage is CleanupStage.Ready or CleanupStage.Done && Items.Any(i => i.Bytes > 0));
         Leftovers = new LeftoversViewModel(services);
     }
 
@@ -38,6 +43,9 @@ public sealed class CleanupViewModel : ObservableObject
     public ICommand MeasureCommand { get; }
     public ICommand CleanCommand { get; }
     public ICommand ConfirmCommand { get; }
+    public ICommand SelectAllCommand { get; }
+    private bool AllSelected => Items.Where(i => i.Bytes > 0).All(i => i.IsSelected);
+    public string SelectAllLabel => Items.Count > 0 && AllSelected ? "CLEAR ALL" : "SELECT ALL";
     public ICommand CancelCommand { get; }
 
     public CleanupStage Stage
@@ -195,6 +203,7 @@ public sealed class CleanupViewModel : ObservableObject
         Raise(nameof(SelectedText));
         Raise(nameof(CleanLabel));
         Raise(nameof(StatusText));
+        Raise(nameof(SelectAllLabel));
         if (Stage == CleanupStage.Done) Stage = CleanupStage.Ready;
         CommandManager.InvalidateRequerySuggested();
     }

@@ -44,7 +44,7 @@ public sealed class SnapshotsViewModel : ObservableObject
     }
     /// <summary>On shared drives, keep only files worked on at this PC.</summary>
     public bool OnlyMine { get => S.OnlyMine; set => _service.Update(S with { OnlyMine = value }); }
-    public string FoldersHeading => S.Everywhere ? "ALSO THESE FOLDERS AND SHARED DRIVES" : "OR ONLY THESE FOLDERS AND SHARED DRIVES";
+    public string FoldersHeading => S.Everywhere ? "ALSO THESE FOLDERS" : "ONLY THESE FOLDERS";
     public string EverywhereText => _demo ? "Watching C: and D:." : $"Watching {string.Join(" and ", SnapshotService.Drives().Select(d => d.TrimEnd('\\')))}.";
     public ObservableCollection<FolderItem> Folders { get; } = [];
     public ObservableCollection<FolderItem> Suggestions { get; } = [];
@@ -96,10 +96,9 @@ public sealed class SnapshotsViewModel : ObservableObject
         foreach (var f in files) Files.Add(new SnapshotFileItem(f, Restore, Forget, _demo));
         var size = files.Sum(f => f.Size);
         var copies = files.Sum(f => f.Versions.Count);
-        Summary = !S.Enabled ? "Off. Nothing is copied."
-            : S.Folders.Count == 0 && !S.Everywhere ? "On, but nothing is watched yet. Choose Wherever I save, or add folders."
-            : $"Keeping {Format.Count(files.Count).ToLowerInvariant()} files in {copies} copies · {Format.Bytes(size)} of {S.BudgetGb} GB."
-              + (_service.LastActivity is { } a ? " " + a : "");
+        Summary = !S.Enabled ? "Off. No copies are being saved."
+            : S.Folders.Count == 0 && !S.Everywhere ? "On, but nothing is chosen yet. Turn on All my projects, or add a folder."
+            : $"On. {copies} copies of {Format.Count(files.Count).ToLowerInvariant()} files, using {Format.Bytes(size)}.";
 
         foreach (var n in new[] { nameof(Enabled), nameof(Everywhere), nameof(OnlyMine), nameof(FoldersHeading), nameof(EverywhereText), nameof(NoSuggestions), nameof(HasFolders), nameof(HasFiles), nameof(RootText), nameof(BudgetText), nameof(Summary) }) Raise(n);
         CommandManager.InvalidateRequerySuggested();

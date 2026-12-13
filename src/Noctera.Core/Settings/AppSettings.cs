@@ -11,14 +11,14 @@ public sealed record AppSettings
     /// <summary>The tray note about closing to the tray has been shown once.</summary>
     public bool TrayNoteShown { get; init; }
     public DateTimeOffset? LastUpdateCheck { get; init; }
-    /// <summary>Installs a new version as Noctera starts. If it has been running all day, a note offers it instead.</summary>
-    public bool AutoUpdate { get; init; } = true;
     /// <summary>The version an automatic update last tried to install. Never tried twice, so a failed install can't loop.</summary>
     public string? AutoUpdateTried { get; init; }
     /// <summary>Empties the Recycle Bin after each clean up. Off until the person turns it on.</summary>
     public bool EmptyRecycleBin { get; init; }
     /// <summary>A note by the clock when the PC gets too hot.</summary>
     public bool HeatAlerts { get; init; } = true;
+    /// <summary>"en" or "es".</summary>
+    public string Language { get; init; } = "en";
 }
 
 public sealed class AppSettingsStore(string file)

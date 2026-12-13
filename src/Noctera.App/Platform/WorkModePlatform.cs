@@ -231,6 +231,16 @@ internal sealed class DemoWindowInfo : IWindowInfo
 /// </summary>
 public sealed class ProcessWatcher
 {
+    private static readonly HashSet<int> OwnPids = [];
+
+    /// <summary>
+    /// Programs Noctera starts itself (Blender for a Before and after reading, nvidia-smi, PresentMon) are left out of
+    /// what's running, so they never set off Work mode, its offer, or the Home card.
+    /// </summary>
+    public static void Ignore(int pid) { lock (OwnPids) OwnPids.Add(pid); }
+    public static void Forget(int pid) { lock (OwnPids) OwnPids.Remove(pid); }
+    public static bool IsOwn(int pid) { lock (OwnPids) return OwnPids.Contains(pid); }
+
     private readonly bool _demo;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly Dictionary<int, (string Exe, string? Path)> _paths = [];
@@ -295,7 +305,7 @@ public sealed class ProcessWatcher
         foreach (var p in Process.GetProcesses())
             using (p)
             {
-                if (p.Id <= 4) continue;
+                if (p.Id <= 4 || IsOwn(p.Id)) continue;
                 var exe = p.ProcessName + ".exe";
                 seen.Add(p.Id);
                 if (!_paths.TryGetValue(p.Id, out var known) || known.Exe != exe)
