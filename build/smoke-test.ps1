@@ -45,8 +45,16 @@ function Find-Window([string] $title) {
     $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $title)
     for ($i = 0; $i -lt 20; $i++) {
         $el = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $cond)
+        # A window with an owner is listed under that owner, not on the desktop.
+        if (-not $el -and $script:root) { $el = $script:root.FindFirst([System.Windows.Automation.TreeScope]::Children, $cond) }
         if ($el) { return $el }
         Start-Sleep -Milliseconds 500
+    }
+    # Say what is open instead, e.g. an error box.
+    $all = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+    if ($script:root) {
+        $c = $all.GetFirstChild($script:root)
+        while ($c) { if ($c.Current.ControlType.ProgrammaticName -eq 'ControlType.Window') { Write-Host "Open window: $($c.Current.Name)"; $c.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { if ($_.Current.Name) { Write-Host "  $($_.Current.Name)" } } }; $c = $all.GetNextSibling($c) }
     }
     throw "Window '$title' did not open."
 }
