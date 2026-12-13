@@ -29,10 +29,10 @@ public sealed class GameSessionService : IDisposable
         if (demo && _store.Load().Count == 0)
             _store.Add(new GameSession
             {
-                Game = "Roblox", Started = DateTimeOffset.Now.AddHours(-3), Ended = DateTimeOffset.Now.AddHours(-3).AddMinutes(47), Readings = 900,
+                Game = "Roblox", Started = DateTimeOffset.Now.AddHours(-10), Ended = DateTimeOffset.Now.AddHours(-10).AddMinutes(8 * 60 + 47), Readings = 15_800, // long enough to test "8 h 47 min" on narrow cards
                 GpuUseAvg = 58, GpuUsePeak = 81, GpuTempAvg = 61, GpuTempPeak = 67, GpuPowerAvg = 142, CpuUseAvg = 21, CpuUsePeak = 38,
                 BusiestThreadAvg = 46, BusiestThreadPeak = 71,
-                Frames = new FrameStats(178.6, 142.3, 2, 503_000, 2_816),
+                Frames = new FrameStats(178.6, 142.3, 2, 5_647_000, 31_600),
             });
         if (demo && fpsHistory.Load().Count == 0) DemoFpsHistory(fpsHistory);
         // Sessions measured before FPS history existed.

@@ -286,11 +286,31 @@
                         <Border Style="{StaticResource Card}" Margin="0,0,0,16">
                             <StackPanel>
                                 <TextBlock Text="Proof" Style="{StaticResource H3}" />
-                                <UniformGrid Columns="3" Margin="0,12,0,0">
-                                    <StackPanel><TextBlock Text="START-UP" Style="{StaticResource Eyebrow}" /><TextBlock Text="{Binding Proof.StartupShort}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" /></StackPanel>
-                                    <StackPanel><TextBlock Text="GB/S" Style="{StaticResource Eyebrow}" /><TextBlock Text="{Binding Proof.MemoryShort}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" /></StackPanel>
-                                    <StackPanel><TextBlock Text="RENDER" Style="{StaticResource Eyebrow}" /><TextBlock Text="{Binding Proof.RenderShort}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" /></StackPanel>
-                                </UniformGrid>
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                        <TextBlock Text="START-UP" Style="{StaticResource Eyebrow}" />
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
+                                            <TextBlock Text="{Binding Proof.StartupShort}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
+                                        </Viewbox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="0,0,14,0">
+                                        <TextBlock Text="GB/S" Style="{StaticResource Eyebrow}" />
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
+                                            <TextBlock Text="{Binding Proof.MemoryShort}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
+                                        </Viewbox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Margin="0">
+                                        <TextBlock Text="RENDER" Style="{StaticResource Eyebrow}" />
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
+                                            <TextBlock Text="{Binding Proof.RenderShort}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
+                                        </Viewbox>
+                                    </StackPanel>
+                                </Grid>
                                 <TextBlock Margin="0,12,0,8" Text="{Binding Proof.CardText}" TextWrapping="Wrap" FontSize="13" LineHeight="19">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
@@ -315,11 +335,34 @@
                                     <TextBlock DockPanel.Dock="Right" Text="LAST 7 DAYS" FontSize="10" Foreground="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,5" />
                                     <TextBlock Text="This week" Style="{StaticResource H3}" />
                                 </DockPanel>
-                                <UniformGrid Columns="3" Margin="0,12,0,0">
-                                    <StackPanel><TextBlock Text="PLAY" Style="{StaticResource Eyebrow}" /><TextBlock Text="{Binding WeekPlay}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" /></StackPanel>
-                                    <StackPanel><TextBlock Text="FREED" Style="{StaticResource Eyebrow}" /><TextBlock Text="{Binding WeekFreed}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" /></StackPanel>
-                                    <StackPanel><TextBlock Text="CHANGES" Style="{StaticResource Eyebrow}" /><TextBlock Text="{Binding WeekChanges}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" /></StackPanel>
-                                </UniformGrid>
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.5*" />
+                                        <ColumnDefinition Width="1.1*" />
+                                        <ColumnDefinition Width="0.9*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                                        <TextBlock Text="PLAY" Style="{StaticResource Eyebrow}" />
+                                        <!-- Shrinks a long value ("112 h 30 min") to its column instead of running into the next one. -->
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
+                                            <TextBlock Text="{Binding WeekPlay}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
+                                        </Viewbox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="0,0,14,0">
+                                        <TextBlock Text="FREED" Style="{StaticResource Eyebrow}" />
+                                        <!-- Shrinks a long value ("112 h 30 min") to its column instead of running into the next one. -->
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
+                                            <TextBlock Text="{Binding WeekFreed}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
+                                        </Viewbox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Margin="0">
+                                        <TextBlock Text="CHANGES" Style="{StaticResource Eyebrow}" />
+                                        <!-- Shrinks a long value ("112 h 30 min") to its column instead of running into the next one. -->
+                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
+                                            <TextBlock Text="{Binding WeekChanges}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
+                                        </Viewbox>
+                                    </StackPanel>
+                                </Grid>
                                 <TextBlock Style="{StaticResource BodyText}" Margin="0,12,0,8" Text="{Binding WeekText}" />
                                 <Button Content="SHARE MY WEEK" Style="{StaticResource LinkButton}" Command="{Binding ShareWeekCommand}"
                                         AutomationProperties.Name="Share weekly recap" ToolTip="Your week on this PC as a picture, in marble and gold." />
