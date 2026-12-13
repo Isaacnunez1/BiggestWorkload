@@ -1066,12 +1066,12 @@
                         <ItemsControl ItemsSource="{Binding Details}" Margin="0,10,0,0" Visibility="{Binding IsActive, Converter={StaticResource Visible}}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                        <Rectangle Width="5" Height="5" Fill="{StaticResource Sage}" Margin="2,0,14,0" VerticalAlignment="Center">
+                                    <DockPanel Margin="0,6,0,0">
+                                        <Rectangle Width="5" Height="5" Fill="{StaticResource Sage}" Margin="2,7,14,0" VerticalAlignment="Top">
                                             <Rectangle.RenderTransform><RotateTransform Angle="45" CenterX="2.5" CenterY="2.5" /></Rectangle.RenderTransform>
                                         </Rectangle>
                                         <TextBlock Text="{Binding}" Foreground="{StaticResource Text}" TextWrapping="Wrap" />
-                                    </StackPanel>
+                                    </DockPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

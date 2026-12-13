@@ -57,6 +57,7 @@ public class TranslatorTests
 
     [Theory]
     [InlineData("Last scan · 19 hours ago", "Último escaneo · hace 19 horas")]
+    [InlineData("1.  Keep the PC's vents clear, with a few inches of space around it.", "1.  Mantén libres las rejillas de la PC, con unos centímetros de espacio alrededor.")]
     [InlineData("8 start with Windows · 1 turned off · 3 could wait until you open them", "8 se inician con Windows · 1 desactivada · 3 podrían esperar a que las abras")]
     [InlineData("Rhino has three windows open. Focus one and it gets the fastest cores; the others wait in Windows' efficiency mode until you release it or close that file.", null)]
     public void Pieces_joined_with_dots_and_number_words(string english, string? spanish)

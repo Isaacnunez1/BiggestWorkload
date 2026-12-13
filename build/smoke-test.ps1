@@ -411,6 +411,17 @@ Site-Tour ''
 Click-Button $root 'Settings'; Start-Sleep -Seconds 1
 Click-Button $root 'Español'; Start-Sleep -Seconds 1
 Site-Tour '-es'
+# The rest of the app in Spanish, to check nothing is left in English.
+foreach ($place in @(@('Speed up', 'Clean up', 'clean-up'), @('Speed up', 'Before and after', 'before-after'),
+                     @('Backups', 'Recover', 'recover'), @('Backups', 'Storage', 'storage'), @('Backups', 'Undo changes', 'undo'))) {
+    Go $root $place[0] $place[1]
+    Start-Sleep -Seconds 2
+    Save-Shot $p "es-check-$($place[2])"
+}
+Click-Button $root 'Settings'; Start-Sleep -Seconds 1
+Save-Shot $p 'es-check-settings'
+Click-Button $root 'Suggestions'; Start-Sleep -Seconds 1
+Save-Shot $p 'es-check-suggestions'
 Click-Button $root 'Settings'; Start-Sleep -Seconds 1
 Click-Button $root 'English'; Start-Sleep -Seconds 1
 

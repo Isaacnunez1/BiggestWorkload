@@ -107,7 +107,7 @@ public sealed class HeatViewModel : ObservableObject
         {
             tiles.Add(new("GPU TEMPERATURE", g.TempC is { } t ? $"{t:0} °C" : "—",
                 g.Limits.HasFlag(GpuLimit.Thermal) ? "Slowing down from heat" : g.FanPercent is { } f ? $"Fans {f:0}%" : ""));
-            tiles.Add(new("GPU CLOCK", g.ClockMhz is { } c ? $"{c / 1000:0.00} GHz" : "—",
+            tiles.Add(new("GPU CLOCK", g.ClockMhz is { } c ? $"{c / 1000:0.0} GHz" : "—",
                 g.UsePercent is { } u ? $"{u:0}% busy" + (g.MaxClockMhz is { } m ? $" · up to {m / 1000:0.0} GHz" : "") : ""));
             tiles.Add(new("GPU POWER", g.PowerW is { } w ? $"{w:0} W" : "—",
                 g.PowerLimitW is { } l ? $"of {l:0} W" + (g.Limits.HasFlag(GpuLimit.PowerCap) ? " · at its limit" : "") : ""));

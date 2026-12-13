@@ -22,6 +22,7 @@ public static class Translator
     private static readonly List<Pattern> Patterns = [];
     private static readonly ConcurrentDictionary<string, string> Cache = new(StringComparer.Ordinal);
     private static readonly Regex Token = new(@"\{[^{}]+\}", RegexOptions.Compiled);
+    private static readonly Regex NumberedStep = new(@"^(\d+\.\s+)(\S.*)$", RegexOptions.Compiled | RegexOptions.Singleline);
     private static bool _loaded;
 
     public static string Language { get; private set; } = English;
@@ -79,6 +80,14 @@ public static class Translator
     {
         if (Exact.TryGetValue(text, out var exact)) return exact;
         if (depth > 2) return null;
+
+        // Numbered steps ("1.  Do this"): the number stays, the words are translated.
+        var numbered = NumberedStep.Match(text);
+        if (numbered.Success)
+        {
+            var rest = Translate(numbered.Groups[2].Value, depth + 1);
+            return rest == numbered.Groups[2].Value ? null : numbered.Groups[1].Value + rest;
+        }
 
         foreach (var p in Patterns)
         {
