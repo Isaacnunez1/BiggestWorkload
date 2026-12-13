@@ -374,6 +374,46 @@ Start-Sleep -Seconds 1
 Expect-Text $root 'Check for updates'
 Save-Shot $p 'settings-english-again'
 
+# Pictures for the download page: the same tour in English and in Spanish, from the top of each page.
+function Site-Tour([string] $suffix) {
+    $pics = Join-Path $env:TEMP "Noctera-demo-$($p.Id)\Pictures"
+    Click-Button $root 'Speed up'; Start-Sleep -Seconds 1
+    Click-Button $root 'Home'; Start-Sleep -Seconds 3
+    Save-Shot $p "site-home$suffix"
+    foreach ($place in @(@('Focus', 'Work mode', 'work-mode'), @('Speed up', 'Quiet Windows', 'quiet-windows'),
+                         @('Focus', 'Heat check', 'heat-check'), @('Backups', 'Your projects', 'snapshots'),
+                         @('Focus', 'Game settings', 'game-settings'), @('Speed up', 'Start-up apps', 'startup-apps'),
+                         @('Speed up', 'Fixes', 'fixes'))) {
+        Go $root $place[0] $place[1]
+        Start-Sleep -Seconds 2
+        Save-Shot $p "site-$($place[2])$suffix"
+    }
+    Go $root 'Focus' 'Game reports'
+    Start-Sleep -Seconds 1
+    Toggle-Box $root 'FPS overlay'
+    Start-Sleep -Seconds 2
+    Save-Shot $p "site-game-reports$suffix"
+    Toggle-Box $root 'FPS overlay'
+    foreach ($kind in @(@('PC Card', 'Share PC Card', 'pc-card'), @('Weekly recap', 'Share weekly recap', 'weekly-recap'))) {
+        Click-Button $root 'Home'; Start-Sleep -Seconds 1
+        Click-Button $root $kind[1]
+        $w = Find-Window $kind[0]
+        Start-Sleep -Seconds 1
+        Click-Button $w "Save $($kind[0])"
+        Start-Sleep -Seconds 1
+        $f = Get-ChildItem $pics -Filter "$($kind[0])*.png" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        Copy-Item $f.FullName (Join-Path $Out "site-$($kind[2])$suffix.png")
+        Click-Button $w "Close $($kind[0])"
+        Start-Sleep -Seconds 1
+    }
+}
+Site-Tour ''
+Click-Button $root 'Settings'; Start-Sleep -Seconds 1
+Click-Button $root 'Español'; Start-Sleep -Seconds 1
+Site-Tour '-es'
+Click-Button $root 'Settings'; Start-Sleep -Seconds 1
+Click-Button $root 'English'; Start-Sleep -Seconds 1
+
 $p.Refresh()
 if ($p.HasExited) { throw "Noctera exited while being used (code $($p.ExitCode))." }
 $p.Kill()
