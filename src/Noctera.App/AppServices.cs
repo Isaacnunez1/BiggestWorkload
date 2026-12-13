@@ -18,6 +18,7 @@ public sealed class AppServices
     public required IHardwareScanner Scanner { get; init; }
     public required DoctorEngine Doctor { get; init; }
     public required FixRunner Fixes { get; init; }
+    public required Noctera.Core.Quiet.QuietWindows Quiet { get; init; }
     public required RestorePointStore Store { get; init; }
     public required ICleaner Cleaner { get; init; }
     public required IRecycleBin RecycleBin { get; init; }
@@ -45,6 +46,9 @@ public sealed class AppServices
         {
             var folder = Path.Combine(Path.GetTempPath(), "Noctera-demo-" + Environment.ProcessId);
             var store = new RestorePointStore(folder);
+            var demoRegistry = new Noctera.Core.Quiet.MemoryRegistry();
+            demoRegistry.Protected.Add("TaskbarDa"); // shows how a refused switch looks
+            var demoQuiet = new Noctera.Core.Quiet.QuietWindows(demoRegistry);
             var sampleStartup = new SampleStartupApps();
             var demoGames = new GameSettingsService(demo: true, Path.Combine(folder, "Games"));
             return new AppServices
@@ -53,7 +57,8 @@ public sealed class AppServices
                 Scanner = new SampleScanner(),
                 Doctor = doctor,
                 Store = store,
-                Fixes = new FixRunner([new DemoFix("set-refresh-rate", "Display refresh rate"), new StartupAppFix(sampleStartup), new GameSettingsService.Undo(demoGames)], store),
+                Fixes = new FixRunner([new DemoFix("set-refresh-rate", "Display refresh rate"), new StartupAppFix(sampleStartup), new GameSettingsService.Undo(demoGames), new Noctera.Core.Quiet.QuietWindowsFix(demoQuiet)], store),
+                Quiet = demoQuiet,
                 Games = demoGames,
                 StartupApps = sampleStartup,
                 HeatSensors = () => new DemoHeatSensors(),
@@ -73,6 +78,7 @@ public sealed class AppServices
         }
 
         var realStore = new RestorePointStore(RestorePointStore.DefaultFolder);
+        var quiet = new Noctera.Core.Quiet.QuietWindows(new WindowsUserRegistry());
         var snapshots = new SnapshotService(new SnapshotSettingsStore(SnapshotSettingsStore.DefaultFile), demo: false, "");
         var startup = new WindowsStartupApps();
         var games = new GameSettingsService(demo: false, "");
@@ -81,7 +87,8 @@ public sealed class AppServices
             Scanner = new WmiHardwareScanner(),
             Doctor = doctor,
             Store = realStore,
-            Fixes = new FixRunner([new RefreshRateFix(), new StartupAppFix(startup), new GameSettingsService.Undo(games)], realStore),
+            Fixes = new FixRunner([new RefreshRateFix(), new StartupAppFix(startup), new GameSettingsService.Undo(games), new Noctera.Core.Quiet.QuietWindowsFix(quiet)], realStore),
+            Quiet = quiet,
             Games = games,
             StartupApps = startup,
             HeatSensors = () => new WindowsHeatSensors(),

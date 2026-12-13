@@ -254,6 +254,17 @@ Click-Button $root 'Show recent work modes'
 Start-Sleep -Milliseconds 500
 Save-Shot $p 'work-mode-recent'
 
+# Quiet Windows (demo registry): one switch, then everything; the widgets switch shows how a refused change looks.
+Go $root 'Speed up' 'Quiet Windows'
+Start-Sleep -Seconds 1
+Toggle-Box $root 'Turn off Ads and suggestions in Start'
+Start-Sleep -Milliseconds 500
+Click-Button $root 'Quiet everything'
+Start-Sleep -Seconds 1
+Save-Shot $p 'quiet-windows'
+Toggle-Box $root 'Turn off Ads and suggestions in Start'
+Start-Sleep -Milliseconds 500
+
 # Render watch: on, waiting for a render.
 Go $root 'Focus' 'Render watch'
 Start-Sleep -Seconds 1
