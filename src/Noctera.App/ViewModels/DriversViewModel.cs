@@ -58,6 +58,9 @@ public sealed class DriversViewModel : ObservableObject
             var age = g.DriverAgeDays(DateTime.Today);
             var version = string.IsNullOrEmpty(g.DriverVersion) ? "" : $"Driver {g.DriverVersion}";
             var when = age switch { null => "", < 45 => "recent", < 180 => $"{age / 30} months old", _ => $"{age} days old" };
+            // Windows' details were read when Noctera started; after an install here, show what's in now.
+            if (_installedNow is { } fresh && g.Vendor == GpuVendor.Nvidia && fresh != Noctera.Core.Doctor.NvidiaDriver.Release(g.DriverVersion))
+                (version, when) = ($"NVIDIA driver {fresh}", "installed just now");
             var line = string.Join(" · ", new[] { version, when }.Where(s => s.Length > 0));
             var advice = g.Vendor switch
             {
@@ -157,7 +160,8 @@ public sealed class DriversViewModel : ObservableObject
             var progress = new Progress<double>(f => NvidiaStatus = f < 1
                 ? $"Downloading {release.Title} from NVIDIA… {f:P0}"
                 : "Installing… Windows asks for permission once. The screen may go black a few times; close games first.");
-            var r = await _nvidia.InstallAsync(release, progress);
+            var stage = new Progress<string>(s => NvidiaStatus = s);
+            var r = await _nvidia.InstallAsync(release, progress, stage);
             NvidiaResult = r.Message;
             if (r.NowInstalled is { } now) _installedNow = now;
         }

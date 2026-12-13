@@ -120,4 +120,20 @@ public class TranslatorTests
         }
         finally { Translator.SetLanguage(Translator.English); }
     }
+
+    [Theory]
+    [InlineData("NVIDIA's installer is unpacking and installing the driver. It usually takes 5 to 10 minutes, and the screen goes black a few times while the driver switches. Time so far: 4 min.")]
+    [InlineData("The new driver is in. NVIDIA's installer is finishing up. Time so far: 7 min.")]
+    [InlineData("NVIDIA driver 621.47 · installed just now. Windows Update offers graphics drivers late, if at all, so Noctera asks NVIDIA directly.")]
+    public void Nvidia_install_stages_are_in_spanish(string english)
+    {
+        Spanish();
+        try
+        {
+            var es = Translator.T(english);
+            foreach (var word in new[] { "installer", "Time so far", "driver", "just now", "Windows Update offers" })
+                Assert.False(es.Contains(word), $"Not translated: {es}");
+        }
+        finally { Translator.SetLanguage(Translator.English); }
+    }
 }

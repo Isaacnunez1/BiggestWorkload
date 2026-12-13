@@ -26,7 +26,8 @@ public sealed record NvidiaInstallResult(bool Ok, string Message, string? NowIns
 public interface INvidiaDrivers
 {
     Task<NvidiaCheck> CheckAsync(string gpuName, string? installed, bool studio, CancellationToken ct = default);
-    Task<NvidiaInstallResult> InstallAsync(NvidiaRelease release, IProgress<double>? progress, CancellationToken ct = default);
+    /// <param name="stage">What the installation is doing, with the time so far, every few seconds while NVIDIA's installer runs.</param>
+    Task<NvidiaInstallResult> InstallAsync(NvidiaRelease release, IProgress<double>? progress, IProgress<string>? stage = null, CancellationToken ct = default);
 }
 
 public sealed class WindowsNvidiaDrivers : INvidiaDrivers
@@ -79,7 +80,7 @@ public sealed class WindowsNvidiaDrivers : INvidiaDrivers
         }
     }
 
-    public async Task<NvidiaInstallResult> InstallAsync(NvidiaRelease release, IProgress<double>? progress, CancellationToken ct = default)
+    public async Task<NvidiaInstallResult> InstallAsync(NvidiaRelease release, IProgress<double>? progress, IProgress<string>? stage = null, CancellationToken ct = default)
     {
         if (!NvidiaCatalog.IsTrustedDownload(release.Url))
             return new(false, "The download address isn't one of NVIDIA's own servers, so Noctera won't use it.");
@@ -101,7 +102,22 @@ public sealed class WindowsNvidiaDrivers : INvidiaDrivers
                 UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
             });
             if (p is null) return new(false, "Windows didn't start the installation.");
-            await p.WaitForExitAsync(new CancellationTokenSource(TimeSpan.FromMinutes(30)).Token);
+            // The helper notes each stage in a file beside the result; show it with the time so far, so a long install doesn't look stuck.
+            var started = DateTime.UtcNow;
+            using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(30));
+            var exited = p.WaitForExitAsync(limit.Token);
+            while (!exited.IsCompleted)
+            {
+                await Task.WhenAny(exited, Task.Delay(2000, ct));
+                if (exited.IsCompleted) break;
+                string? now = null;
+                try { if (File.Exists(result + ".stage")) now = (await File.ReadAllTextAsync(result + ".stage", ct)).Trim(); }
+                catch (IOException) { }
+                var minutes = (int)(DateTime.UtcNow - started).TotalMinutes;
+                if (now is { Length: > 0 }) stage?.Report(minutes < 1 ? now : $"{now} Time so far: {minutes} min.");
+            }
+            await exited;
+            try { File.Delete(result + ".stage"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             var outcome = File.Exists(result)
                 ? JsonSerializer.Deserialize<NvidiaInstallResult>(await File.ReadAllTextAsync(result, ct)) ?? new(false, "The installation ended without a result.")
                 : new(false, "The installation ended without a result.");
@@ -172,15 +188,34 @@ public sealed class WindowsNvidiaDrivers : INvidiaDrivers
             outcome = new(false, "The driver file is missing or not signed by NVIDIA. Nothing was installed.");
         else
         {
+            var stageFile = resultFile is null ? null : resultFile + ".stage";
+            void Stage(string text)
+            {
+                Log(text);
+                if (stageFile is null) return;
+                try { File.WriteAllText(stageFile, text); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
+            Log($"Installing NVIDIA driver {version} from {file}");
+            Stage("Making a restore point first…");
             var restore = WindowsDriverUpdates.MakeRestorePoint("Noctera: NVIDIA driver " + version);
+            Log(restore ? "Restore point made." : "No restore point (Windows refused or made one recently).");
             try
             {
+                Stage("NVIDIA's installer is unpacking and installing the driver. It usually takes 5 to 10 minutes, and the screen goes black a few times while the driver switches.");
                 // -s: quiet, the same choices as Express. -noreboot: Windows asks for a restart only if it needs one.
                 using var p = Process.Start(new ProcessStartInfo(file, "-s -noreboot") { UseShellExecute = false, CreateNoWindow = true });
                 if (p is null) outcome = new(false, "NVIDIA's installer didn't start.");
                 else
                 {
-                    p.WaitForExit((int)TimeSpan.FromMinutes(25).TotalMilliseconds);
+                    var deadline = DateTime.UtcNow.AddMinutes(25);
+                    var switched = false;
+                    while (!p.WaitForExit(5000) && DateTime.UtcNow < deadline)
+                        if (!switched && version is not null && InstalledRelease() == version)
+                        {
+                            switched = true;
+                            Stage("The new driver is in. NVIDIA's installer is finishing up.");
+                        }
+                    Log(p.HasExited ? $"NVIDIA's installer exited with code {p.ExitCode}." : "NVIDIA's installer was still running after 25 minutes.");
                     var now = InstalledRelease();
                     var ok = version is not null && now == version;
                     var restoreText = restore ? " A restore point was made first." : "";
@@ -196,8 +231,16 @@ public sealed class WindowsNvidiaDrivers : INvidiaDrivers
                 outcome = new(false, "NVIDIA's installer couldn't run: " + e.Message);
             }
         }
+        Log("Result: " + outcome.Message);
         if (resultFile is not null) File.WriteAllText(resultFile, JsonSerializer.Serialize(outcome));
         return outcome.Ok ? 0 : 1;
+    }
+
+    /// <summary>Each install's steps, in %LocalAppData%\Noctera\nvidia-install.log, so a slow or failed one can be looked into.</summary>
+    private static void Log(string line)
+    {
+        try { File.AppendAllText(Path.Combine(Folder, "nvidia-install.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {line}{Environment.NewLine}"); }
+        catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 
     /// <summary>The NVIDIA driver Windows reports now, as NVIDIA numbers it (560.94).</summary>
@@ -325,9 +368,11 @@ public sealed class DemoNvidiaDrivers : INvidiaDrivers
         return new(_installed ?? installed, latest, null);
     }
 
-    public async Task<NvidiaInstallResult> InstallAsync(NvidiaRelease release, IProgress<double>? progress, CancellationToken ct = default)
+    public async Task<NvidiaInstallResult> InstallAsync(NvidiaRelease release, IProgress<double>? progress, IProgress<string>? stage = null, CancellationToken ct = default)
     {
         for (var i = 1; i <= 10; i++) { await Task.Delay(150, ct); progress?.Report(i / 10.0); }
+        stage?.Report("NVIDIA's installer is unpacking and installing the driver. It usually takes 5 to 10 minutes, and the screen goes black a few times while the driver switches. Time so far: 3 min.");
+        await Task.Delay(600, ct);
         _installed = release.Version;
         return new(true, $"NVIDIA driver {release.Version} is installed. A restore point was made first. If anything looks wrong, Settings › System › Recovery › System Restore goes back.", release.Version);
     }

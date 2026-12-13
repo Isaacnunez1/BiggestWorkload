@@ -1345,7 +1345,14 @@
   "If it's several years old, ask them for a newer one: they often replace it for free.": "Si tiene varios años, pídeles uno más nuevo: a menudo lo cambian gratis.",
   "Keep the router's software up to date": "Mantén al día el software del router",
   "In the router's settings, look for Firmware or Software update.": "En los ajustes del router, busca Firmware o Actualización de software.",
-  "Updates fix Wi-Fi bugs and security holes for every device at once.": "Las actualizaciones corrigen fallos de Wi-Fi y de seguridad para todos los dispositivos a la vez."
+  "Updates fix Wi-Fi bugs and security holes for every device at once.": "Las actualizaciones corrigen fallos de Wi-Fi y de seguridad para todos los dispositivos a la vez.",
+  "Making a restore point first…": "Primero se hace un punto de restauración…",
+  "NVIDIA's installer is unpacking and installing the driver. It usually takes 5 to 10 minutes, and the screen goes black a few times while the driver switches.": "El instalador de NVIDIA está desempaquetando e instalando el controlador. Suele tardar de 5 a 10 minutos, y la pantalla se queda en negro unas veces mientras cambia el controlador.",
+  "The new driver is in. NVIDIA's installer is finishing up.": "El controlador nuevo ya está puesto. El instalador de NVIDIA está terminando.",
+  "Time so far: {0} min.": "Tiempo hasta ahora: {0} min.",
+  "NVIDIA driver {0}": "Controlador NVIDIA {0}",
+  "installed just now": "recién instalado",
+  "installed just now.": "recién instalado."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",
