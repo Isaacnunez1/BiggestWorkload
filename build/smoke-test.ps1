@@ -254,6 +254,11 @@ Click-Button $root 'Show recent work modes'
 Start-Sleep -Milliseconds 500
 Save-Shot $p 'work-mode-recent'
 
+# Render watch: on, waiting for a render.
+Go $root 'Focus' 'Render watch'
+Start-Sleep -Seconds 1
+Save-Shot $p 'render-watch'
+
 # Suggestions: write one and send it (demo mode only pretends to send).
 Click-Button $root 'Suggestions'
 Start-Sleep -Seconds 1

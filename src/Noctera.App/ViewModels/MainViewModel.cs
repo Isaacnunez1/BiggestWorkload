@@ -54,7 +54,7 @@ public sealed class MainViewModel : ObservableObject
             Tab("doctor", "Fixes", new DoctorPage(Overview)),
             Tab("cleanup", "Clean up", Cleanup),
             Tab("startup", "Start-up apps", StartupApps),
-            // Shared drives and Render watch are switched off for now (see Features); their pages stay in the code.
+            // Shared drives is switched off for now (see Features); its page stays in the code.
             Tab("proof", "Before and after", Proof),
         ]));
         Add("focus", new SectionPage("focus",
@@ -63,6 +63,7 @@ public sealed class MainViewModel : ObservableObject
             Tab("games", "Game settings", Games),
             Tab("reports", "Game reports", Reports),
             Tab("heat", "Heat check", Heat),
+            Tab("renders", "Render watch", Renders),
         ]));
         Add("backups", new SectionPage("backups",
         [

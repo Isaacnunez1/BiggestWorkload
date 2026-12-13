@@ -43,7 +43,7 @@ public static class AppInfo
 public static class Features
 {
     /// <summary>Render watch: keeps the PC awake during renders and says when they finish.</summary>
-    public static readonly bool RenderWatch = false;
+    public static readonly bool RenderWatch = true;
     /// <summary>Shared drives: times how fast each network drive answers.</summary>
     public static readonly bool SharedDrives = false;
 }
