@@ -334,6 +334,10 @@ $saved = Get-ChildItem (Join-Path $env:TEMP "Noctera-demo-$($p.Id)\Pictures") -F
 if (-not $saved) { throw "The weekly recap was not saved." }
 Copy-Item $saved.FullName (Join-Path $Out 'weekly-recap-image.png')
 Click-Button $week 'Close Weekly recap'
+# Home from the top, for the download page.
+Click-Button $root 'Speed up'
+Start-Sleep -Seconds 1
+Click-Button $root 'Home'
 Start-Sleep -Seconds 3
 Save-Shot $p 'home-site'
 
