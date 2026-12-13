@@ -33,6 +33,7 @@ public sealed class MainViewModel : ObservableObject
         Snapshots = new SnapshotsViewModel(services.Snapshots, services.IsDemo);
         StartupApps = new StartupAppsViewModel(services);
         Quiet = new QuietWindowsViewModel(services);
+        Drivers = new DriversViewModel(services.Drivers, () => Overview.Profile);
         Heat = new HeatViewModel(services, settings);
         Games = new GamesViewModel(services, () => Overview.Profile);
         Reports = new GameReportsViewModel(services.Sessions, settings);
@@ -57,6 +58,7 @@ public sealed class MainViewModel : ObservableObject
             Tab("cleanup", "Clean up", Cleanup),
             Tab("startup", "Start-up apps", StartupApps),
             Tab("quiet", "Quiet Windows", Quiet),
+            Tab("drivers", "Drivers", Drivers),
             // Shared drives is switched off for now (see Features); its page stays in the code.
             Tab("proof", "Before and after", Proof),
         ]));
@@ -83,7 +85,7 @@ public sealed class MainViewModel : ObservableObject
         Sections =
         [
             new("home", "Home", "Your PC at a glance", "M3,11 L12,3 L21,11 M5.5,9 L5.5,21 L18.5,21 L18.5,9 M10,21 L10,15 L14,15 L14,21"),
-            new("speed", "Speed up", "Fixes, clean up, quiet Windows", "M13,2 L4,14 L11,14 L10,22 L20,9 L13,9 Z"),
+            new("speed", "Speed up", "Fixes, clean up, drivers, quiet Windows", "M13,2 L4,14 L11,14 L10,22 L20,9 L13,9 Z"),
             new("focus", "Focus", "Your apps and games, at their best", "M12,3 A9,9 0 1 1 11.99,3 Z M12,8 A4,4 0 1 1 11.99,8 Z M12,11.2 A0.8,0.8 0 1 1 11.99,11.2 Z"),
             new("backups", "Backups", "Copies, crash recovery, storage, duplicates, undo", "M8,3 L19,3 L19,16 L8,16 Z M5,7 L5,20 L15,20"),
         ];
@@ -117,6 +119,7 @@ public sealed class MainViewModel : ObservableObject
     public SnapshotsViewModel Snapshots { get; }
     public StartupAppsViewModel StartupApps { get; }
     public QuietWindowsViewModel Quiet { get; }
+    public DriversViewModel Drivers { get; }
     public HeatViewModel Heat { get; }
     public GamesViewModel Games { get; }
     public TuneUpViewModel TuneUp { get; }
@@ -153,6 +156,7 @@ public sealed class MainViewModel : ObservableObject
         if (shown is SnapshotsViewModel sn) sn.Open();
         if (shown is StartupAppsViewModel st) st.Open();
         if (shown is QuietWindowsViewModel qw) qw.Open();
+        if (shown is DriversViewModel dv) dv.Open();
         if (shown is GamesViewModel g) g.Open(); else Games.Leave();
         if (shown is GameReportsViewModel gr) gr.Refresh();
         if (shown is FpsHistoryViewModel fh) _ = fh.LoadAsync();

@@ -30,6 +30,13 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandled;
 
+        // The administrator copy that installs chosen drivers, started by Speed up › Drivers: no window, just the work.
+        if (e.Args.Any(a => a.Equals("--install-drivers", StringComparison.OrdinalIgnoreCase)))
+        {
+            Shutdown(WindowsDriverUpdates.RunInstaller(e.Args));
+            return;
+        }
+
         // "Noctera.exe --demo" shows a sample PC and changes nothing on this one.
         var demo = e.Args.Any(a => a.Equals("--demo", StringComparison.OrdinalIgnoreCase));
         // "--background" is how Windows starts it at sign-in: straight to the tray.

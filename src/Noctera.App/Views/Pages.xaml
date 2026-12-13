@@ -1054,6 +1054,67 @@
         </ScrollViewer>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type vm:DriversViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <TextBlock Style="{StaticResource Display}"><Run Text="Driver" /> <Run Text="updates" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,20" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
+                           Text="Drivers are what let Windows talk to the graphics card, network, sound and the rest. Newer ones fix crashes, dropouts and slowdowns. Noctera checks Windows Update for you and installs the ones you choose." />
+
+                <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="{Binding VendorText}" Style="{StaticResource OutlineButton}" Command="{Binding VendorCommand}" VerticalAlignment="Center"
+                                Margin="20,0,0,0" AutomationProperties.Name="Get the newest graphics driver" Visibility="{Binding HasVendor, Converter={StaticResource Visible}}" />
+                        <StackPanel>
+                            <TextBlock Text="GRAPHICS" Style="{StaticResource Eyebrow}" FontSize="10" />
+                            <TextBlock Text="{Binding GpuTitle}" FontFamily="{StaticResource Serif}" FontSize="20" Foreground="{StaticResource TextBright}" Margin="0,6,0,0" />
+                            <TextBlock Text="{Binding GpuDetail}" Style="{StaticResource BodyText}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
+                                <Button Content="{Binding SearchText}" Style="{StaticResource OutlineButton}" Command="{Binding SearchCommand}" AutomationProperties.Name="Check for driver updates" />
+                                <Button Content="INSTALL SELECTED" Style="{StaticResource PrimaryButton}" Command="{Binding InstallCommand}" Margin="12,0,0,0" AutomationProperties.Name="Install selected drivers"
+                                        Visibility="{Binding HasUpdates, Converter={StaticResource Visible}}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="WINDOWS UPDATE" Style="{StaticResource Eyebrow}" FontSize="10" />
+                                <TextBlock Text="{Binding Status}" Style="{StaticResource BodyText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                        <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="14,8" Margin="0,12,0,0"
+                                Visibility="{Binding HasResult, Converter={StaticResource Visible}}">
+                            <TextBlock Text="{Binding Result}" Foreground="{StaticResource GoldLight}" TextWrapping="Wrap" />
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Updates}" Focusable="False" Margin="0,10,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:DriverItem}">
+                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+                                        <DockPanel>
+                                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding IsChosen}" VerticalAlignment="Center" Margin="20,0,0,0"
+                                                      AutomationProperties.Name="{Binding ChooseName}" />
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Kind}" Style="{StaticResource Eyebrow}" FontSize="10" />
+                                                <TextBlock Text="{Binding Title}" Foreground="{StaticResource TextBright}" FontSize="14" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <TextBlock Style="{StaticResource BodyText}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
+                           Text="Installing asks for administrator permission once. Windows makes a system restore point first, and any driver can be put back from Device Manager › the device › Roll back driver." />
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vm:GameReportsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
