@@ -59,6 +59,12 @@ public class TranslatorTests
     [InlineData("Last scan · 19 hours ago", "Último escaneo · hace 19 horas")]
     [InlineData("1.  Keep the PC's vents clear, with a few inches of space around it.", "1.  Mantén libres las rejillas de la PC, con unos centímetros de espacio alrededor.")]
     [InlineData("8 start with Windows · 1 turned off · 3 could wait until you open them", "8 se inician con Windows · 1 desactivada · 3 podrían esperar a que las abras")]
+    [InlineData("Off. Clean up leaves the Recycle Bin alone. It holds 1.7 GB right now.", "Desactivado. La limpieza no toca la Papelera de reciclaje. Ahora contiene 1.7 GB.")]
+    [InlineData("Desactivado · 13 December 2026 · 20:10", "Desactivado · 13 de diciembre de 2026 · 20:10")]
+    [InlineData("Updated 13 December 2026", "Actualizado 13 de diciembre de 2026")]
+    [InlineData("Three better, one slower since the first reading on 13 December.", "Tres medidas mejoraron, una empeoró desde la primera medición, el 13 de diciembre.")]
+    [InlineData("One better since the first reading on 2 May.", "Una medida mejoró desde la primera medición, el 2 de mayo.")]
+    [InlineData("18% quicker", "18% más rápido")]
     [InlineData("Rhino has three windows open. Focus one and it gets the fastest cores; the others wait in Windows' efficiency mode until you release it or close that file.", null)]
     public void Pieces_joined_with_dots_and_number_words(string english, string? spanish)
     {

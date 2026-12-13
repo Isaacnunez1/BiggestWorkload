@@ -16,7 +16,7 @@ public sealed record PcCardData(string Cpu, string CpuNote, string Gpu, string G
     IReadOnlyList<(string Label, string Value, string Note)> Specs, IReadOnlyList<(string Label, string Value)> Highlights, DateTime Date)
 {
     /// <summary>The word in the top right corner.</summary>
-    public string Stamp { get; init; } = "PC CARD";
+    public string Stamp { get; init; } = Translator.T("PC CARD");
 
     /// <summary>The same card for the week: the time played large, then what Noctera did.</summary>
     public static PcCardData FromRecap(Noctera.Core.Recap.WeeklyRecap r)
@@ -39,7 +39,7 @@ public sealed record PcCardData(string Cpu, string CpuNote, string Gpu, string G
         {
             (T("BEST FPS"), r.BestFps is { } fps ? $"{r.BestFpsGame} · {fps:0} FPS" : "–"),
             (T("HEAT"), r.Sessions == 0 ? "–" : r.HotSessions == 0 ? T("Cool all week") : r.HotSessions == 1 ? T("1 hot session") : string.Format(T("{0} hot sessions"), r.HotSessions)),
-            (T("THE WEEK"), $"{r.From.LocalDateTime:d MMM} – {r.To.LocalDateTime:d MMM yyyy}"),
+            (T("THE WEEK"), T($"{r.From.LocalDateTime:d MMM} – {r.To.LocalDateTime:d MMM yyyy}")),
         };
         return new PcCardData(sub, subNote, headline, "", specs, highlights, DateTime.Today) { Stamp = T("THE WEEK") };
     }
@@ -61,7 +61,7 @@ public sealed record PcCardData(string Cpu, string CpuNote, string Gpu, string G
         if (best is not null) highlights.Add((T("BEST GAME"), $"{best.Game} · {best.Frames!.AvgFps:0} FPS"));
         else if (games.Count > 0) highlights.Add((T("GAMES PLAYED"), games.Count.ToString()));
         if (changes > 0) highlights.Add((T("TUNED BY NOCTERA"), changes == 1 ? T("1 change") : string.Format(T("{0} changes"), changes)));
-        highlights.Add((T("CARD MADE"), DateTime.Today.ToString("d MMM yyyy")));
+        highlights.Add((T("CARD MADE"), T(DateTime.Today.ToString("d MMM yyyy"))));
 
         return new PcCardData(
             ViewModels.Format.CpuName(p.Cpu.Name), p.Cpu.Cores > 0 ? string.Format(T("{0} cores · {1} threads"), p.Cpu.Cores, p.Cpu.Threads) : "",

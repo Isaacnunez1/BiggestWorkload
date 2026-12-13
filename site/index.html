@@ -273,7 +273,7 @@ footer a:hover { color: var(--gold-light); }
         <button type="button" data-lang="en" aria-pressed="true">EN</button>
         <button type="button" data-lang="es" aria-pressed="false">ES</button>
       </div>
-      <a class="btn btn-gold" href="https://github.com/Isaacnunez1/BiggestWorkload/releases/latest" data-download data-i="nav.download">Download</a>
+      <a class="btn btn-gold" href="https://github.com/Isaacnunez1/Noctera/releases/latest" data-download data-i="nav.download">Download</a>
     </nav>
   </div>
 </header>
@@ -284,14 +284,14 @@ footer a:hover { color: var(--gold-light); }
     <h1 class="rise"><span data-i="hero.title1">Your machine,</span><br><em data-i="hero.title2">refined.</em></h1>
     <p class="lead rise" data-i="hero.lead">Noctera finds what holds your PC back, explains it in plain words, and fixes it with a restore point before every change. Faster renders, smoother games, and nothing changed without asking.</p>
     <div class="cta rise">
-      <a class="btn btn-gold" href="https://github.com/Isaacnunez1/BiggestWorkload/releases/latest" data-download>
+      <a class="btn btn-gold" href="https://github.com/Isaacnunez1/Noctera/releases/latest" data-download>
         <svg><use href="#win"/></svg><span data-i="cta.download">Download for Windows</span>
       </a>
       <a class="btn btn-line" href="#features" data-i="cta.see">See what it does</a>
     </div>
     <p class="meta rise"><span data-i="meta.free">Free</span> · <span id="ver">Latest version</span> · <span id="size">about 50 MB</span> · <span data-i="meta.updates">updates itself</span></p>
     <div class="frame hero-shot rise">
-      <img src="assets/shots/home.webp" width="1080" height="788" alt="Noctera's Home page: the PC's parts, the fixes it found, and proof of what changed." data-alt="alt.home">
+      <img src="assets/shots/home.webp" data-img="shots/home" width="1080" height="788" alt="Noctera's Home page: the PC's parts, the fixes it found, and proof of what changed." data-alt="alt.home">
     </div>
   </section>
 
@@ -306,12 +306,12 @@ footer a:hover { color: var(--gold-light); }
         <div><b data-i="p2.t">Nothing on its own</b><span data-i="p2.d">It explains, you choose. Plain words, no jargon.</span></div>
       </div>
       <div class="principle rise">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#C8B48A" stroke-width="1.3"><path d="M19 12a7 7 0 1 1-2.05-4.95M19 4.5V8h-3.5"/></svg>
-        <div><b data-i="p3.t">Keeps itself current</b><span data-i="p3.d">New versions install themselves.</span></div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C8B48A" stroke-width="1.3"><path d="M12 3.5l2.4 5 5.4.6-4 3.7 1.1 5.4L12 15.5l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/></svg>
+        <div><b data-i="p3.t">Honest by design</b><span data-i="p3.d">No ads, no fake speed scores, no scare tactics.</span></div>
       </div>
       <div class="principle rise">
         <svg viewBox="0 0 24 24" fill="none" stroke="#C8B48A" stroke-width="1.3"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 3.6 5.3 3.6 8.5s-1 5.9-3.6 8.5c-2.6-2.6-3.6-5.3-3.6-8.5s1-5.9 3.6-8.5z"/></svg>
-        <div><b data-i="p4.t">English &amp; Español</b><span data-i="p4.d">Switch in Settings, any time.</span></div>
+        <div><b data-i="p4.t">Free, and always current</b><span data-i="p4.d">Updates itself. In English and Español.</span></div>
       </div>
     </div>
   </div>
@@ -345,17 +345,18 @@ footer a:hover { color: var(--gold-light); }
       </div>
     </div>
     <div class="tabs rise" role="tablist" aria-label="Screens">
-      <button role="tab" aria-selected="true" data-shot="work-modes-active" data-i="g1.t" data-cap="g1.c">Work mode</button>
+      <button role="tab" aria-selected="true" data-shot="fixes" data-i="g0.t" data-cap="g0.c">Fixes</button>
+      <button role="tab" aria-selected="false" data-shot="work-mode" data-i="g1.t" data-cap="g1.c">Work mode</button>
       <button role="tab" aria-selected="false" data-shot="quiet-windows" data-i="g2.t" data-cap="g2.c">Quiet Windows</button>
-      <button role="tab" aria-selected="false" data-shot="fps-overlay-settings" data-i="g3.t" data-cap="g3.c">Game reports</button>
-      <button role="tab" aria-selected="false" data-shot="temperatures" data-i="g4.t" data-cap="g4.c">Heat check</button>
+      <button role="tab" aria-selected="false" data-shot="game-reports" data-i="g3.t" data-cap="g3.c">Game reports</button>
+      <button role="tab" aria-selected="false" data-shot="heat-check" data-i="g4.t" data-cap="g4.c">Heat check</button>
       <button role="tab" aria-selected="false" data-shot="snapshots" data-i="g5.t" data-cap="g5.c">Snapshots</button>
       <button role="tab" aria-selected="false" data-shot="game-settings" data-i="g6.t" data-cap="g6.c">Game settings</button>
       <button role="tab" aria-selected="false" data-shot="startup-apps" data-i="g7.t" data-cap="g7.c">Start-up apps</button>
     </div>
     <div class="gallery rise">
-      <div class="frame"><img id="shot" src="assets/shots/work-modes-active.webp" width="1080" height="788" alt="Work mode in Noctera"></div>
-      <p class="caption" id="caption" data-i="g1.c">Your app goes first. Everything else waits politely.</p>
+      <div class="frame"><img id="shot" src="assets/shots/fixes.webp" width="1080" height="788" alt="Fixes in Noctera"></div>
+      <p class="caption" id="caption" data-i="g0.c">Every problem in plain words, greatest gains first.</p>
     </div>
   </section>
 
@@ -370,11 +371,11 @@ footer a:hover { color: var(--gold-light); }
           <li><b>ii.</b><span data-i="c.l2">Your best game and its frame rate, from Game reports.</span></li>
           <li><b>iii.</b><span data-i="c.l3">Every Sunday, a recap of your week: hours played, space freed, changes made.</span></li>
         </ul>
-        <a class="btn btn-gold rise" href="https://github.com/Isaacnunez1/BiggestWorkload/releases/latest" data-download><svg><use href="#win"/></svg><span data-i="cta.download">Download for Windows</span></a>
+        <a class="btn btn-gold rise" href="https://github.com/Isaacnunez1/Noctera/releases/latest" data-download><svg><use href="#win"/></svg><span data-i="cta.download">Download for Windows</span></a>
       </div>
       <div class="card-stack rise">
-        <img class="back" src="assets/weekly-recap.webp" width="1600" height="900" alt="A weekly recap: 47 min of play, mostly Roblox, 10.7 GB freed, 13 changes." data-alt="alt.week">
-        <div class="card-img"><img src="assets/pc-card.webp" width="1600" height="900" alt="A PC Card: GeForce RTX 4070, Ryzen 7 7800X3D, 32 GB DDR5, in gold on black marble." data-alt="alt.card"></div>
+        <img class="back" src="assets/weekly-recap.webp" data-img="weekly-recap" width="1600" height="900" alt="A weekly recap: 47 min of play, mostly Roblox, 10.7 GB freed, 13 changes." data-alt="alt.week">
+        <div class="card-img"><img src="assets/pc-card.webp" data-img="pc-card" width="1600" height="900" alt="A PC Card: GeForce RTX 4070, Ryzen 7 7800X3D, 32 GB DDR5, in gold on black marble." data-alt="alt.card"></div>
       </div>
     </div>
   </section>
@@ -431,7 +432,7 @@ footer a:hover { color: var(--gold-light); }
     <svg width="44" height="44" class="rise" style="margin:0 auto"><use href="#mark"/></svg>
     <h2 class="rise"><span data-i="z.title1">Refine your machine</span> <em data-i="z.title2">tonight.</em></h2>
     <div class="cta rise">
-      <a class="btn btn-gold" href="https://github.com/Isaacnunez1/BiggestWorkload/releases/latest" data-download><svg><use href="#win"/></svg><span data-i="cta.download">Download for Windows</span></a>
+      <a class="btn btn-gold" href="https://github.com/Isaacnunez1/Noctera/releases/latest" data-download><svg><use href="#win"/></svg><span data-i="cta.download">Download for Windows</span></a>
     </div>
     <p class="meta rise"><span data-i="meta.free">Free</span> · <span data-i="meta.win">Windows 10 &amp; 11</span></p>
   </section>
@@ -441,7 +442,7 @@ footer a:hover { color: var(--gold-light); }
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Noctera"><svg><use href="#mark"/></svg><span>NOCTERA</span></a>
     <nav>
-      <a href="https://github.com/Isaacnunez1/BiggestWorkload/releases" data-i="ft.releases">All versions</a>
+      <a href="https://github.com/Isaacnunez1/Noctera/releases" data-i="ft.releases">All versions</a>
       <a href="#faq" data-i="nav.faq">Questions</a>
     </nav>
     <span>© 2026 Noctera</span>
@@ -453,35 +454,36 @@ footer a:hover { color: var(--gold-light); }
   const ES = {
     "nav.features": "Funciones", "nav.gallery": "Por dentro", "nav.install": "Instalar", "nav.faq": "Preguntas", "nav.download": "Descargar",
     "hero.eyebrow": "Para creadores que también juegan · Windows 10 y 11",
-    "hero.title1": "Tu máquina,", "hero.title2": "refinada.",
+    "hero.title1": "Tu equipo,", "hero.title2": "afinado.",
     "hero.lead": "Noctera encuentra lo que frena tu PC, te lo explica con palabras sencillas y lo arregla guardando un punto de restauración antes de cada cambio. Renders más rápidos, juegos más fluidos y nada cambia sin preguntarte.",
     "cta.download": "Descargar para Windows", "cta.see": "Ver qué hace",
     "meta.free": "Gratis", "meta.updates": "se actualiza solo", "meta.win": "Windows 10 y 11",
-    "p1.t": "Primero, un punto de restauración", "p1.d": "Cada cambio se puede deshacer desde Copias.",
+    "p1.t": "Primero, un punto de restauración", "p1.d": "Cada cambio se puede deshacer desde Respaldos.",
     "p2.t": "Nada por su cuenta", "p2.d": "Te explica y tú eliges. Sin tecnicismos.",
-    "p3.t": "Siempre al día", "p3.d": "Las nuevas versiones se instalan solas.",
-    "p4.t": "English y Español", "p4.d": "Cámbialo en Ajustes cuando quieras.",
+    "p3.t": "Honesto por diseño", "p3.d": "Sin anuncios, sin puntuaciones falsas, sin sustos.",
+    "p4.t": "Gratis y siempre al día", "p4.d": "Se actualiza solo. En English y Español.",
     "f.eyebrow": "Qué hace", "f.title1": "Todo,", "f.title2": "en su sitio.",
     "f.lead": "Una sola app tranquila para toda la máquina: la configuración, el espacio, la temperatura, los juegos y tus proyectos. Cada parte se explica antes de tocar nada.",
-    "f1.t": "Correcciones", "f1.d": "Los errores de configuración que más cuestan: una pantalla de 165 Hz a 60, memoria por debajo de su velocidad, un driver gráfico viejo. Cada uno explicado y casi todos con un clic.",
+    "f1.t": "Correcciones", "f1.d": "Los errores de configuración que más cuestan: una pantalla de 165 Hz a 60, memoria por debajo de su velocidad, un controlador gráfico viejo. Cada uno explicado y casi todos con un clic.",
     "f2.t": "Limpieza", "f2.d": "Cachés y restos de Windows, Adobe, Blender y tus juegos. Te muestra exactamente qué se va; tus archivos personales nunca se tocan.",
     "f3.t": "Modo trabajo", "f3.d": "Cuando abres un juego o una app creativa, va primero: el plan de energía más rápido y las apps de fondo a un lado. Todo vuelve al cerrar.",
-    "f4.t": "Informes de juego", "f4.d": "Después de cada partida: si tu PC aguantó y qué lo frenó. Un contador opcional en una esquina muestra los FPS y la temperatura gráfica mientras juegas.",
-    "f5.t": "Temperatura", "f5.d": "Vigila las temperaturas en segundo plano y te avisa una vez si tu PC empieza a frenarse por calor, con qué hacer.",
+    "f4.t": "Informes de juego", "f4.d": "Después de cada partida: si tu PC aguantó y qué lo frenó. Un contador opcional en una esquina muestra los FPS y la temperatura de la tarjeta gráfica mientras juegas.",
+    "f5.t": "Control de calor", "f5.d": "Vigila las temperaturas en segundo plano y te avisa una vez si tu PC empieza a frenarse por calor, con qué hacer.",
     "f6.t": "Copias de proyectos", "f6.d": "Cada vez que guardas un proyecto, Noctera guarda una copia. Si un archivo se daña, vuelves atrás en dos clics.",
     "f7.t": "Windows tranquilo", "f7.d": "Apaga los anuncios de Inicio, los resultados web en la búsqueda, los consejos, Copilot y extras de fondo. Un interruptor para cada uno, y todos se pueden volver a encender.",
-    "f8.t": "Inicio de Windows", "f8.d": "Mira qué arranca con Windows y cuánta memoria usa cada cosa. Steam, Discord y Spotify pueden esperar a que los abras; lo esencial se queda.",
+    "f8.t": "Apps de inicio", "f8.d": "Mira qué arranca con Windows y cuánta memoria usa cada cosa. Steam, Discord y Spotify pueden esperar a que los abras; lo esencial se queda.",
     "f9.t": "Antes y después", "f9.d": "Pruebas, no promesas: tiempo de arranque, velocidad de memoria y un render real, medidos antes de Noctera y otra vez después.",
     "tag.new": "NUEVO",
     "g.eyebrow": "Noctera por dentro", "g.title1": "Oscuro, tranquilo", "g.title2": "y claro.",
-    "g1.t": "Modo trabajo", "g1.c": "Tu app va primero. Lo demás espera con educación.",
+    "g0.t": "Correcciones", "g0.c": "Cada problema explicado con palabras sencillas, lo más útil primero.",
+    "g1.t": "Modo trabajo", "g1.c": "Tu app va primero. Lo demás espera su turno.",
     "g2.t": "Windows tranquilo", "g2.c": "Sin anuncios ni avisos. Un interruptor para cada cosa.",
     "g3.t": "Informes de juego", "g3.c": "Cómo le fue a tu PC en cada partida, y un contador de FPS opcional.",
-    "g4.t": "Temperatura", "g4.c": "Te avisa cuando el calor frena tu PC, y qué hacer.",
+    "g4.t": "Control de calor", "g4.c": "Te avisa cuando el calor frena tu PC, y qué hacer.",
     "g5.t": "Copias", "g5.c": "Cada vez que guardas, una copia a salvo.",
-    "g6.t": "Ajustes de juegos", "g6.c": "Los ajustes de cada juego, hechos a medida para tu PC.",
-    "g7.t": "Inicio de Windows", "g7.c": "Menos apps al arrancar, un inicio más rápido.",
-    "c.eyebrow": "Tarjeta del PC · Resumen semanal", "c.title1": "Presúmelo", "c.title2": "con estilo.",
+    "g6.t": "Ajustes de juego", "g6.c": "Los ajustes de cada juego, hechos a medida para tu PC.",
+    "g7.t": "Apps de inicio", "g7.c": "Menos apps al arrancar, un inicio más rápido.",
+    "c.eyebrow": "Tarjeta PC · Resumen semanal", "c.title1": "Presúmelo", "c.title2": "con estilo.",
     "c.lead": "Tu PC como una imagen en mármol y oro, del tamaño justo para Discord. Cópiala, pégala y listo.",
     "c.l1": "Tarjeta gráfica, procesador, memoria, almacenamiento y pantalla, bien presentados.",
     "c.l2": "Tu mejor juego y sus FPS, de los Informes de juego.",
@@ -496,16 +498,21 @@ footer a:hover { color: var(--gold-light); }
     "q.eyebrow": "Preguntas", "q.title1": "Preguntas", "q.title2": "y respuestas.",
     "q1.q": "¿Es gratis?", "q1.a": "Sí. Todo Noctera es gratis.",
     "q2.q": "¿Cambia cosas sin preguntar?", "q2.a": "No. Noctera te muestra lo que encontró y por qué importa, y solo cambia algo cuando pulsas el botón. El mantenimiento semanal y el Modo trabajo actúan solos únicamente si tú los activas.",
-    "q3.q": "¿Y si no me gusta un cambio?", "q3.a": "Abre Copias › Deshacer cambios. Antes de cada cambio Noctera guarda un punto de restauración, y un clic lo deja exactamente como estaba.",
+    "q3.q": "¿Y si no me gusta un cambio?", "q3.a": "Abre Respaldos › Deshacer cambios. Antes de cada cambio Noctera guarda un punto de restauración, y un clic lo deja exactamente como estaba.",
     "q4.q": "¿Envía mis datos a algún sitio?", "q4.a": "No. Noctera trabaja en tu PC. Solo se conecta para buscar una versión nueva y para enviar una sugerencia cuando tú la escribes.",
-    "q5.q": "¿En qué PCs funciona?", "q5.a": "Windows 10 y Windows 11, de escritorio y portátiles. Conoce las gráficas NVIDIA, AMD e Intel, y las apps creativas y juegos más usados.",
-    "q6.q": "¿Cómo lo desinstalo?", "q6.a": "Como cualquier programa: Configuración de Windows › Aplicaciones › Aplicaciones instaladas › Noctera › Desinstalar. Antes, deshaz los cambios que quieras recuperar en Copias › Deshacer cambios.",
-    "z.title1": "Refina tu máquina", "z.title2": "esta noche.",
+    "q5.q": "¿En qué PCs funciona?", "q5.a": "Windows 10 y Windows 11, de escritorio y laptops. Reconoce las tarjetas gráficas NVIDIA, AMD e Intel, y las apps creativas y juegos más usados.",
+    "q6.q": "¿Cómo lo desinstalo?", "q6.a": "Como cualquier programa: Configuración de Windows › Aplicaciones › Aplicaciones instaladas › Noctera › Desinstalar. Antes, deshaz los cambios que quieras recuperar en Respaldos › Deshacer cambios.",
+    "z.title1": "Afina tu equipo", "z.title2": "esta noche.",
     "ft.releases": "Todas las versiones",
-    "alt.home": "La página de Inicio de Noctera: las piezas del PC, las correcciones que encontró y la prueba de lo que cambió.",
-    "alt.week": "Un resumen semanal: 47 min de juego, sobre todo Roblox, 10,7 GB liberados, 13 cambios.",
-    "alt.card": "Una tarjeta del PC: GeForce RTX 4070, Ryzen 7 7800X3D, 32 GB DDR5, en oro sobre mármol negro."
+    "alt.home": "La página de Inicio de Noctera: las piezas de la PC, las correcciones que encontró y la prueba de lo que cambió.",
+    "alt.week": "Un resumen semanal: 47 min de juego, sobre todo Roblox, 10.7 GB liberados, 13 cambios.",
+    "alt.card": "Una Tarjeta PC: GeForce RTX 4070, Ryzen 7 7800X3D, 32 GB DDR5, en oro sobre mármol negro."
   };
+
+  // Each picture comes in English and Spanish: assets/<name>.webp and assets/<name>-es.webp.
+  const pic = name => "assets/" + name + (lang === "es" ? "-es" : "") + ".webp";
+  const shot = document.getElementById("shot"), caption = document.getElementById("caption");
+  const tabs = [...document.querySelectorAll("[data-shot]")];
 
   // Remember the English as written, so switching back is exact.
   const nodes = [...document.querySelectorAll("[data-i]")];
@@ -520,20 +527,21 @@ footer a:hover { color: var(--gold-light); }
     nodes.forEach(n => { n.innerHTML = l === "es" && ES[n.dataset.i] ? ES[n.dataset.i] : n.dataset.en; });
     alts.forEach(n => { n.alt = l === "es" && ES[n.dataset.alt] ? ES[n.dataset.alt] : n.dataset.enAlt; });
     document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === l)));
-    document.title = l === "es" ? "Noctera · Tu máquina, refinada." : "Noctera · Your machine, refined.";
+    document.querySelectorAll("[data-img]").forEach(img => img.src = pic(img.dataset.img));
+    const current = tabs.find(t => t.getAttribute("aria-selected") === "true");
+    if (current) shot.src = pic("shots/" + current.dataset.shot);
+    document.title = l === "es" ? "Noctera · Tu equipo, afinado." : "Noctera · Your machine, refined.";
     try { localStorage.setItem("noctera-lang", l); } catch (e) {}
     showVersion();
   }
   document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
 
   // Gallery tabs.
-  const shot = document.getElementById("shot"), caption = document.getElementById("caption");
-  const tabs = [...document.querySelectorAll("[data-shot]")];
   tabs.forEach(t => t.addEventListener("click", () => {
     tabs.forEach(x => x.setAttribute("aria-selected", String(x === t)));
     shot.style.opacity = 0;
     setTimeout(() => {
-      shot.src = "assets/shots/" + t.dataset.shot + ".webp";
+      shot.src = pic("shots/" + t.dataset.shot);
       shot.alt = t.textContent;
       caption.dataset.i = t.dataset.cap;
       caption.dataset.en = t.dataset.enCap;
@@ -542,6 +550,7 @@ footer a:hover { color: var(--gold-light); }
     }, 180);
   }));
   const EN_CAPS = {
+    "g0.c": "Every problem in plain words, greatest gains first.",
     "g1.c": "Your app goes first. Everything else waits politely.",
     "g2.c": "No ads, no nags. One switch for each.",
     "g3.c": "How your PC did in every game, and an optional FPS overlay.",
@@ -551,7 +560,7 @@ footer a:hover { color: var(--gold-light); }
     "g7.c": "Fewer apps at sign-in, a faster start.",
   };
   tabs.forEach(t => t.dataset.enCap = EN_CAPS[t.dataset.cap]);
-  tabs.slice(1).forEach(t => { const i = new Image(); i.src = "assets/shots/" + t.dataset.shot + ".webp"; });
+  tabs.slice(1).forEach(t => { const i = new Image(); i.src = pic("shots/" + t.dataset.shot); });
 
   // The newest installer, straight from GitHub's releases.
   let release = null;
@@ -560,7 +569,7 @@ footer a:hover { color: var(--gold-light); }
     document.getElementById("ver").textContent = (lang === "es" ? "versión " : "version ") + release.version;
     document.getElementById("size").textContent = release.mb + " MB";
   }
-  fetch("https://api.github.com/repos/Isaacnunez1/BiggestWorkload/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+  fetch("https://api.github.com/repos/Isaacnunez1/Noctera/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
     .then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(rel => {
       const asset = (rel.assets || []).find(a => /^Noctera-Setup.*\.exe$/i.test(a.name));

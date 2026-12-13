@@ -113,8 +113,42 @@ public static class Translator
             }
             return changed ? string.Join(sep, pieces) : null;
         }
-        return null;
+
+        // Sentences put together in code ("Off. Clean up leaves it alone. It holds 2 GB right now."): each on its own.
+        // Each part is the longest run of sentences that has a translation.
+        var sentences = SentenceBreak.Split(text);
+        if (sentences.Length > 1)
+        {
+            var parts = new List<string>();
+            var changed = false;
+            for (var i = 0; i < sentences.Length;)
+            {
+                var n = sentences.Length - i;
+                if (i == 0) n--; // the whole text has already been tried
+                for (; n > 1; n--)
+                {
+                    var run = string.Join(" ", sentences, i, n);
+                    var t = Translate(run, depth + 1);
+                    if (t != run) { parts.Add(t); changed = true; break; }
+                }
+                if (n <= 1)
+                {
+                    var t = Translate(sentences[i], depth + 1);
+                    changed |= t != sentences[i];
+                    parts.Add(t);
+                    n = 1;
+                }
+                i += n;
+            }
+            if (changed) return string.Join(" ", parts);
+        }
+
+        // A date on its own ("13 December 2026").
+        var date = Dates(text);
+        return date == text ? null : date;
     }
+
+    private static readonly Regex SentenceBreak = new(@"(?<=[.!?]) (?=[A-Z])", RegexOptions.Compiled);
 
     private static readonly Dictionary<string, string> DateWords = new(StringComparer.Ordinal)
     {
@@ -132,8 +166,13 @@ public static class Translator
     /// <summary>Month and day names inside dates the app formats in English.</summary>
     private static string Dates(string value) =>
         value.Length > 0 && char.IsDigit(value[0]) || value.Length > 3 && DateWords.ContainsKey(value.Split(' ')[0])
-            ? DateWord.Replace(value, m => DateWords[m.Value])
+            ? DateWord.Replace(LongDate.Replace(value, m => $"{m.Groups[1].Value} de {DateWords[m.Groups[2].Value]}{(m.Groups[3].Success ? " de " + m.Groups[3].Value : "")}"),
+                m => DateWords[m.Value])
             : value;
+
+    /// <summary>"13 December 2026" reads "13 de diciembre de 2026" in Spanish.</summary>
+    private static readonly Regex LongDate = new(
+        @"\b(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December)(?: (\d{4}))?\b", RegexOptions.Compiled);
 
     private static void Load()
     {

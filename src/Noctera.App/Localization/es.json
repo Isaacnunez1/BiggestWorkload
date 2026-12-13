@@ -105,7 +105,7 @@
   "No readings yet. Take one now, make your changes, then take another: the difference is the proof.": "Aún no hay mediciones. Haz una ahora, haz tus cambios y luego otra: la diferencia es la prueba.",
   "Baseline taken. Make your changes (the Doctor's fixes, Clean up, a restart), then take another reading.": "Base tomada. Haz tus cambios (las correcciones, Limpieza, un reinicio) y luego haz otra medición.",
   "No real change since the first reading. Differences under 3% are normal from run to run.": "Sin cambio real desde la primera medición. Diferencias menores al 3% son normales de una vez a otra.",
-  "{0} better{1} since the first reading on {2}.": "{0} mejor{1} desde la primera medición del {2}.",
+  "{0} better{1} since the first reading on {2}.": "{0} medidas mejoraron{1} desde la primera medición, el {2}.",
   "{0} render": "Render en {0}",
   "higher is better": "más es mejor",
   "lower is better": "menos es mejor",
@@ -113,7 +113,7 @@
   "A fixed scene rendered in {0} on the processor, with factory settings.": "Una escena fija renderizada en {0} con el procesador, con la configuración de fábrica.",
   "First reading {0}": "Primera medición {0}",
   "Baseline": "Base",
-  "Same start as the first reading. Restart, then measure again.": "El mismo arranque que en la primera medición. Reinicia y vuelve a medir.",
+  "Same start as the first reading. Restart, then measure again.": "Mismo arranque que la primera medición. Reinicia y vuelve a medir.",
   "Windows had no timing for the last start. Restart once, then measure again.": "Windows no tiene el tiempo del último arranque. Reinicia una vez y vuelve a medir.",
   "{0} cannot be run by another program for a timed test, so this uses Blender. Install Blender (free) to add it.": "{0} no puede ser ejecutado por otro programa para una prueba cronometrada, así que se usa Blender. Instala Blender (gratis) para agregarla.",
   "Needs Blender (free), which can render a test scene on its own.": "Necesita Blender (gratis), que puede renderizar una escena de prueba por sí solo.",
@@ -999,7 +999,14 @@
   "CPU LOAD": "USO DE CPU",
   "{0} busy": "{0} ocupada",
   "of {0}": "de {0}",
-  "Rated {0} base": "Base de {0}"
+  "Rated {0} base": "Base de {0}",
+  "One better{1} since the first reading on {2}.": "Una medida mejoró{1} desde la primera medición, el {2}.",
+  ", one slower": ", una empeoró",
+  ", {0} slower": ", {0} empeoraron",
+  "{0}% faster": "{0}% más rápido",
+  "{0}% quicker": "{0}% más rápido",
+  "{0}% slower": "{0}% más lento",
+  "Start-up": "Arranque"
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",

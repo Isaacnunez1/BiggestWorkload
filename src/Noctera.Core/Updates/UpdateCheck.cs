@@ -9,7 +9,9 @@ public sealed record AvailableUpdate(Version Version, string InstallerUrl, strin
 public static class UpdateCheck
 {
     public const string Owner = "Isaacnunez1";
-    public const string Repo = "BiggestWorkload";
+    public const string Repo = "Noctera";
+    /// <summary>Names this repository has had: release files under any of them are its own.</summary>
+    private static readonly string[] Names = [Repo, "BiggestWorkload"];
     public static string LatestReleaseApi => $"https://api.github.com/repos/{Owner}/{Repo}/releases/latest";
 
     /// <summary>"v0.1.12" or "0.1.12" → 0.1.12; anything else → null.</summary>
@@ -38,7 +40,7 @@ public static class UpdateCheck
             var url = Str(a, "browser_download_url") ?? "";
             if (!name.StartsWith("Noctera-Setup", StringComparison.OrdinalIgnoreCase) || !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
             // Only ever download from this repository's own release files.
-            if (!url.StartsWith($"https://github.com/{Owner}/{Repo}/releases/download/", StringComparison.OrdinalIgnoreCase)) continue;
+            if (!Names.Any(r => url.StartsWith($"https://github.com/{Owner}/{r}/releases/download/", StringComparison.OrdinalIgnoreCase))) continue;
             var digest = Str(a, "digest");
             var sha = digest is not null && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) ? digest[7..].ToLowerInvariant() : null;
             var size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out var n) ? n : 0;

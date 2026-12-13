@@ -7,14 +7,14 @@ namespace Noctera.Core.Tests;
 public class UpdateTests
 {
     private static string Release(string tag, string assetName = "Noctera-Setup-0.1.12.exe",
-        string url = "https://github.com/Isaacnunez1/BiggestWorkload/releases/download/v0.1.12/Noctera-Setup-0.1.12.exe",
+        string url = "https://github.com/Isaacnunez1/Noctera/releases/download/v0.1.12/Noctera-Setup-0.1.12.exe",
         bool prerelease = false) => $$"""
         {
           "tag_name": "{{tag}}", "draft": false, "prerelease": {{(prerelease ? "true" : "false")}},
-          "html_url": "https://github.com/Isaacnunez1/BiggestWorkload/releases/tag/{{tag}}",
+          "html_url": "https://github.com/Isaacnunez1/Noctera/releases/tag/{{tag}}",
           "body": "Work modes now follow app switches.",
           "assets": [
-            { "name": "Noctera-win-x64.zip", "browser_download_url": "https://github.com/Isaacnunez1/BiggestWorkload/releases/download/{{tag}}/Noctera-win-x64.zip", "size": 1 },
+            { "name": "Noctera-win-x64.zip", "browser_download_url": "https://github.com/Isaacnunez1/Noctera/releases/download/{{tag}}/Noctera-win-x64.zip", "size": 1 },
             { "name": "{{assetName}}", "browser_download_url": "{{url}}", "size": 70123456, "digest": "sha256:ABCDEF0123" }
           ]
         }
