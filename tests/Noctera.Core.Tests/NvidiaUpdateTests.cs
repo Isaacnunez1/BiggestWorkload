@@ -59,4 +59,14 @@ public class NvidiaUpdateTests
         Assert.Equal(135, NvidiaCatalog.OsId(26100));
         Assert.Equal(57, NvidiaCatalog.OsId(19045));
     }
+
+    [Fact]
+    public void Studio_requests_do_not_filter_on_whql()
+    {
+        // NVIDIA's service returns no Studio driver when isWHQL=1 (seen live for RTX 4070, RTX 4060 Laptop and GTX 1660 SUPER).
+        var card = new NvidiaProduct("GeForce RTX 4070", 127, 1015);
+        Assert.Contains("&isWHQL=0&dch=1&upCRD=1", NvidiaCatalog.DriverUrl(card, 135, studio: true));
+        Assert.Contains("&isWHQL=1&dch=1&upCRD=0", NvidiaCatalog.DriverUrl(card, 135, studio: false));
+        Assert.Contains("psid=127&pfid=1015&osID=135", NvidiaCatalog.DriverUrl(card, 135, studio: false));
+    }
 }

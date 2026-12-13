@@ -78,4 +78,19 @@ public class TranslatorTests
         }
         finally { Translator.SetLanguage(Translator.English); }
     }
+
+    [Fact]
+    public void Driver_lines_put_together_in_code_are_translated()
+    {
+        Spanish();
+        try
+        {
+            Assert.Equal(
+                "2 controladores instalados. Windows creó antes un punto de restauración. Si un dispositivo falla, Administrador de dispositivos › el dispositivo › Revertir al controlador anterior vuelve a poner el anterior.",
+                Translator.T("2 drivers installed. Windows made a restore point first. If a device misbehaves, Device Manager › the device › Roll back driver puts the old one back."));
+            var age = Translator.T("Driver 32.0.15.6094 · 214 days old. Windows Update offers graphics drivers late, if at all, so Noctera asks NVIDIA directly.");
+            Assert.DoesNotContain("days old", age);
+        }
+        finally { Translator.SetLanguage(Translator.English); }
+    }
 }

@@ -25,20 +25,11 @@ public static class NvidiaCatalog
     /// <summary>Windows 11 is 135 in NVIDIA's catalog, Windows 10 (64-bit) 57.</summary>
     public static int OsId(int windowsBuild) => windowsBuild >= 22000 ? 135 : 57;
 
-    public static string DriverUrl(NvidiaProduct p, int osId, bool studio, int variant = 0) =>
+    public static string DriverUrl(NvidiaProduct p, int osId, bool studio) =>
         "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php" +
         $"?func=DriverManualLookup&psid={p.SeriesId}&pfid={p.ProductId}&osID={osId}&languageCode=1033" +
-        (variant switch
-        {
-            0 => $"&isWHQL=1&dch=1&upCRD={(studio ? 1 : 0)}&qnf=0&sort1=0&numberOfResults=1",
-            1 => $"&isWHQL=0&dch=1&upCRD={(studio ? 1 : 0)}&qnf=0&sort1=0&numberOfResults=1",
-            2 => $"&dch=1&upCRD={(studio ? 1 : 0)}&numberOfResults=1",
-            3 => $"&isWHQL=1&dch=1&upCRD={(studio ? 1 : 0)}&sort1=0&numberOfResults=10",
-            _ => $"&isWHQL=1&dch=1&upCRD={(studio ? 1 : 0)}&qnf=0&sort1=0&numberOfResults=1",
-        });
-
-    /// <summary>Ways of asking for a Studio driver, tried in turn (NVIDIA's service is undocumented).</summary>
-    public const int Variants = 4;
+        // Studio drivers come back only when the request doesn't filter on WHQL (checked live). NVIDIA's signature is checked before any install either way.
+        $"&isWHQL={(studio ? 0 : 1)}&dch=1&upCRD={(studio ? 1 : 0)}&qnf=0&sort1=0&numberOfResults=1";
 
     /// <summary>The catalog's cards. Each is a LookupValue: its series in ParentID, its name and product number inside.</summary>
     public static IReadOnlyList<NvidiaProduct> ParseLookup(string xml)

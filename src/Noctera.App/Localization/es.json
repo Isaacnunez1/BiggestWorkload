@@ -1277,7 +1277,10 @@
   "NVIDIA's catalog doesn't list a card called {0}.": "El catálogo de NVIDIA no incluye una tarjeta llamada {0}.",
   "NVIDIA's driver service had no driver for this card and Windows version.": "El servicio de controladores de NVIDIA no tenía un controlador para esta tarjeta y versión de Windows.",
   "Nothing changed: the administrator prompt was cancelled. The download is kept, so trying again starts straight away.": "No cambió nada: se canceló la petición de administrador. La descarga se guarda, así que al reintentar empieza al momento.",
-  "The downloaded driver isn't signed by NVIDIA, so it was deleted and nothing was installed.": "El controlador descargado no está firmado por NVIDIA, así que se borró y no se instaló nada."
+  "The downloaded driver isn't signed by NVIDIA, so it was deleted and nothing was installed.": "El controlador descargado no está firmado por NVIDIA, así que se borró y no se instaló nada.",
+  "{0} days old.": "de hace {0} días.",
+  "{0} months old.": "de hace {0} meses.",
+  "recent.": "reciente."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",

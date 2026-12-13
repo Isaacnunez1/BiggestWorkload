@@ -65,18 +65,19 @@ public static class Translator
         return RunPairs.TryGetValue(string.Join("|", parts), out var p) && p.Length == parts.Count ? p : null;
     }
 
-    private static string Translate(string text, int depth)
+    private static string Translate(string text, int depth, bool whole = false)
     {
         int start = 0, end = text.Length;
         while (start < end && char.IsWhiteSpace(text[start])) start++;
         while (end > start && char.IsWhiteSpace(text[end - 1])) end--;
         if (start == end) return text;
         var core = text[start..end];
-        var done = Core(core, depth);
+        var done = Core(core, depth, whole);
         return done is null ? text : string.Concat(text.AsSpan(0, start), done, text.AsSpan(end));
     }
 
-    private static string? Core(string text, int depth)
+    /// <param name="whole">Only a translation of the whole text counts, not one put together from its sentences.</param>
+    private static string? Core(string text, int depth, bool whole = false)
     {
         if (Exact.TryGetValue(text, out var exact)) return exact;
         if (depth > 2) return null;
@@ -114,6 +115,8 @@ public static class Translator
             return changed ? string.Join(sep, pieces) : null;
         }
 
+        if (whole) return null;
+
         // Sentences put together in code ("Off. Clean up leaves it alone. It holds 2 GB right now."): each on its own.
         // Each part is the longest run of sentences that has a translation.
         var sentences = SentenceBreak.Split(text);
@@ -128,7 +131,7 @@ public static class Translator
                 for (; n > 1; n--)
                 {
                     var run = string.Join(" ", sentences, i, n);
-                    var t = Translate(run, depth + 1);
+                    var t = Translate(run, depth + 1, whole: true);
                     if (t != run) { parts.Add(t); changed = true; break; }
                 }
                 if (n <= 1)

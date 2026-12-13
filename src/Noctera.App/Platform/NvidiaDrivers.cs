@@ -233,20 +233,6 @@ public sealed class WindowsNvidiaDrivers : INvidiaDrivers
             var c = await new WindowsNvidiaDrivers().CheckAsync(name, "100.00", studio);
             lines.Add($"{name} {(studio ? "Studio" : "Game Ready")}: " + (c.Latest is { } l ? $"{l.Title} · {l.Released} · {l.Size} · {l.Url} · trusted={NvidiaCatalog.IsTrustedDownload(l.Url)}" : "none: " + c.Problem));
         }
-        // "--raw": what NVIDIA's service answers to each way of asking for a Studio driver.
-        if (args.Any(a => a.Equals("--raw", StringComparison.OrdinalIgnoreCase)))
-        {
-            var product = NvidiaCatalog.Match(await CatalogAsync(false, CancellationToken.None), name);
-            if (product is not null)
-                for (var v = 0; v < NvidiaCatalog.Variants; v++)
-                    foreach (var os in new[] { 57, 135 })
-                    {
-                        string body;
-                        try { body = await Http.GetStringAsync(NvidiaCatalog.DriverUrl(product, os, true, v)); }
-                        catch (HttpRequestException e) { body = "error " + e.Message; }
-                        lines.Add($"raw studio variant {v} os {os}: {body.Replace('\n', ' ')[..Math.Min(body.Length, 400)]}");
-                    }
-        }
         // "--download": fetch the Game Ready installer and check NVIDIA's signature the way an install does.
         var signed = true;
         if (args.Any(a => a.Equals("--download", StringComparison.OrdinalIgnoreCase)))
