@@ -84,17 +84,21 @@
     <!-- A sidebar section: its pages as tabs along the top. -->
     <DataTemplate DataType="{x:Type vm:SectionPage}">
         <DockPanel>
-            <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Tabs}" Margin="44,30,140,0" Focusable="False">
+            <!-- Each tab's clickable area reaches into the gaps around its label, so a near miss still switches tabs
+                 instead of landing on the window's drag area (where a double-click maximises). -->
+            <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Tabs}" Margin="30,8,140,0" Focusable="False">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:SectionTab}">
-                        <Button Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding Label}" Cursor="Hand" Margin="0,0,28,0" Style="{StaticResource ButtonBase}">
+                        <Button Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding Label}" Cursor="Hand" Height="66" Style="{StaticResource ButtonBase}">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
-                                    <Border x:Name="line" BorderBrush="Transparent" BorderThickness="0,0,0,1.5" Padding="0,0,0,8" Background="Transparent">
-                                        <TextBlock x:Name="text" Text="{Binding Label}" FontSize="13.5" Foreground="{StaticResource Soft}" />
+                                    <Border Background="Transparent" Padding="14,22,14,0">
+                                        <Border x:Name="line" BorderBrush="Transparent" BorderThickness="0,0,0,1.5" Padding="0,0,0,8" Background="Transparent">
+                                            <TextBlock x:Name="text" Text="{Binding Label}" FontSize="13.5" Foreground="{StaticResource Soft}" />
+                                        </Border>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
