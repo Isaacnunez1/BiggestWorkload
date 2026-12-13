@@ -19,11 +19,12 @@ public sealed class GameSessionService : IDisposable
 
     public static readonly TimeSpan Shortest = TimeSpan.FromMinutes(2);
 
-    public GameSessionService(Func<IHeatSensors> sensors, GameSessionStore store, IFpsAccess fps, bool demo)
+    public GameSessionService(Func<IHeatSensors> sensors, GameSessionStore store, IFpsAccess fps, bool demo, FpsHistoryStore fpsHistory)
     {
         Fps = fps;
         _sensorsFactory = sensors;
         _store = store;
+        FpsHistory = fpsHistory;
         if (demo && _store.Load().Count == 0)
             _store.Add(new GameSession
             {
@@ -32,9 +33,30 @@ public sealed class GameSessionService : IDisposable
                 BusiestThreadAvg = 46, BusiestThreadPeak = 71,
                 Frames = new FrameStats(178.6, 142.3, 2, 503_000, 2_816),
             });
+        if (demo && fpsHistory.Load().Count == 0) DemoFpsHistory(fpsHistory);
+        // Sessions measured before FPS history existed.
+        try { fpsHistory.Add(_store.Load()); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 
     public IFpsAccess Fps { get; }
+    /// <summary>Every measured session, for the long view; game reports keep only the latest.</summary>
+    public FpsHistoryStore FpsHistory { get; }
+
+    /// <summary>Demo mode: a month of Roblox and Fortnite, with Fortnite's settings matched halfway through.</summary>
+    private static void DemoFpsHistory(FpsHistoryStore store)
+    {
+        var start = DateTimeOffset.Now.Date.AddDays(-30).AddHours(19);
+        var rnd = new Random(7);
+        var sessions = new List<GameSession>();
+        void Add(string game, int day, double fps, double low, int minutes)
+        {
+            var at = new DateTimeOffset(start.AddDays(day).AddMinutes(rnd.Next(0, 120)));
+            sessions.Add(new GameSession { Game = game, Started = at, Ended = at.AddMinutes(minutes), Frames = new FrameStats(fps, low, 1, 1000, minutes * 60) });
+        }
+        for (var d = 0; d < 30; d += 2) Add("Roblox", d, 168 + rnd.Next(-9, 12), 128 + rnd.Next(-10, 10), 25 + rnd.Next(0, 60));
+        for (var d = 1; d < 30; d += 3) Add("Fortnite", d, (d < 15 ? 96 : 141) + rnd.Next(-6, 7), (d < 15 ? 61 : 104) + rnd.Next(-6, 6), 30 + rnd.Next(0, 50));
+        store.Add(sessions);
+    }
     public string? Playing => _rec?.Game;
     /// <summary>The frame rate so far in the game being played, when it's being measured.</summary>
     public FrameStats? LiveFrames => Best(_fps?.Stats, _earlierFrames);
@@ -70,7 +92,7 @@ public sealed class GameSessionService : IDisposable
             LastReading = null;
             if (done.Length >= Shortest && done.Readings > 0)
             {
-                try { _store.Add(done); } catch (IOException) { }
+                try { _store.Add(done); FpsHistory.Add([done]); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 Changed?.Invoke(done);
             }
             else Changed?.Invoke(null);

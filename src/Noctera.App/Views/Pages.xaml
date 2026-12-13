@@ -957,6 +957,103 @@
         </ScrollViewer>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type vm:FpsHistoryViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <TextBlock Style="{StaticResource Display}"><Run Text="FPS" /> <Run Text="history" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,20" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
+                           Text="Each game's frame rate, session after session. See whether a change helped, and notice early when a game starts running worse." />
+                <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20" Visibility="{Binding NoHistory, Converter={StaticResource Visible}}">
+                    <TextBlock Text="{Binding NoHistoryText}" Style="{StaticResource BodyText}" TextWrapping="Wrap" />
+                </Border>
+                <StackPanel Visibility="{Binding HasHistory, Converter={StaticResource Visible}}">
+                    <ItemsControl ItemsSource="{Binding Games}" Focusable="False" Margin="0,0,0,16">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:FpsGameChip}">
+                                <Button Content="{Binding Name}" Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding SelectName}" Margin="0,0,10,10" MinWidth="80">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Background" Value="{StaticResource GoldWash}" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Style="{StaticResource Card}" Padding="24,20" Margin="0,0,0,20">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Title}" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource TextBright}" />
+                            <TextBlock Text="{Binding Stats}" FontSize="12" Foreground="{StaticResource Sage}" Margin="0,4,0,16" TextWrapping="Wrap" />
+                            <Grid HorizontalAlignment="Left">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid Width="70" Margin="0,0,10,0">
+                                    <TextBlock Text="{Binding TopLabel}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Top" HorizontalAlignment="Right" />
+                                    <TextBlock Text="{Binding BottomLabel}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Bottom" HorizontalAlignment="Right" />
+                                </Grid>
+                                <Canvas Grid.Column="1" Width="640" Height="150" ClipToBounds="False">
+                                    <Line X1="0" Y1="0" X2="640" Y2="0" Stroke="{StaticResource HairlineSoft}" StrokeThickness="1" />
+                                    <Line X1="0" Y1="150" X2="640" Y2="150" Stroke="{StaticResource HairlineSoft}" StrokeThickness="1" />
+                                    <ItemsControl ItemsSource="{Binding Markers}" Focusable="False" Width="640" Height="150">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemContainerStyle>
+                                            <Style TargetType="ContentPresenter"><Setter Property="Canvas.Left" Value="{Binding Left}" /></Style>
+                                        </ItemsControl.ItemContainerStyle>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:FpsChartMarker}">
+                                                <Line X1="0" Y1="0" X2="0" Y2="150" Stroke="{StaticResource GoldLight}" StrokeThickness="1" StrokeDashArray="3,3" Opacity="0.7" ToolTip="{Binding Label}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Polyline Points="{Binding LowLine}" Stroke="{StaticResource Muted}" StrokeThickness="1.5" StrokeDashArray="2,2" />
+                                    <Polyline Points="{Binding AvgLine}" Stroke="{StaticResource Gold}" StrokeThickness="2" StrokeLineJoin="Round" />
+                                    <ItemsControl ItemsSource="{Binding Dots}" Focusable="False" Width="640" Height="150">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemContainerStyle>
+                                            <Style TargetType="ContentPresenter">
+                                                <Setter Property="Canvas.Left" Value="{Binding Left}" />
+                                                <Setter Property="Canvas.Top" Value="{Binding Top}" />
+                                            </Style>
+                                        </ItemsControl.ItemContainerStyle>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:FpsChartDot}">
+                                                <Ellipse Width="7" Height="7" Fill="{StaticResource GoldLight}" ToolTip="{Binding Tip}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Canvas>
+                                <DockPanel Grid.Row="1" Grid.Column="1" Margin="0,8,0,0">
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding LastDate}" FontSize="11" Foreground="{StaticResource Muted}" />
+                                    <TextBlock Text="{Binding FirstDate}" FontSize="11" Foreground="{StaticResource Muted}" />
+                                </DockPanel>
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="80,10,0,0">
+                                <Rectangle Width="18" Height="2" Fill="{StaticResource Gold}" VerticalAlignment="Center" />
+                                <TextBlock Text="Average frame rate" FontSize="11" Foreground="{StaticResource Muted}" Margin="6,0,18,0" />
+                                <Rectangle Width="18" Height="2" Fill="{StaticResource Muted}" VerticalAlignment="Center" />
+                                <TextBlock Text="Lowest dips" FontSize="11" Foreground="{StaticResource Muted}" Margin="6,0,18,0" />
+                                <Line X1="0" Y1="0" X2="0" Y2="12" Stroke="{StaticResource GoldLight}" StrokeDashArray="3,3" VerticalAlignment="Center" />
+                                <TextBlock Text="Settings matched" FontSize="11" Foreground="{StaticResource Muted}" Margin="6,0,0,0" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Summary}" Style="{StaticResource BodyText}" Margin="0,18,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding SinceChange}" Foreground="{StaticResource GoldLight}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding HasSinceChange, Converter={StaticResource Visible}}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vm:GameReportsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">

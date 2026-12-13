@@ -1031,7 +1031,26 @@
   "Changed {0}": "Modificado {0}",
   "ORIGINAL": "ORIGINAL",
   "IN THE RECYCLE BIN": "EN LA PAPELERA",
-  "This copy, or the others, changed since the search. Look again before removing anything.": "Esta copia, o las demás, cambiaron desde la búsqueda. Busca de nuevo antes de quitar nada."
+  "This copy, or the others, changed since the search. Look again before removing anything.": "Esta copia, o las demás, cambiaron desde la búsqueda. Busca de nuevo antes de quitar nada.",
+  "FPS history": "Historial de FPS",
+  "Each game's frame rate, session after session. See whether a change helped, and notice early when a game starts running worse.": "Los FPS de cada juego, partida tras partida. Mira si un cambio ayudó, y nota a tiempo cuando un juego empieza a ir peor.",
+  "Nothing measured yet. Play a game for a few minutes and its frame rate shows up here, session by session.": "Aún no hay nada medido. Juega unos minutos y los FPS aparecerán aquí, partida por partida.",
+  "Turn on frame-rate measurement in Game reports, then play: each game's frame rate shows up here, session by session.": "Activa la medición de FPS en Informes de juego y juega: los FPS de cada juego aparecerán aquí, partida por partida.",
+  "{0} FPS on average · best session {1} · lowest dip {2} · {3} sessions": "{0} FPS de media · mejor partida {1} · caída más baja {2} · {3} partidas",
+  "{0} FPS on average · best session {1} · lowest dip {2} · 1 session": "{0} FPS de media · mejor partida {1} · caída más baja {2} · 1 partida",
+  "{0} sessions so far. A few more and the trend shows.": "{0} partidas por ahora. Unas cuantas más y se verá la tendencia.",
+  "One session so far. A few more and the trend shows.": "Una partida por ahora. Unas cuantas más y se verá la tendencia.",
+  "Your last sessions ran {0} faster than the ones before.": "Tus últimas partidas fueron un {0} más rápidas que las anteriores.",
+  "Your last sessions ran {0} slower than the ones before. Heat check and Game reports show what held it back.": "Tus últimas partidas fueron un {0} más lentas que las anteriores. Control de calor e Informes de juego muestran qué las frenó.",
+  "Steady: your last sessions ran about the same as the ones before.": "Estable: tus últimas partidas fueron casi igual que las anteriores.",
+  "Since Game settings matched it on {0}: {1} more frames a second.": "Desde que Ajustes de juego lo ajustó el {0}: un {1} más de FPS.",
+  "Since Game settings matched it on {0}: {1} fewer frames a second.": "Desde que Ajustes de juego lo ajustó el {0}: un {1} menos de FPS.",
+  "Since Game settings matched it on {0}: about the same frame rate.": "Desde que Ajustes de juego lo ajustó el {0}: FPS casi iguales.",
+  "Game settings matched it · {0}": "Ajustes de juego lo ajustó · {0}",
+  "{0} · {1} FPS, dipped to {2} · {3}": "{0} · {1} FPS, bajó a {2} · {3}",
+  "Average frame rate": "FPS medios",
+  "Lowest dips": "Caídas más bajas",
+  "Settings matched": "Ajustes aplicados"
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",
@@ -1050,6 +1069,7 @@
   "Heat|check": "Control|de calor",
   "Your|suggestions": "Tus|sugerencias",
   "Quiet|Windows": "Windows|tranquilo",
-  "Duplicate|files": "Archivos|duplicados"
+  "Duplicate|files": "Archivos|duplicados",
+  "FPS|history": "Historial|de FPS"
  }
 }
