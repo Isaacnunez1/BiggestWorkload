@@ -47,6 +47,16 @@ function Go($root, [string] $section, [string] $tab) {
     if ($tab) { Click-Button $root $tab }
 }
 
+# Text on screen is in the UI tree under its own words, so this checks what a person actually sees.
+function Expect-Text($root, [string] $text) {
+    for ($i = 0; $i -lt 10; $i++) {
+        $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $text)
+        if ($root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)) { return }
+        Start-Sleep -Milliseconds 300
+    }
+    throw "Expected to see '$text' on screen."
+}
+
 function Toggle-Box($root, [string] $name) {
     $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
     $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
@@ -244,6 +254,20 @@ Click-Button $root 'Show recent work modes'
 Start-Sleep -Milliseconds 500
 Save-Shot $p 'work-mode-recent'
 
+# Suggestions: write one and send it (demo mode only pretends to send).
+Click-Button $root 'Suggestions'
+Start-Sleep -Seconds 1
+Click-Button $root "Something isn't working"
+$cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Your suggestion')
+$box = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+if (-not $box) { throw "The suggestion box was not found." }
+$box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('The storage tile could show free space in GB.')
+Start-Sleep -Milliseconds 500
+Save-Shot $p 'suggestions'
+Click-Button $root 'Send suggestion'
+Expect-Text $root 'Thank you.'
+Save-Shot $p 'suggestions-sent'
+
 Click-Button $root 'Settings'
 Start-Sleep -Seconds 1
 Save-Shot $p 'settings'
@@ -251,17 +275,21 @@ Save-Shot $p 'settings'
 # Language: Spanish straight away, then back to English.
 Click-Button $root 'Español'
 Start-Sleep -Seconds 1
+Expect-Text $root 'Idioma'
+Expect-Text $root 'Buscar actualizaciones'
 Save-Shot $p 'settings-spanish'
 Click-Button $root 'Home'
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-spanish'
 Go $root 'Speed up' 'Clean up'
 Start-Sleep -Seconds 1
+Expect-Text $root 'SELECCIONADO PARA BORRAR'
 Save-Shot $p 'clean-up-spanish'
 Click-Button $root 'Settings'
 Start-Sleep -Seconds 1
 Click-Button $root 'English'
 Start-Sleep -Seconds 1
+Expect-Text $root 'Check for updates'
 Save-Shot $p 'settings-english-again'
 
 $p.Refresh()

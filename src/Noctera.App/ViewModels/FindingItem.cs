@@ -61,7 +61,11 @@ public sealed class FindingItem : ObservableObject
                 await RefineAsync();
                 break;
             case FixKind.Guide when Guides.For(Finding.Fix.Action) is { } guide:
-                new GuideWindow(guide) { Owner = Application.Current.MainWindow }.ShowDialog();
+                {
+                    var window = new GuideWindow(guide) { Owner = Application.Current.MainWindow };
+                    Platform.ScreenTranslator.Watch(window);
+                    window.ShowDialog();
+                }
                 break;
             case FixKind.Open when Launcher.CanOpen(Finding):
                 if (_services.IsDemo) Error = "Demo mode: this would open the right page or setting.";

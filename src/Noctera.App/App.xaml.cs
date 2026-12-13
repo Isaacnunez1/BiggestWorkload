@@ -58,6 +58,7 @@ public partial class App : Application
         _main = new MainViewModel(services, settings);
         _window = new MainWindow { DataContext = _main };
         _window.Closing += OnWindowClosing;
+        ScreenTranslator.Watch(_window);
         MainWindow = _window;
 
         _tray = new Tray(ShowWindow,
@@ -77,6 +78,7 @@ public partial class App : Application
             "Noctera set the game's own settings for this PC. To go back, use Backups › Undo changes.");
 
         if (!background) _window.Show();
+        _ = _main.Suggestions.FlushAsync(); // anything written while offline
         _ = FirstLookAsync(background);
         services.Watcher.OnBackground = running =>
         {

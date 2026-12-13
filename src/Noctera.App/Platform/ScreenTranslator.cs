@@ -1,15 +1,18 @@
-using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Documents;
+using System.Windows.Media;
+using System.Windows.Threading;
 using Noctera.Core.Localization;
 
 namespace Noctera.App.Platform;
 
 /// <summary>
-/// Puts <see cref="Translator"/> on screen: every TextBlock and Run is translated as it appears and whenever
-/// its text changes, without touching its binding, and is put back in English when the language changes back.
+/// Puts <see cref="Translator"/> on screen. While Spanish is chosen, every window is walked after each layout
+/// pass and each TextBlock (or its Runs) is translated, and translated again whenever the app changes its text.
+/// The binding that feeds the text is left in place; going back to English puts the original text back.
 /// </summary>
 public static class ScreenTranslator
 {
@@ -17,16 +20,19 @@ public static class ScreenTranslator
     {
         public string English = "";
         public string Shown = "";
-        public string? Fixed; // a part of a two-part heading
+        public string? Fixed; // one part of a two-part heading
         public bool Busy;
         public bool Hooked;
         public List<Run>? Runs;
     }
 
     private static readonly ConditionalWeakTable<DependencyObject, State> States = new();
-    private static readonly HashSet<DependencyObject> OnScreen = [];
-    private static readonly DependencyPropertyDescriptor TextBlockText = DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty, typeof(TextBlock));
-    private static readonly DependencyPropertyDescriptor RunText = DependencyPropertyDescriptor.FromProperty(Run.TextProperty, typeof(Run));
+    private static readonly List<WeakReference<TextBlock>> Seen = [];
+    private static bool _scanQueued;
+
+    /// <summary>Follows a piece of text: a one-way binding to it, so its changes arrive here without holding it alive.</summary>
+    private static readonly DependencyProperty WatchProperty = DependencyProperty.RegisterAttached(
+        "Watch", typeof(string), typeof(ScreenTranslator), new PropertyMetadata(null, OnWatched));
 
     public static void Install()
     {
@@ -35,25 +41,57 @@ public static class ScreenTranslator
             using var stream = typeof(ScreenTranslator).Assembly.GetManifestResourceStream("Noctera.App.Localization.es.json");
             return stream is null ? null : new System.IO.StreamReader(stream).ReadToEnd();
         });
-        EventManager.RegisterClassHandler(typeof(TextBlock), FrameworkElement.LoadedEvent, new RoutedEventHandler(OnLoaded));
-        EventManager.RegisterClassHandler(typeof(TextBlock), FrameworkElement.UnloadedEvent, new RoutedEventHandler(OnUnloaded));
-        Translator.Changed += Refresh;
+        // Catches text as it appears, where WPF raises Loaded to class handlers; the scan below catches the rest.
+        EventManager.RegisterClassHandler(typeof(TextBlock), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) =>
+        {
+            if (Translator.IsSpanish && s is TextBlock tb) Hook(tb);
+        }));
+        Translator.Changed += () => { Refresh(); QueueScan(); };
     }
 
-    private static void OnLoaded(object sender, RoutedEventArgs e)
+    /// <summary>Translates this window's text from now on.</summary>
+    public static void Watch(Window window)
     {
-        if (sender is not TextBlock tb) return;
+        window.LayoutUpdated += (_, _) => QueueScan();
+        QueueScan();
+    }
+
+    private static void QueueScan()
+    {
+        if (_scanQueued || !Translator.IsSpanish || Application.Current is not { } app) return;
+        _scanQueued = true;
+        app.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, Scan);
+    }
+
+    private static void Scan()
+    {
+        _scanQueued = false;
+        if (!Translator.IsSpanish) return;
+        foreach (Window w in Application.Current.Windows)
+            if (w.IsVisible) Walk(w);
+    }
+
+    private static void Walk(DependencyObject d)
+    {
+        if (d is TextBlock tb) Hook(tb);
+        var n = VisualTreeHelper.GetChildrenCount(d);
+        for (var i = 0; i < n; i++) Walk(VisualTreeHelper.GetChild(d, i));
+    }
+
+    private static void Hook(TextBlock tb)
+    {
         var state = States.GetOrCreateValue(tb);
         if (state.Hooked) return;
         state.Hooked = true;
-        OnScreen.Add(tb);
+        Seen.Add(new WeakReference<TextBlock>(tb));
+        if (Seen.Count % 500 == 0) Seen.RemoveAll(w => !w.TryGetTarget(out _));
 
         var hasText = tb.ReadLocalValue(TextBlock.TextProperty) != DependencyProperty.UnsetValue
-                      || System.Windows.Data.BindingOperations.IsDataBound(tb, TextBlock.TextProperty);
-        if (hasText || tb.Inlines.Count == 0)
+                      || BindingOperations.IsDataBound(tb, TextBlock.TextProperty)
+                      || tb.Inlines.Count == 0;
+        if (hasText)
         {
-            TextBlockText.AddValueChanged(tb, OnTextBlockChanged);
-            Apply(tb, TextBlock.TextProperty, state);
+            Follow(tb, TextBlock.TextProperty);
             return;
         }
 
@@ -61,21 +99,18 @@ public static class ScreenTranslator
         Collect(tb.Inlines, state.Runs);
         foreach (var run in state.Runs)
         {
-            RunText.AddValueChanged(run, OnRunChanged);
-            Apply(run, Run.TextProperty, States.GetOrCreateValue(run));
+            States.GetOrCreateValue(run);
+            Follow(run, Run.TextProperty);
         }
         ApplyPair(state.Runs);
     }
 
-    private static void OnUnloaded(object sender, RoutedEventArgs e)
+    private static void Follow(DependencyObject d, DependencyProperty text) =>
+        BindingOperations.SetBinding(d, WatchProperty, new Binding { Source = d, Path = new PropertyPath(text), Mode = BindingMode.OneWay });
+
+    private static void OnWatched(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (sender is not TextBlock tb || !States.TryGetValue(tb, out var state) || !state.Hooked) return;
-        state.Hooked = false;
-        OnScreen.Remove(tb);
-        TextBlockText.RemoveValueChanged(tb, OnTextBlockChanged);
-        if (state.Runs is { } runs)
-            foreach (var run in runs) RunText.RemoveValueChanged(run, OnRunChanged);
-        state.Runs = null;
+        if (States.TryGetValue(d, out var s)) Apply(d, d is Run ? Run.TextProperty : TextBlock.TextProperty, s);
     }
 
     private static void Collect(InlineCollection inlines, List<Run> into)
@@ -85,16 +120,6 @@ public static class ScreenTranslator
             if (inline is Run run) into.Add(run);
             else if (inline is Span span) Collect(span.Inlines, into);
         }
-    }
-
-    private static void OnTextBlockChanged(object? sender, EventArgs e)
-    {
-        if (sender is TextBlock tb && States.TryGetValue(tb, out var s)) Apply(tb, TextBlock.TextProperty, s);
-    }
-
-    private static void OnRunChanged(object? sender, EventArgs e)
-    {
-        if (sender is Run run && States.TryGetValue(run, out var s)) Apply(run, Run.TextProperty, s);
     }
 
     private static void Apply(DependencyObject d, DependencyProperty p, State s)
@@ -126,16 +151,16 @@ public static class ScreenTranslator
 
     private static void Refresh()
     {
-        foreach (var d in OnScreen.ToList())
+        foreach (var weak in Seen.ToList())
         {
-            if (!States.TryGetValue(d, out var s)) continue;
+            if (!weak.TryGetTarget(out var tb) || !States.TryGetValue(tb, out var s)) continue;
             if (s.Runs is { } runs)
             {
                 foreach (var run in runs)
                     if (States.TryGetValue(run, out var rs)) { rs.Fixed = null; Apply(run, Run.TextProperty, rs); }
                 ApplyPair(runs);
             }
-            else Apply(d, TextBlock.TextProperty, s);
+            else Apply(tb, TextBlock.TextProperty, s);
         }
     }
 }

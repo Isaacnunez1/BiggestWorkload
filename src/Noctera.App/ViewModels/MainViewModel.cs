@@ -40,6 +40,11 @@ public sealed class MainViewModel : ObservableObject
         SharedDrives = new SharedDrivesViewModel(services.IsDemo, services.Snapshots);
         Recover = new RecoverViewModel(services.IsDemo, System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"Noctera-demo-{Environment.ProcessId}", "Recover"));
         Proof = new ProofViewModel(services, () => Overview.Profile);
+        Suggestions = new SuggestionsViewModel(
+            new Noctera.Core.Suggestions.SuggestionOutbox(services.IsDemo
+                ? System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"Noctera-demo-{Environment.ProcessId}", "suggestions.json")
+                : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Noctera", "suggestions.json")),
+            services.IsDemo ? new Platform.DemoSuggestionSender() : new Platform.GoogleFormSender());
         Overview.Proof = Proof;
         _ = Proof.LoadAsync();
 
@@ -67,6 +72,7 @@ public sealed class MainViewModel : ObservableObject
             Tab("restore", "Undo changes", RestorePoints),
         ]));
         Add("settings", settings);
+        Add("suggestions", Suggestions);
         _where["overview"] = ("home", null);
 
         Sections =
@@ -113,6 +119,7 @@ public sealed class MainViewModel : ObservableObject
     public RecoverViewModel Recover { get; }
     public SharedDrivesViewModel SharedDrives { get; }
     public StorageViewModel Storage { get; }
+    public SuggestionsViewModel Suggestions { get; }
     public ICommand NavigateCommand { get; }
     public IReadOnlyList<NavSection> Sections { get; }
 

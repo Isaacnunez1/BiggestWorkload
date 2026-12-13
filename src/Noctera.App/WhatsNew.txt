@@ -1,5 +1,3 @@
+• Suggestions: share an idea or a problem from the button at the bottom left.
+• Spanish now shows everywhere once chosen in Settings › Language.
 • A new mark: a crescent moon and north star, in the same gold.
-• Noctera now speaks Spanish: choose it in Settings › Language.
-• Before and after no longer mistakes its own test for you opening Blender.
-• Clean up has Select all; Work mode's recent list folds away.
-• Simpler Project snapshots, and full text on the Home tiles.
