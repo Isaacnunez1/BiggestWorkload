@@ -28,10 +28,11 @@ public sealed class MainViewModel : ObservableObject
         Cleanup = new CleanupViewModel(services, Overview.RefreshHardwareAsync);
         TuneUp = new TuneUpViewModel(services, Overview);
         Cleanup.TuneUp = TuneUp;
+        Cleanup.Settings = settings;
         WorkModes = new WorkModesViewModel(services, () => Overview.Profile);
         Snapshots = new SnapshotsViewModel(services.Snapshots, services.IsDemo);
         StartupApps = new StartupAppsViewModel(services);
-        Heat = new HeatViewModel(services);
+        Heat = new HeatViewModel(services, settings);
         Games = new GamesViewModel(services, () => Overview.Profile);
         Renders = new RenderWatchViewModel(services.Renders);
         Reports = new GameReportsViewModel(services.Sessions);

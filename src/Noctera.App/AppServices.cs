@@ -20,6 +20,7 @@ public sealed class AppServices
     public required FixRunner Fixes { get; init; }
     public required RestorePointStore Store { get; init; }
     public required ICleaner Cleaner { get; init; }
+    public required IRecycleBin RecycleBin { get; init; }
     public required ProofStore Proof { get; init; }
     public required IProofProbe ProofProbe { get; init; }
     public required WorkModeController WorkModes { get; init; }
@@ -32,6 +33,7 @@ public sealed class AppServices
     public required IStartupApps StartupApps { get; init; }
     /// <summary>Made on first use, off the UI thread: Windows' performance counters can take seconds to open.</summary>
     public required Func<IHeatSensors> HeatSensors { get; init; }
+    public required HeatWatchService HeatWatch { get; init; }
     public required GameSettingsService Games { get; init; }
     /// <summary>Demo mode shows a sample PC and changes nothing on this one.</summary>
     public bool IsDemo { get; init; }
@@ -55,7 +57,9 @@ public sealed class AppServices
                 Games = demoGames,
                 StartupApps = sampleStartup,
                 HeatSensors = () => new DemoHeatSensors(),
+                HeatWatch = new HeatWatchService(() => new DemoHeatSensors(), demo: true),
                 Cleaner = new SampleCleaner(),
+                RecycleBin = new DemoRecycleBin(),
                 Proof = new ProofStore(Path.Combine(folder, "proof.json")),
                 ProofProbe = new DemoProofProbe(),
                 WorkModes = new WorkModeController(new DemoWorkModeSystem(), new WorkModeStore(folder)),
@@ -81,7 +85,9 @@ public sealed class AppServices
             Games = games,
             StartupApps = startup,
             HeatSensors = () => new WindowsHeatSensors(),
+            HeatWatch = new HeatWatchService(() => new WindowsHeatSensors(), demo: false),
             Cleaner = new FileCleaner(CleanupCatalog.ForCurrentUser()),
+            RecycleBin = new WindowsRecycleBin(),
             Proof = new ProofStore(ProofStore.DefaultFile),
             ProofProbe = new WindowsProofProbe(),
             WorkModes = new WorkModeController(new WindowsWorkModeSystem(), new WorkModeStore(WorkModeStore.DefaultFolder)),

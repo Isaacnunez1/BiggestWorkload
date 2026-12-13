@@ -15,6 +15,11 @@ public partial class App : Application
     private MainWindow? _window;
     private MainViewModel? _main;
     private DispatcherTimer? _updateTimer;
+    private bool _updateNoted;
+
+    /// <summary>Nothing an update would interrupt: no game, work mode, reading or clean up under way.</summary>
+    private bool Quiet() => _services is { } s && _main is { } m
+        && s.Sessions.Playing is null && s.WorkModes.Session is null && !m.Proof.IsRunning && !m.Cleanup.IsCleaning;
     private bool _quitting;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -83,14 +88,36 @@ public partial class App : Application
                 $"It took {Noctera.App.ViewModels.Format.Duration(done.Length(DateTimeOffset.Now))}. The PC can sleep again."));
         };
         services.Watcher.Start();
+        // Heat alerts: one note when the PC gets too hot, another only if it gets clearly worse. Clicking it opens Heat check.
+        services.HeatWatch.Enabled = () => settings.Current.HeatAlerts;
+        services.HeatWatch.Alert += alert => Dispatcher.BeginInvoke(() =>
+        {
+            _main.Heat.Refresh();
+            _tray?.Note(alert.Title, alert.Message + " Click for what to do.", () => { ShowWindow(); _main.Navigate("heat"); });
+        });
+        services.HeatWatch.Start();
         services.Snapshots.Start();
         SessionEnding += (_, _) => EndWorkMode();
 
-        // Looks for a new version shortly after start, then a few times a day while running.
+        // As it starts: installs a new version on its own when "Update automatically" is on and nothing is going on.
+        // While it keeps running (all day, say), it checks a few times a day and offers a new version with one note.
         _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
-        _updateTimer.Tick += async (_, _) => await settings.CheckAsync();
+        _updateTimer.Tick += async (_, _) =>
+        {
+            await settings.CheckAsync();
+            if (settings.HasUpdate && !_updateNoted && _tray is not null)
+            {
+                _updateNoted = true;
+                _tray.Note("A new version of Noctera is ready", "Restart Noctera to update, or install it now from Settings.");
+            }
+        };
         _updateTimer.Start();
-        _ = Dispatcher.InvokeAsync(async () => { await Task.Delay(TimeSpan.FromSeconds(8)); await settings.CheckAsync(); });
+        _ = Dispatcher.InvokeAsync(async () =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(8));
+            if (await settings.UpdateOnStartAsync(Quiet, reopenInTray: !_window.IsVisible)) return;
+            await settings.CheckAsync();
+        });
     }
 
     /// <summary>Scans the PC; the first time Noctera opens on it, also measures where it starts (Before and after).</summary>
@@ -146,6 +173,7 @@ public partial class App : Application
         _services?.Snapshots.Dispose();
         _services?.Renders.Dispose();
         _services?.Sessions.Dispose();
+        _services?.HeatWatch.Dispose();
         _tray?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);

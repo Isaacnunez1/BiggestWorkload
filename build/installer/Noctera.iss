@@ -70,9 +70,15 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 ; Interactive install: offer to open it. Quiet update from inside Noctera: open it again on its own.
 Filename: "{app}\Noctera.exe"; Description: "Open Noctera"; Flags: nowait postinstall skipifsilent
-Filename: "{app}\Noctera.exe"; Flags: nowait; Check: WizardSilent
+Filename: "{app}\Noctera.exe"; Parameters: "{code:ReopenArgs}"; Flags: nowait; Check: WizardSilent
 
 [Code]
+// An automatic update started while Noctera was in the tray reopens it there ("/REOPEN=background").
+function ReopenArgs(Param: String): String;
+begin
+  if ExpandConstant('{param:REOPEN|}') = 'background' then Result := '--background' else Result := '';
+end;
+
 // Asks a running Noctera to close the proper way ("Noctera.exe --quit"): it ends any work mode,
 // puts everything back, and exits. Used before installing over it and before uninstalling.
 procedure QuitRunningNoctera(Exe: String);

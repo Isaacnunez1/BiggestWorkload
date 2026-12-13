@@ -29,10 +29,18 @@ internal sealed class Tray : IDisposable
             Visible = true,
         };
         _icon.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) open(); };
-        _icon.BalloonTipClicked += (_, _) => open();
+        _icon.BalloonTipClicked += (_, _) => (_onClick ?? open)();
+        _icon.BalloonTipClosed += (_, _) => _onClick = null;
     }
 
-    public void Note(string title, string text) => _icon.ShowBalloonTip(5000, title, text, Forms.ToolTipIcon.None);
+    private Action? _onClick;
+
+    /// <param name="onClick">What clicking the note does; opens Noctera when not given.</param>
+    public void Note(string title, string text, Action? onClick = null)
+    {
+        _onClick = onClick;
+        _icon.ShowBalloonTip(5000, title, text, Forms.ToolTipIcon.None);
+    }
 
     public void Dispose()
     {

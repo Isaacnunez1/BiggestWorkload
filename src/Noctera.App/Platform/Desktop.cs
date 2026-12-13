@@ -100,7 +100,7 @@ internal sealed class SingleInstance : IDisposable
     }
 }
 
-/// <summary>Checks GitHub Releases for a newer Noctera, downloads its installer and runs it.</summary>
+/// <summary>Checks the release feed for a newer Noctera, downloads its installer and runs it.</summary>
 internal static class Updater
 {
     private static readonly HttpClient Http = new()
@@ -157,10 +157,13 @@ internal static class Updater
     /// Runs the installer. For an installed copy it runs quietly (a small progress window only),
     /// updates Noctera in place and opens it again; a copy that was never installed gets the full wizard.
     /// </summary>
-    public static void RunInstaller(string file, bool silent)
+    /// <param name="unseen">No progress window at all (an automatic update as Noctera starts).</param>
+    /// <param name="reopenInTray">Open Noctera again in the tray rather than as a window.</param>
+    public static void RunInstaller(string file, bool silent, bool unseen = false, bool reopenInTray = false)
     {
         var start = new ProcessStartInfo(file) { UseShellExecute = true };
-        if (silent) foreach (var a in new[] { "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART" }) start.ArgumentList.Add(a);
+        if (silent) foreach (var a in new[] { unseen ? "/VERYSILENT" : "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART" }) start.ArgumentList.Add(a);
+        if (silent && reopenInTray) start.ArgumentList.Add("/REOPEN=background");
         Process.Start(start);
     }
 }

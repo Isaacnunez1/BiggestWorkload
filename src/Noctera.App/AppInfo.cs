@@ -13,17 +13,17 @@ public static class AppInfo
     public static Version Version { get; } = typeof(AppInfo).Assembly.GetName().Version is { } v
         ? new Version(v.Major, v.Minor, Math.Max(v.Build, 0)) : new Version(0, 0, 0);
 
-    /// <summary>e.g. "Version 0.1.6 · ad2416b".</summary>
-    public static string VersionText
-    {
-        get
-        {
-            var parts = FullVersion.Split('+', 2);
-            return parts.Length == 2 && parts[1].Length > 0
-                ? $"Version {parts[0]} · {parts[1][..Math.Min(7, parts[1].Length)]}"
-                : $"Version {parts[0]}";
-        }
-    }
+    /// <summary>The day this copy was built, when the build recorded it.</summary>
+    public static DateTime? BuildDate { get; } =
+        typeof(AppInfo).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "BuildDate")?.Value is { } d
+        && DateTime.TryParseExact(d, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date)
+            ? date : null;
+
+    /// <summary>A quiet, readable line for the version, e.g. "Updated 13 December 2026". The full number is in the tooltip.</summary>
+    public static string VersionText => BuildDate is { } d ? $"Updated {d:d MMMM yyyy}" : $"Release {Version.Build}";
+
+    /// <summary>The short form under the sidebar, e.g. "Updated 13 Dec".</summary>
+    public static string VersionShort => BuildDate is { } d ? $"Updated {d:d MMM}" : $"Release {Version.Build}";
 }
 
 /// <summary>Tools that are built but switched off for now. Turning one back on is a change here.</summary>

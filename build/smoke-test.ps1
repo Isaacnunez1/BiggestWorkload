@@ -82,7 +82,7 @@ Start-Sleep -Milliseconds 500
 Click-Button $root 'Next storage'
 Start-Sleep -Milliseconds 500
 Save-Shot $p 'overview-second-drive'
-Click-Button $root 'Next storage'
+Click-Button $root 'Previous storage'
 
 Go $root 'Speed up' 'Clean up'
 Start-Sleep -Seconds 1
@@ -218,18 +218,28 @@ Toggle-Box $root 'Match games automatically'
 Start-Sleep -Seconds 4
 Save-Shot $p 'game-settings-automatic'
 
-# Temperatures: the demo sensors warm up faster than real time.
+# Heat check: live readings, the sample heat alert with its steps; alerts switched off and on again.
 Go $root 'Focus' 'Heat check'
-Start-Sleep -Seconds 2
-Click-Button $root 'START RECORDING'
-Start-Sleep -Seconds 9
-Click-Button $root 'STOP AND SEE'
-Start-Sleep -Seconds 1
+Start-Sleep -Seconds 3
 Save-Shot $p 'temperatures'
+Toggle-Box $root 'Heat alerts'
+Start-Sleep -Milliseconds 500
+Toggle-Box $root 'Heat alerts'
+
+# Clean up: the Recycle Bin option starts off; turn it on and off again.
+Go $root 'Speed up' 'Clean up'
+Start-Sleep -Seconds 1
+Toggle-Box $root 'Empty the Recycle Bin too'
+Start-Sleep -Milliseconds 500
+Save-Shot $p 'clean-up-recycle-bin-on'
+Toggle-Box $root 'Empty the Recycle Bin too'
 
 Click-Button $root 'Settings'
 Start-Sleep -Seconds 1
 Save-Shot $p 'settings'
+Toggle-Box $root 'Update automatically'
+Start-Sleep -Milliseconds 300
+Toggle-Box $root 'Update automatically'
 
 $p.Refresh()
 if ($p.HasExited) { throw "Noctera exited while being used (code $($p.ExitCode))." }

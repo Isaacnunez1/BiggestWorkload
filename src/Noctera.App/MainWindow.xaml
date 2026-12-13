@@ -93,7 +93,7 @@
                     </StackPanel>
                 </Border>
 
-                <TextBlock DockPanel.Dock="Bottom" Text="{x:Static local:AppInfo.VersionText}" FontSize="11" Foreground="{StaticResource Faint}"
+                <TextBlock DockPanel.Dock="Bottom" Text="{x:Static local:AppInfo.VersionShort}" FontSize="11" Foreground="{StaticResource Faint}"
                            Margin="10,6,0,0" ToolTip="{x:Static local:AppInfo.FullVersion}" />
                 <Button DockPanel.Dock="Bottom" Style="{StaticResource NavLink}" Margin="10,0,0,0" Command="{Binding NavigateCommand}" CommandParameter="settings" AutomationProperties.Name="Settings">
                     <StackPanel Orientation="Horizontal">

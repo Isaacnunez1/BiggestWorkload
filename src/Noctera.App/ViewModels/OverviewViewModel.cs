@@ -23,11 +23,14 @@ public sealed class SpecItem : ObservableObject
         Label = label;
         IsFirst = isFirst;
         _pages = pages.Count == 0 ? [new Page("Not found", "", false)] : pages;
-        NextCommand = new RelayCommand(_ =>
-        {
-            _index = (_index + 1) % _pages.Count;
-            Raise(nameof(Value)); Raise(nameof(Note)); Raise(nameof(NeedsAttention)); Raise(nameof(PageText));
-        });
+        NextCommand = new RelayCommand(_ => Go(+1));
+        PreviousCommand = new RelayCommand(_ => Go(-1));
+    }
+
+    private void Go(int step)
+    {
+        _index = (_index + step + _pages.Count) % _pages.Count;
+        Raise(nameof(Value)); Raise(nameof(Note)); Raise(nameof(NeedsAttention)); Raise(nameof(PageText));
     }
 
     public string Label { get; }
@@ -38,7 +41,9 @@ public sealed class SpecItem : ObservableObject
     public bool CanCycle => _pages.Count > 1;
     public string PageText => $"{_index + 1}/{_pages.Count}";
     public string NextName => $"Next {Label.ToLowerInvariant()}";
+    public string PreviousName => $"Previous {Label.ToLowerInvariant()}";
     public RelayCommand NextCommand { get; }
+    public RelayCommand PreviousCommand { get; }
 }
 
 /// <summary>The Optimizer's overview and PC Doctor screens share this state.</summary>

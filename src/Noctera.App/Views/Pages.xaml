@@ -81,6 +81,18 @@
     </DataTemplate>
 
     <!-- Overview -->
+    <!-- A small chevron button (its shape comes from Tag), used for the arrows on the Home storage tile. -->
+    <ControlTemplate x:Key="TileArrow" TargetType="Button">
+        <Border Background="Transparent" Padding="7,5">
+            <Path x:Name="arrow" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{StaticResource Soft}" StrokeThickness="1.4" VerticalAlignment="Center" />
+        </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="arrow" Property="Stroke" Value="{StaticResource GoldLight}" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
     <!-- A sidebar section: its pages as tabs along the top. -->
     <DataTemplate DataType="{x:Type vm:SectionPage}">
         <DockPanel>
@@ -179,25 +191,16 @@
                                     </Border.Style>
                                     <StackPanel>
                                         <DockPanel>
-                                            <!-- Storage: one page per drive; the arrow steps to the next. -->
-                                            <Button DockPanel.Dock="Right" Command="{Binding NextCommand}" AutomationProperties.Name="{Binding NextName}" ToolTip="Show the next drive"
-                                                    Cursor="Hand" Focusable="False" Margin="8,-6,-6,-6" Visibility="{Binding CanCycle, Converter={StaticResource Visible}}">
-                                                <Button.Template>
-                                                    <ControlTemplate TargetType="Button">
-                                                        <Border x:Name="box" Background="Transparent" Padding="8,4">
-                                                            <StackPanel Orientation="Horizontal">
-                                                                <TextBlock Text="{Binding PageText}" FontSize="10.5" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                                                <Path x:Name="arrow" Data="M0,0 L4.5,4.5 L0,9" Stroke="{StaticResource Soft}" StrokeThickness="1.4" VerticalAlignment="Center" />
-                                                            </StackPanel>
-                                                        </Border>
-                                                        <ControlTemplate.Triggers>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter TargetName="arrow" Property="Stroke" Value="{StaticResource GoldLight}" />
-                                                            </Trigger>
-                                                        </ControlTemplate.Triggers>
-                                                    </ControlTemplate>
-                                                </Button.Template>
-                                            </Button>
+                                            <!-- Storage: one page per drive; the arrows step back and forth between them. -->
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,-6,-8,-6" Visibility="{Binding CanCycle, Converter={StaticResource Visible}}">
+                                                <Button Command="{Binding PreviousCommand}" AutomationProperties.Name="{Binding PreviousName}" ToolTip="Previous drive" Cursor="Hand" Focusable="False" Template="{StaticResource TileArrow}">
+                                                    <Button.Tag><StreamGeometry>M4.5,0 L0,4.5 L4.5,9</StreamGeometry></Button.Tag>
+                                                </Button>
+                                                <TextBlock Text="{Binding PageText}" FontSize="10.5" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="2,0" />
+                                                <Button Command="{Binding NextCommand}" AutomationProperties.Name="{Binding NextName}" ToolTip="Next drive" Cursor="Hand" Focusable="False" Template="{StaticResource TileArrow}">
+                                                    <Button.Tag><StreamGeometry>M0,0 L4.5,4.5 L0,9</StreamGeometry></Button.Tag>
+                                                </Button>
+                                            </StackPanel>
                                             <TextBlock Text="{Binding Label}" Style="{StaticResource Eyebrow}" VerticalAlignment="Center" />
                                         </DockPanel>
                                         <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Serif}" FontWeight="Medium" FontSize="19"
@@ -379,6 +382,17 @@
                 <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="16,10" Margin="0,0,0,20"
                         Visibility="{Binding HasError, Converter={StaticResource Visible}}">
                     <TextBlock Text="{Binding Error}" Foreground="{StaticResource Amber}" TextWrapping="Wrap" />
+                </Border>
+
+                <Border Style="{StaticResource Card}" Padding="22,16" Margin="0,0,0,14">
+                    <DockPanel>
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding EmptyRecycleBin}" VerticalAlignment="Center"
+                                  AutomationProperties.Name="Empty the Recycle Bin too" />
+                        <StackPanel Margin="0,0,24,0">
+                            <TextBlock Text="Empty the Recycle Bin too" FontFamily="{StaticResource Serif}" FontSize="19" Foreground="{StaticResource TextBright}" />
+                            <TextBlock Text="{Binding RecycleBinText}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </DockPanel>
                 </Border>
 
                 <Border Style="{StaticResource Card}" Padding="22,16" Margin="0,0,0,22">
@@ -1188,7 +1202,14 @@
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding CheckForUpdates}" VerticalAlignment="Center" Margin="24,0,0,0" AutomationProperties.Name="Check for updates" />
                             <StackPanel>
                                 <TextBlock Text="Check for updates" Foreground="{StaticResource TextBright}" FontSize="15" />
-                                <TextBlock Text="Looks for a new version on GitHub about once a day. It never installs without your click." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
+                                <TextBlock Text="Lets you know when a new version of Noctera is ready." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,16">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding AutoUpdate}" VerticalAlignment="Center" Margin="24,0,0,0" AutomationProperties.Name="Update automatically" />
+                            <StackPanel>
+                                <TextBlock Text="Update automatically" Foreground="{StaticResource TextBright}" FontSize="15" />
+                                <TextBlock Text="Installs the newest version each time Noctera starts." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
                             </StackPanel>
                         </DockPanel>
                     </StackPanel>
@@ -1204,7 +1225,7 @@
                                         Visibility="{Binding HasUpdate, Converter={StaticResource Visible}}" />
                             </StackPanel>
                             <StackPanel Margin="0,0,24,0">
-                                <TextBlock Text="{Binding VersionText}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
+                                <TextBlock Text="{Binding VersionText}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" ToolTip="{Binding VersionTooltip}" />
                                 <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource BodyText}" Margin="0,2,0,0" />
                             </StackPanel>
                         </DockPanel>
@@ -1514,7 +1535,7 @@
             <StackPanel Margin="44,26,44,32">
                 <TextBlock Style="{StaticResource Display}"><Run Text="Heat" /> <Run Text="check" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
-                           Text="A PC that gets too hot quietly slows itself down, and long renders take longer than they should. Record while you work, and Noctera tells you if anything held back." />
+                           Text="A PC that gets too hot quietly slows itself down. Noctera watches for it in the background and tells you, with what to do." />
 
                 <ItemsControl ItemsSource="{Binding Tiles}" Margin="0,0,0,22">
                     <ItemsControl.ItemsPanel>
@@ -1534,40 +1555,37 @@
                 </ItemsControl>
 
                 <Border Style="{StaticResource Card}" Padding="24,20" Margin="0,0,0,22">
-                    <StackPanel>
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="START RECORDING" Command="{Binding RecordCommand}" Style="{StaticResource PrimaryButton}"
-                                        Visibility="{Binding IsNotRecording, Converter={StaticResource Visible}}" />
-                                <Button Content="STOP AND SEE" Command="{Binding StopCommand}" Style="{StaticResource PrimaryButton}"
-                                        Visibility="{Binding IsRecording, Converter={StaticResource Visible}}" />
-                            </StackPanel>
-                            <TextBlock Text="Record while you work" FontFamily="{StaticResource Serif}" FontSize="20" Foreground="{StaticResource TextBright}" VerticalAlignment="Center" />
-                        </DockPanel>
-                        <TextBlock Text="{Binding RecordText}" Style="{StaticResource BodyText}" Margin="0,10,0,0" Foreground="{StaticResource Sage}" />
-                    </StackPanel>
+                    <DockPanel>
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding AlertsOn}" VerticalAlignment="Center" Margin="24,0,0,0"
+                                  AutomationProperties.Name="Heat alerts" />
+                        <StackPanel>
+                            <TextBlock Text="Heat alerts" FontFamily="{StaticResource Serif}" FontSize="20" Foreground="{StaticResource TextBright}" />
+                            <TextBlock Text="{Binding AlertsText}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding ReadError}" Style="{StaticResource BodyText}" Foreground="{StaticResource Amber}" Margin="0,6,0,0"
+                                       Visibility="{Binding HasReadError, Converter={StaticResource Visible}}" />
+                        </StackPanel>
+                    </DockPanel>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Padding="24,6" Visibility="{Binding HasSummary, Converter={StaticResource Visible}}">
+                <Border Style="{StaticResource Card}" Padding="24,20" Visibility="{Binding HasAlert, Converter={StaticResource Visible}}">
                     <StackPanel>
-                        <TextBlock Text="{Binding SummaryTitle}" Style="{StaticResource Eyebrow}" Margin="0,14,0,4" />
-                        <ItemsControl ItemsSource="{Binding Verdicts}">
+                        <TextBlock Text="LATEST ALERT" Style="{StaticResource Eyebrow}" />
+                        <TextBlock Text="{Binding AlertTitle}" FontFamily="{StaticResource Serif}" FontSize="22" Margin="0,8,0,0" TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource GoldLight}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding AlertIsDanger}" Value="True"><Setter Property="Foreground" Value="{StaticResource Amber}" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding AlertWhen}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
+                        <TextBlock Text="WHAT TO DO" Style="{StaticResource Eyebrow}" Margin="0,18,0,4" />
+                        <ItemsControl ItemsSource="{Binding Steps}" Focusable="False">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="{x:Type vm:HeatVerdictItem}">
-                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,14">
-                                        <StackPanel>
-                                            <TextBlock x:Name="title" Text="{Binding Title}" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" TextWrapping="Wrap" />
-                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource BodyText}" FontSize="13" Margin="0,4,0,0" />
-                                        </StackPanel>
-                                    </Border>
-                                    <DataTemplate.Triggers>
-                                        <DataTrigger Binding="{Binding IsWarning}" Value="True">
-                                            <Setter TargetName="title" Property="Foreground" Value="{StaticResource Amber}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding IsGood}" Value="True">
-                                            <Setter TargetName="title" Property="Foreground" Value="{StaticResource Sage}" />
-                                        </DataTrigger>
-                                    </DataTemplate.Triggers>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Foreground="{StaticResource Text}" FontSize="14" LineHeight="21" TextWrapping="Wrap" Margin="0,6,0,0" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -1575,7 +1593,7 @@
                 </Border>
 
                 <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,16,0,0" Foreground="{StaticResource Muted}"
-                           Text="Graphics readings come from NVIDIA's own nvidia-smi tool. Processor speed comes from Windows. Processor temperature is not shown: Windows can only read it through a low-level driver, and the common one is flagged by Windows Security as unsafe, so Noctera judges heat from whether the processor keeps its speed. Recording keeps going while you use other pages or Noctera is in the tray, for up to two hours." />
+                           Text="Graphics readings come from NVIDIA's own nvidia-smi tool. Processor speed comes from Windows. Processor temperature is not shown: Windows can only read it through a low-level driver, and the common one is flagged by Windows Security as unsafe, so Noctera judges heat from whether the processor keeps its speed." />
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

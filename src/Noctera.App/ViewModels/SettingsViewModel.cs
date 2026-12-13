@@ -34,6 +34,7 @@ public sealed class SettingsViewModel : ObservableObject
     public bool IsDemo => _demo;
     public bool CanChangeStartup => !_demo;
     public string VersionText => AppInfo.VersionText;
+    public string VersionTooltip => $"Version {AppInfo.Version.ToString(3)}";
     public string InstallText => _demo ? "Demo mode." : Install.IsInstalled
         ? "Installed for this Windows user. Uninstall from Settings › Apps like any other app."
         : "Running without installing. Install it to get a Start menu entry and updates in one click.";
@@ -52,6 +53,7 @@ public sealed class SettingsViewModel : ObservableObject
 
     public bool CloseToTray { get => _s.CloseToTray; set => Save(_s with { CloseToTray = value }); }
     public bool CheckForUpdates { get => _s.CheckForUpdates; set => Save(_s with { CheckForUpdates = value }); }
+    public bool AutoUpdate { get => _s.AutoUpdate; set => Save(_s with { AutoUpdate = value }); }
 
     public AvailableUpdate? Update
     {
@@ -67,7 +69,7 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     public bool HasUpdate => Update is not null;
-    public string UpdateTitle => Update is { } u ? $"Noctera {u.Version.ToString(3)} is ready" : "";
+    public string UpdateTitle => Update is not null ? "A new version of Noctera is ready" : "";
     public string UpdateNotes => Update?.Notes.Trim() ?? "";
     public string UpdateStatus { get => _updateStatus; private set => Set(ref _updateStatus, value); }
     public string? Error { get => _error; private set { Set(ref _error, value); Raise(nameof(HasError)); } }
@@ -83,6 +85,7 @@ public sealed class SettingsViewModel : ObservableObject
         try { _store.Save(s); } catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { Error = "Could not save settings: " + e.Message; }
         Raise(nameof(CloseToTray));
         Raise(nameof(CheckForUpdates));
+        Raise(nameof(AutoUpdate));
     }
 
     /// <summary>Checks at most about once a day on its own; "Check now" always checks.</summary>
@@ -101,7 +104,42 @@ public sealed class SettingsViewModel : ObservableObject
         }
         catch (Exception e) when (e is System.Net.Http.HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            UpdateStatus = "Could not reach GitHub to check. It will try again later.";
+            UpdateStatus = "Couldn't check right now. Noctera will try again later.";
+        }
+        finally
+        {
+            _busy = false;
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    /// <summary>
+    /// As Noctera starts: when automatic updates are on and the PC is quiet, downloads and installs a new version
+    /// without asking, and Noctera reopens on its own. True when that has begun (Noctera is closing).
+    /// </summary>
+    public async Task<bool> UpdateOnStartAsync(Func<bool> quiet, bool reopenInTray)
+    {
+        if (_demo || !_s.AutoUpdate || !Install.IsInstalled) return false;
+        await CheckAsync(manual: true);
+        if (Update is not { } u || !quiet()) return false;
+        var version = u.Version.ToString(3);
+        if (_s.AutoUpdateTried == version) return false; // tried once already: the sidebar offer is the way now
+        _busy = true;
+        try
+        {
+            UpdateStatus = "Updating Noctera…";
+            var file = await Updater.DownloadAsync(u, null);
+            if (!quiet()) { UpdateStatus = $"{UpdateTitle}."; return false; }
+            Save(_s with { AutoUpdateTried = version });
+            Updater.RunInstaller(file, silent: true, unseen: true, reopenInTray: reopenInTray);
+            Application.Current.Shutdown();
+            return true;
+        }
+        catch (Exception e) when (e is System.Net.Http.HttpRequestException or TaskCanceledException or System.IO.IOException
+                                      or System.IO.InvalidDataException or System.ComponentModel.Win32Exception)
+        {
+            UpdateStatus = $"{UpdateTitle}.";
+            return false;
         }
         finally
         {
@@ -117,7 +155,7 @@ public sealed class SettingsViewModel : ObservableObject
         Error = null;
         try
         {
-            var progress = new Progress<double>(p => UpdateStatus = $"Downloading {u.Version.ToString(3)}… {p:P0}");
+            var progress = new Progress<double>(p => UpdateStatus = $"Downloading the new version… {p:P0}");
             var file = await Updater.DownloadAsync(u, progress);
             UpdateStatus = "Installing. Noctera will close and open again in a moment.";
             Updater.RunInstaller(file, silent: Install.IsInstalled);

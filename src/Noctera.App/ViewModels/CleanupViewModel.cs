@@ -79,12 +79,57 @@ public sealed class CleanupViewModel : ObservableObject
     };
 
     /// <summary>Measures once, the first time the page opens.</summary>
-    public Task OpenAsync() => Task.WhenAll(
+    public Task OpenAsync()
+    {
+        Raise(nameof(RecycleBinText));
+        return OpenCoreAsync();
+    }
+
+    private Task OpenCoreAsync() => Task.WhenAll(
         Stage == CleanupStage.NotMeasured ? MeasureAsync() : Task.CompletedTask,
         Leftovers.OpenAsync());
 
     /// <summary>The weekly tune-up switch, shown on this page.</summary>
     public TuneUpViewModel? TuneUp { get; set; }
+
+    /// <summary>Where the "empty the Recycle Bin too" choice is kept.</summary>
+    public SettingsViewModel? Settings { get; set; }
+
+    /// <summary>Off until the person turns it on.</summary>
+    public bool EmptyRecycleBin
+    {
+        get => Settings?.Current.EmptyRecycleBin == true;
+        set { if (Settings is { } s) s.Save(s.Current with { EmptyRecycleBin = value }); Raise(); Raise(nameof(RecycleBinText)); }
+    }
+
+    public string RecycleBinText
+    {
+        get
+        {
+            long? held = null;
+            try { held = _services.RecycleBin.Bytes(); } catch (Exception) { }
+            var now = held is > 0 ? $" It holds {Format.Bytes(held.Value)} right now." : held == 0 ? " It's empty right now." : "";
+            return EmptyRecycleBin
+                ? "On. Each clean up also empties the Recycle Bin for good." + now
+                : "Off. Clean up leaves the Recycle Bin alone." + now;
+        }
+    }
+
+    /// <summary>Empties the bin when the person chose that. Returns a sentence for the result line, or "".</summary>
+    public string EmptyBinIfChosen()
+    {
+        if (!EmptyRecycleBin) return "";
+        try
+        {
+            var held = _services.RecycleBin.Bytes();
+            if (held == 0) return "";
+            return _services.RecycleBin.Empty()
+                ? $" Emptied the Recycle Bin{(held is > 0 ? $" ({Format.Bytes(held.Value)})" : "")}."
+                : " The Recycle Bin could not be emptied.";
+        }
+        catch (Exception) { return " The Recycle Bin could not be emptied."; }
+        finally { Raise(nameof(RecycleBinText)); }
+    }
 
     public async Task MeasureAsync()
     {
@@ -115,7 +160,8 @@ public sealed class CleanupViewModel : ObservableObject
         {
             var r = await _services.Cleaner.CleanAsync(chosen);
             Result = $"Freed {Format.Bytes(r.BytesFreed)} from {r.FilesRemoved:N0} files."
-                     + (r.FilesSkipped > 0 ? $" {r.FilesSkipped:N0} in use were left in place." : "");
+                     + (r.FilesSkipped > 0 ? $" {r.FilesSkipped:N0} in use were left in place." : "")
+                     + EmptyBinIfChosen();
             await _services.Store.SaveAsync(new RestorePoint
             {
                 Action = "cleanup",
