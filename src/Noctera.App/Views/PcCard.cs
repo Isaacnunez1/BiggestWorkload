@@ -50,11 +50,10 @@ public sealed record PcCardData(string Cpu, string CpuNote, string Gpu, string G
         var gpu = p.PrimaryGpu;
         var mem = p.Memory;
         var display = p.Displays.FirstOrDefault(d => d.IsPrimary) ?? p.Displays.FirstOrDefault();
-        var totalBytes = p.Drives.Sum(d => d.SizeBytes);
         var specs = new List<(string, string, string)>
         {
             (T("MEMORY"), $"{mem.TotalGb:0} GB {mem.Type}".Trim(), mem.ConfiguredMts > 0 ? $"{mem.ConfiguredMts} MT/s" : ""),
-            (T("STORAGE"), ViewModels.Format.Bytes(totalBytes), p.Drives.Count == 1 ? T("1 drive") : string.Format(T("{0} drives"), p.Drives.Count)),
+            (T("STORAGE"), ViewModels.Format.Size(p.Drives.Sum(d => d.SizeGb)), p.Drives.Count == 1 ? T("1 drive") : string.Format(T("{0} drives"), p.Drives.Count)),
             (T("DISPLAY"), display is null ? "–" : $"{display.MaxHz} Hz", display is null ? "" : $"{display.Width} × {display.Height}"),
         };
         var highlights = new List<(string, string)>();
