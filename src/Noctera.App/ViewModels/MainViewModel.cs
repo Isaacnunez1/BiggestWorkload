@@ -35,7 +35,6 @@ public sealed class MainViewModel : ObservableObject
         Quiet = new QuietWindowsViewModel(services);
         Heat = new HeatViewModel(services, settings);
         Games = new GamesViewModel(services, () => Overview.Profile);
-        Renders = new RenderWatchViewModel(services.Renders);
         Reports = new GameReportsViewModel(services.Sessions, settings);
         Storage = new StorageViewModel(services.IsDemo);
         SharedDrives = new SharedDrivesViewModel(services.IsDemo, services.Snapshots);
@@ -65,7 +64,6 @@ public sealed class MainViewModel : ObservableObject
             Tab("games", "Game settings", Games),
             Tab("reports", "Game reports", Reports),
             Tab("heat", "Heat check", Heat),
-            Tab("renders", "Render watch", Renders),
         ]));
         Add("backups", new SectionPage("backups",
         [
@@ -117,7 +115,6 @@ public sealed class MainViewModel : ObservableObject
     public QuietWindowsViewModel Quiet { get; }
     public HeatViewModel Heat { get; }
     public GamesViewModel Games { get; }
-    public RenderWatchViewModel Renders { get; }
     public TuneUpViewModel TuneUp { get; }
     public GameReportsViewModel Reports { get; }
     public RecoverViewModel Recover { get; }
@@ -151,7 +148,6 @@ public sealed class MainViewModel : ObservableObject
         if (shown is StartupAppsViewModel st) st.Open();
         if (shown is QuietWindowsViewModel qw) qw.Open();
         if (shown is GamesViewModel g) g.Open(); else Games.Leave();
-        if (shown is RenderWatchViewModel rw) rw.Refresh();
         if (shown is GameReportsViewModel gr) gr.Refresh();
         if (shown is RecoverViewModel rv) _ = rv.LoadAsync();
         if (shown is SharedDrivesViewModel sd) _ = sd.CheckAsync();

@@ -300,11 +300,6 @@ Start-Sleep -Seconds 1
 Save-Shot $p 'fps-overlay-settings'
 Toggle-Box $root 'FPS overlay'
 
-# Render watch: on, waiting for a render.
-Go $root 'Focus' 'Render watch'
-Start-Sleep -Seconds 1
-Save-Shot $p 'render-watch'
-
 # PC Card: a picture of the sample PC, copied for Discord.
 Click-Button $root 'Home'
 Start-Sleep -Seconds 1

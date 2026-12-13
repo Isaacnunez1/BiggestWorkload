@@ -17,6 +17,7 @@ public partial class App : Application
     private MainViewModel? _main;
     private DispatcherTimer? _updateTimer;
     private DispatcherTimer? _recapTimer;
+    private volatile bool _creativeOpen;
     private bool _updateNoted;
 
     /// <summary>Nothing an update would interrupt: no game, work mode, reading or clean up under way.</summary>
@@ -73,6 +74,7 @@ public partial class App : Application
             _tray.Note(offer.Title, offer.IsGame ? "Open Noctera to use Work mode for games." : $"Open Noctera to use Work mode for {offer.Name}.");
         };
 
+        _main.TuneUp.CreativeAppOpen = () => _creativeOpen;
         _main.TuneUp.Done += summary => _tray.Note("Weekly tune-up done", Translator.T(summary) + Translator.T(". Details in Noctera."));
         _main.Games.AutoMatched += names => _tray.Note(
             $"{string.Join(", ", names)} matched to this PC",
@@ -87,14 +89,8 @@ public partial class App : Application
         services.Watcher.OnBackground = running =>
         {
             services.WorkModes.Tick(running, DateTimeOffset.Now, services.IsDemo ? null : FullScreen.Pid());
-            if (Features.RenderWatch) services.Renders.Tick(running);
+            _creativeOpen = running.Any(r => Noctera.Core.Hardware.AppCatalog.ByExe(r.ExeName) is { Category: not Noctera.Core.Hardware.AppCategory.Gaming });
             services.Sessions.Tick(running);
-        };
-        services.Renders.Changed += done =>
-        {
-            if (done is null || done.Length(DateTimeOffset.Now) < TimeSpan.FromMinutes(services.Renders.Settings.NotifyAfterMinutes)) return;
-            Dispatcher.BeginInvoke(() => _tray?.Note($"{done.App} finished rendering",
-                $"It took {Noctera.App.ViewModels.Format.Duration(done.Length(DateTimeOffset.Now))}. The PC can sleep again."));
         };
         services.Watcher.Start();
         // Heat alerts: one note when the PC gets too hot, another only if it gets clearly worse. Clicking it opens Heat check.
@@ -205,7 +201,6 @@ public partial class App : Application
     {
         EndWorkMode();
         _services?.Snapshots.Dispose();
-        _services?.Renders.Dispose();
         _services?.Sessions.Dispose();
         _services?.HeatWatch.Dispose();
         _tray?.Dispose();

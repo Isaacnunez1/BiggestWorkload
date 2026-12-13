@@ -1,5 +1,4 @@
 using Noctera.Core.Sensors;
-using Noctera.Core.Render;
 using System.IO;
 using Noctera.App.Platform;
 using Noctera.Core.Cleanup;
@@ -26,7 +25,6 @@ public sealed class AppServices
     public required IProofProbe ProofProbe { get; init; }
     public required WorkModeController WorkModes { get; init; }
     public required ProcessWatcher Watcher { get; init; }
-    public required RenderWatchService Renders { get; init; }
     public required GameSessionService Sessions { get; init; }
     public required IWindowInfo Windows { get; init; }
     public required SnapshotService Snapshots { get; init; }
@@ -69,7 +67,6 @@ public sealed class AppServices
                 ProofProbe = new DemoProofProbe(),
                 WorkModes = new WorkModeController(new DemoWorkModeSystem(), new WorkModeStore(folder)),
                 Watcher = new ProcessWatcher(demo: true),
-                Renders = new RenderWatchService(demo: true, folder),
                 Sessions = new GameSessionService(() => new DemoHeatSensors(), new GameSessionStore(Path.Combine(folder, "game-sessions.json")), new DemoFpsAccess(), demo: true),
                 Windows = new DemoWindowInfo(),
                 Leftovers = new SampleLeftoverCleaner(),
@@ -99,7 +96,6 @@ public sealed class AppServices
             ProofProbe = new WindowsProofProbe(),
             WorkModes = new WorkModeController(new WindowsWorkModeSystem(), new WorkModeStore(WorkModeStore.DefaultFolder)),
             Watcher = new ProcessWatcher(demo: false),
-            Renders = new RenderWatchService(demo: false, RenderWatchStore.DefaultFolder),
             Sessions = new GameSessionService(() => new WindowsHeatSensors(), new GameSessionStore(GameSessionStore.DefaultFile), new WindowsFpsAccess(), demo: false),
             Windows = new WindowsWindowInfo(),
             Snapshots = snapshots,

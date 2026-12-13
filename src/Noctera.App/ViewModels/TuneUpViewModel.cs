@@ -6,7 +6,7 @@ using Noctera.Core.Restore;
 namespace Noctera.App.ViewModels;
 
 /// <summary>
-/// The weekly tune-up: once a week, when nothing is rendering or being played, clears what Clean up ticks by default
+/// The weekly tune-up: once a week, when no game or creative app is open, clears what Clean up ticks by default
 /// and runs a fresh health check, then says what it did in one note.
 /// </summary>
 public sealed class TuneUpViewModel : ObservableObject
@@ -41,7 +41,7 @@ public sealed class TuneUpViewModel : ObservableObject
     }
 
     public string Text => !_s.Enabled
-        ? "Off. Turn on to run Clean up's usual choices and a health check every week, at a moment when nothing is rendering or being played."
+        ? "Off. Turn on to run Clean up's usual choices and a health check every week, at a moment when no game or creative app is open."
         : _s.LastRun is { } last
             ? $"Every week. Last run {Format.Ago(last).ToLowerInvariant()}: {_s.LastSummary}."
             : "Every week. The first run is a few minutes from now.";
@@ -53,8 +53,11 @@ public sealed class TuneUpViewModel : ObservableObject
         Raise(nameof(Enabled)); Raise(nameof(Text));
     }
 
-    /// <summary>A quiet moment: no game, no render, no work mode.</summary>
-    private bool Quiet => _services.Sessions.Playing is null && _services.Renders.Current is null && _services.WorkModes.Session is null;
+    /// <summary>Whether a creative app (Blender, Rhino, Premiere…) is open; set by the app from the process watcher.</summary>
+    public Func<bool> CreativeAppOpen { get; set; } = () => false;
+
+    /// <summary>A quiet moment: no game, no creative app open (it might be rendering), no work mode.</summary>
+    private bool Quiet => _services.Sessions.Playing is null && !CreativeAppOpen() && _services.WorkModes.Session is null;
 
     public async Task RunIfDueAsync()
     {

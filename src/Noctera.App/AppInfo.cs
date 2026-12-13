@@ -42,8 +42,6 @@ public static class AppInfo
 /// <summary>Tools that are built but switched off for now. Turning one back on is a change here.</summary>
 public static class Features
 {
-    /// <summary>Render watch: keeps the PC awake during renders and says when they finish.</summary>
-    public static readonly bool RenderWatch = true;
     /// <summary>Shared drives: times how fast each network drive answers.</summary>
     public static readonly bool SharedDrives = false;
 }
