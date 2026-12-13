@@ -1,0 +1,62 @@
+using Noctera.Core.Drivers;
+using Xunit;
+
+namespace Noctera.Core.Tests;
+
+public class NvidiaUpdateTests
+{
+    private const string Lookup = """
+        <?xml version="1.0" encoding="utf-8"?>
+        <LookupValueSearch>
+          <LookupValues>
+            <LookupValue ParentID="127" RequiresProduct="True"><Name>GeForce RTX 4070</Name><Value>1015</Value></LookupValue>
+            <LookupValue ParentID="127" RequiresProduct="True"><Name>GeForce RTX 4070 SUPER</Name><Value>1041</Value></LookupValue>
+            <LookupValue ParentID="129" RequiresProduct="True"><Name>GeForce RTX 4070 Laptop GPU</Name><Value>1007</Value></LookupValue>
+            <LookupValue ParentID="120" RequiresProduct="True"><Name>NVIDIA GeForce RTX 3060</Name><Value>933</Value></LookupValue>
+            <LookupValue ParentID="123" RequiresProduct="True"><Name>GeForce RTX 3060</Name><Value>942</Value></LookupValue>
+            <LookupValue ParentID="x"><Name>Broken</Name><Value>1</Value></LookupValue>
+          </LookupValues>
+        </LookupValueSearch>
+        """;
+
+    [Fact]
+    public void Windows_card_names_find_the_right_catalog_entry()
+    {
+        var catalog = NvidiaCatalog.ParseLookup(Lookup);
+        Assert.Equal(5, catalog.Count);
+        Assert.Equal(1015, NvidiaCatalog.Match(catalog, "NVIDIA GeForce RTX 4070")!.ProductId);
+        Assert.Equal(1041, NvidiaCatalog.Match(catalog, "NVIDIA GeForce RTX 4070 SUPER")!.ProductId);
+        Assert.Equal(1007, NvidiaCatalog.Match(catalog, "NVIDIA GeForce RTX 4070 Laptop GPU")!.ProductId);
+        Assert.Equal(933, NvidiaCatalog.Match(catalog, "NVIDIA GeForce RTX 3060")!.ProductId);
+        Assert.Null(NvidiaCatalog.Match(catalog, "NVIDIA GeForce RTX 9999"));
+    }
+
+    [Fact]
+    public void The_newest_driver_is_read_from_the_service_answer()
+    {
+        var json = """
+            {"Success":"1","IDS":[{"downloadInfo":{"Success":"1","ID":"240000","Version":"572.83","Name":"GeForce%20Game%20Ready%20Driver",
+            "ReleaseDateTime":"Tue Mar 18, 2025","DownloadURL":"https:\/\/us.download.nvidia.com\/Windows\/572.83\/572.83-desktop-win10-win11-64bit-international-dch-whql.exe",
+            "DownloadURLFileSize":"862.42 MB"}}]}
+            """;
+        var r = NvidiaCatalog.ParseDriver(json, studio: false)!;
+        Assert.Equal("572.83", r.Version);
+        Assert.Equal("GeForce Game Ready Driver", r.Name);
+        Assert.True(NvidiaCatalog.IsTrustedDownload(r.Url));
+        Assert.Null(NvidiaCatalog.ParseDriver("""{"Success":"0","IDS":[]}""", false));
+    }
+
+    [Fact]
+    public void Versions_compare_as_numbers_and_only_NVIDIA_downloads_are_trusted()
+    {
+        Assert.True(NvidiaCatalog.IsNewer("572.83", "560.94"));
+        Assert.False(NvidiaCatalog.IsNewer("560.94", "560.94"));
+        Assert.False(NvidiaCatalog.IsNewer("560.94", "572.16"));
+        Assert.True(NvidiaCatalog.IsNewer("572.83", null));
+        Assert.False(NvidiaCatalog.IsTrustedDownload("http://us.download.nvidia.com/Windows/1/a.exe"));
+        Assert.False(NvidiaCatalog.IsTrustedDownload("https://us.download.nvidia.com.evil.example/a.exe"));
+        Assert.False(NvidiaCatalog.IsTrustedDownload("https://us.download.nvidia.com/Windows/1/a.zip"));
+        Assert.Equal(135, NvidiaCatalog.OsId(26100));
+        Assert.Equal(57, NvidiaCatalog.OsId(19045));
+    }
+}

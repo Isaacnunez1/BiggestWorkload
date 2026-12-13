@@ -27,6 +27,10 @@ public sealed record AppSettings
     public DateTime? LastRecapShown { get; init; }
     /// <summary>While a game runs on Wi-Fi: no background network scans, low-latency mode. Windows' normal behaviour returns when the game closes.</summary>
     public bool SteadyWifi { get; init; }
+    /// <summary>NVIDIA Studio drivers instead of Game Ready: the same driver tested for creative apps, released a little later.</summary>
+    public bool NvidiaStudio { get; init; }
+    /// <summary>The NVIDIA driver version a note by the clock last announced, so each is announced once.</summary>
+    public string? NvidiaNoted { get; init; }
     /// <summary>"en" or "es".</summary>
     public string Language { get; init; } = "en";
 }

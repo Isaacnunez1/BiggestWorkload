@@ -1,3 +1,1 @@
-• Roblox levels: the Roblox card in Game settings now offers Optimal (best looks that run smoothly), Balanced (a step lighter) and Max FPS (the most frames), covering Graphics Quality and Roblox's allowed Fast Flags in one Apply and one Undo.
-• Game settings: each game's card folds away behind an arrow, so the page stays short.
-• FPS overlay: says why there's no frame rate (measurement off, sign-out needed, can't read the game) and keeps trying.
+• NVIDIA drivers in one click: Speed up › Drivers checks NVIDIA for the newest Game Ready (or Studio) driver for your card, then downloads, checks NVIDIA's signature and installs it quietly after a restore point. A note tells you when a new one is out.

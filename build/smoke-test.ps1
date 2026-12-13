@@ -304,6 +304,10 @@ Toggle-Box $root 'Install AMD SMBus'
 Click-Button $root 'Install selected drivers'
 Start-Sleep -Seconds 5
 Save-Shot $p 'drivers-installed'
+# NVIDIA: the demo card's driver (560.94) is older than NVIDIA's newest, so one click updates it.
+Click-Button $root 'Update NVIDIA driver'
+Start-Sleep -Seconds 4
+Save-Shot $p 'drivers-nvidia-updated'
 
 # Ping check: the demo Wi-Fi is uneven to the router, so the Wi-Fi is named as the weak link.
 Go $root 'Network' 'Ping check'

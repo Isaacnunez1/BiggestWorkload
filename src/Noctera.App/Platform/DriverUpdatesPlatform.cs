@@ -119,19 +119,19 @@ public sealed class WindowsDriverUpdates : IDriverUpdates
     }
 
     /// <summary>A Windows system restore point marked as a driver install. Windows skips it if System Restore is off or one was made today.</summary>
-    private static bool MakeRestorePoint()
+    internal static bool MakeRestorePoint(string name = "Noctera: driver updates")
     {
         try
         {
             using var restore = new ManagementClass(@"\\.\root\default", "SystemRestore", null);
             // 10 = DEVICE_DRIVER_INSTALL, 100 = BEGIN_SYSTEM_CHANGE.
-            var code = restore.InvokeMethod("CreateRestorePoint", ["Noctera: driver updates", 10u, 100u]);
+            var code = restore.InvokeMethod("CreateRestorePoint", [name, 10u, 100u]);
             return code is uint c && c == 0;
         }
         catch (Exception e) when (e is ManagementException or COMException or UnauthorizedAccessException) { return false; }
     }
 
-    private static string? Arg(string[] args, string name)
+    internal static string? Arg(string[] args, string name)
     {
         var i = Array.FindIndex(args, a => a.Equals(name, StringComparison.OrdinalIgnoreCase));
         return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;

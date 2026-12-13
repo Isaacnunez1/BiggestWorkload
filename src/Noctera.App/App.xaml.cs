@@ -15,6 +15,7 @@ public partial class App : Application
     private Tray? _tray;
     private MainWindow? _window;
     private MainViewModel? _main;
+    private DispatcherTimer? _nvidiaTimer;
     private DispatcherTimer? _updateTimer;
     private DispatcherTimer? _recapTimer;
     private volatile bool _creativeOpen;
@@ -31,6 +32,18 @@ public partial class App : Application
         DispatcherUnhandledException += OnUnhandled;
 
         // The administrator copy that installs chosen drivers, started by Speed up › Drivers: no window, just the work.
+        // The administrator copy that installs an NVIDIA driver downloaded by Speed up › Drivers.
+        if (e.Args.Any(a => a.Equals("--install-nvidia", StringComparison.OrdinalIgnoreCase)))
+        {
+            Shutdown(WindowsNvidiaDrivers.RunInstaller(e.Args));
+            return;
+        }
+        // CI: asks NVIDIA's driver service for real and writes what it said.
+        if (e.Args.Any(a => a.Equals("--nvidia-check", StringComparison.OrdinalIgnoreCase)))
+        {
+            Shutdown(WindowsNvidiaDrivers.RunCheck(e.Args));
+            return;
+        }
         if (e.Args.Any(a => a.Equals("--install-drivers", StringComparison.OrdinalIgnoreCase)))
         {
             Shutdown(WindowsDriverUpdates.RunInstaller(e.Args));
@@ -126,6 +139,22 @@ public partial class App : Application
             }
         };
         _updateTimer.Start();
+
+        // A new NVIDIA driver: one note by the clock per version, a few minutes after start and every 6 hours after.
+        if (!services.IsDemo)
+        {
+            _nvidiaTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(3) };
+            _nvidiaTimer.Tick += async (_, _) =>
+            {
+                _nvidiaTimer.Interval = TimeSpan.FromHours(6);
+                var release = await _main.Drivers.CheckNvidiaAsync();
+                if (release is null || settings.Current.NvidiaNoted == release.Version || _tray is null) return;
+                settings.Save(settings.Current with { NvidiaNoted = release.Version });
+                _tray.Note($"NVIDIA driver {release.Version} is out",
+                    Translator.T("One click in Speed up › Drivers downloads and installs it."), () => { ShowWindow(); _main.Navigate("drivers"); });
+            };
+            _nvidiaTimer.Start();
+        }
 
         // Sunday from 6 pm (or the first start after): one note with the week. Checked every half hour while running.
         _recapTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(30) };

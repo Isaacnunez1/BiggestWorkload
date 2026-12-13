@@ -33,7 +33,7 @@ public sealed class MainViewModel : ObservableObject
         Snapshots = new SnapshotsViewModel(services.Snapshots, services.IsDemo);
         StartupApps = new StartupAppsViewModel(services);
         Quiet = new QuietWindowsViewModel(services);
-        Drivers = new DriversViewModel(services.Drivers, () => Overview.Profile);
+        Drivers = new DriversViewModel(services.Drivers, services.Nvidia, settings, () => Overview.Profile);
         Ping = new PingViewModel(services.Network);
         Wifi = new WifiViewModel(services, settings);
         Heat = new HeatViewModel(services, settings);
