@@ -251,4 +251,31 @@ public class GameTests
         }
         finally { Directory.Delete(root, true); }
     }
+
+    [Fact]
+    public void Unreal_games_are_found_whatever_their_config_folder_is_called()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "noctera-ue-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var places = new GamePlaces(root, root, root);
+            // PUBG is listed under WindowsNoEditor; a newer build writes WindowsClient.
+            var file = Path.Combine(root, "TslGame", "Saved", "Config", "WindowsClient", "GameUserSettings.ini");
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, FortniteFile);
+            Assert.Equal(file, new PubgProfile().FindFile(places));
+            Assert.Null(new SatisfactoryProfile().FindFile(places));
+
+            // Both present: the one written last is in use.
+            var old = Path.Combine(root, "TslGame", "Saved", "Config", "WindowsNoEditor", "GameUserSettings.ini");
+            Directory.CreateDirectory(Path.GetDirectoryName(old)!);
+            File.WriteAllText(old, FortniteFile);
+            File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddDays(-30));
+            Assert.Equal(file, new PubgProfile().FindFile(places));
+
+            Assert.Contains("PUBG", new PubgProfile().Plan(file, FortniteFile, Home).Settings.First(s => s.Setting == "Shadows").Why
+                + new PubgProfile().Note);
+        }
+        finally { Directory.Delete(root, true); }
+    }
 }

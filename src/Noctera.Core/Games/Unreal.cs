@@ -13,10 +13,18 @@ public class UnrealProfile(string id, string name, string[] exeNames, string[] r
     public IReadOnlyList<string> ExeNames { get; } = exeNames;
     public virtual string Note => $"Changes the quality settings and frame-rate limit in {name}'s own settings, the same as its graphics menu. Resolution and display mode are left as they are. {name} must be closed.";
 
+    /// <summary>Unreal names the config folder Windows, WindowsClient or WindowsNoEditor depending on the engine version, and games change it with updates.</summary>
+    private static readonly string[] ConfigFolders = ["Windows", "WindowsClient", "WindowsNoEditor"];
+
     public string? FindFile(GamePlaces places)
     {
-        var file = Path.Combine([places.LocalAppData, .. relativeFile]);
-        return File.Exists(file) ? file : null;
+        var at = Array.FindIndex(relativeFile, ConfigFolders.Contains);
+        var candidates = at < 0
+            ? [Path.Combine([places.LocalAppData, .. relativeFile])]
+            : ConfigFolders.OrderBy(f => f == relativeFile[at] ? 0 : 1)
+                .Select(f => Path.Combine([places.LocalAppData, .. relativeFile[..at], f, .. relativeFile[(at + 1)..]]));
+        // The one the game wrote last is the one in use.
+        return candidates.Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
     }
 
     private static readonly string[] Levels = ["Low", "Medium", "High", "Epic", "Cinematic"];
@@ -57,7 +65,7 @@ public class UnrealProfile(string id, string name, string[] exeNames, string[] r
             if (s.Get(key) is not { } before) continue;
             var level = LevelFor(pc, heavy, cheap);
             var why = heavy
-                ? level == 3 ? "Full Lumen lighting and shadows: your graphics card carries them." : "Lighting and shadows cost the most frames in Fortnite; this level keeps fights smooth on this PC."
+                ? level == 3 ? "Full Lumen lighting and shadows: your graphics card carries them." : $"Lighting and shadows cost the most frames in {name}; this level keeps it smooth on this PC."
                 : cheap
                     ? "Costs little speed and shows straight away, so it sits a step higher where the card allows."
                     : level == 3 ? "Epic, as your graphics card has room for it." : $"Matched to a {pc.TierName.ToLowerInvariant()} PC.";
@@ -89,3 +97,27 @@ public sealed class MarvelRivalsProfile() : UnrealProfile("marvel-rivals", "Marv
 
 public sealed class PalworldProfile() : UnrealProfile("palworld", "Palworld",
     ["Palworld-Win64-Shipping.exe", "Palworld.exe"], ["Pal", "Saved", "Config", "Windows", "GameUserSettings.ini"]);
+
+public sealed class PubgProfile() : UnrealProfile("pubg", "PUBG: Battlegrounds",
+    ["TslGame.exe"], ["TslGame", "Saved", "Config", "WindowsNoEditor", "GameUserSettings.ini"]);
+
+public sealed class SatisfactoryProfile() : UnrealProfile("satisfactory", "Satisfactory",
+    ["FactoryGame-Win64-Shipping.exe", "FactoryGameSteam-Win64-Shipping.exe", "FactoryGameEGS-Win64-Shipping.exe"], ["FactoryGame", "Saved", "Config", "Windows", "GameUserSettings.ini"]);
+
+public sealed class HogwartsLegacyProfile() : UnrealProfile("hogwarts-legacy", "Hogwarts Legacy",
+    ["HogwartsLegacy.exe"], ["Hogwarts Legacy", "Saved", "Config", "WindowsNoEditor", "GameUserSettings.ini"]);
+
+public sealed class TheFinalsProfile() : UnrealProfile("the-finals", "The Finals",
+    ["Discovery.exe"], ["Discovery", "Saved", "Config", "WindowsClient", "GameUserSettings.ini"]);
+
+public sealed class DeadByDaylightProfile() : UnrealProfile("dead-by-daylight", "Dead by Daylight",
+    ["DeadByDaylight-Win64-Shipping.exe", "DeadByDaylight-EGS-Shipping.exe"], ["DeadByDaylight", "Saved", "Config", "WindowsClient", "GameUserSettings.ini"]);
+
+public sealed class WukongProfile() : UnrealProfile("black-myth-wukong", "Black Myth: Wukong",
+    ["b1-Win64-Shipping.exe"], ["b1", "Saved", "Config", "Windows", "GameUserSettings.ini"]);
+
+public sealed class Remnant2Profile() : UnrealProfile("remnant-2", "Remnant II",
+    ["Remnant2-Win64-Shipping.exe"], ["Remnant2", "Saved", "Config", "Windows", "GameUserSettings.ini"]);
+
+public sealed class ReadyOrNotProfile() : UnrealProfile("ready-or-not", "Ready or Not",
+    ["ReadyOrNot-Win64-Shipping.exe", "ReadyOrNotSteam-Win64-Shipping.exe"], ["ReadyOrNot", "Saved", "Config", "Windows", "GameUserSettings.ini"]);

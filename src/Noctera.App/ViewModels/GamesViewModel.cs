@@ -76,6 +76,10 @@ public sealed class GamesViewModel : ObservableObject
     public void Leave() => _watch.Stop();
 
     public ObservableCollection<GameItem> Games { get; } = [];
+    /// <summary>Supported games not found on this PC.</summary>
+    public string OtherGames { get; private set; } = "";
+    public bool HasOtherGames => OtherGames.Length > 0;
+    public bool NoGames => Games.Count == 0 && profile() is not null;
     public string PowerTitle { get => _powerTitle; private set => Set(ref _powerTitle, value); }
     public string PowerWhy { get => _powerWhy; private set => Set(ref _powerWhy, value); }
 
@@ -88,9 +92,14 @@ public sealed class GamesViewModel : ObservableObject
         PowerTitle = $"{power.TierName} for games · aiming for {power.TargetFps} frames a second";
         PowerWhy = $"{power.Why} Your screen is {power.Width}×{power.Height} at {power.RefreshHz} Hz, so frames beyond {power.TargetFps} would never be seen: the rest goes into how games look.";
         Games.Clear();
-        // Games on this PC first; the others say how to get them listed.
+        // Games on this PC get a card; the others are named in one line, with how to get them listed.
         var items = services.Games.Profiles.Select(game => new GameItem(game, power, services, Open)).ToList();
-        foreach (var item in items.OrderBy(i => i.IsFound ? 0 : 1)) Games.Add(item);
+        foreach (var item in items.Where(i => i.IsFound)) Games.Add(item);
+        var others = items.Where(i => !i.IsFound).Select(i => i.Name).ToList();
+        OtherGames = others.Count == 0 ? "" : string.Join(", ", others);
+        Raise(nameof(OtherGames));
+        Raise(nameof(HasOtherGames));
+        Raise(nameof(NoGames));
         _watch.Start();
     }
 }

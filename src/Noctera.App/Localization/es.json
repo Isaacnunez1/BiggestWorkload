@@ -1006,7 +1006,12 @@
   "{0}% faster": "{0}% más rápido",
   "{0}% quicker": "{0}% más rápido",
   "{0}% slower": "{0}% más lento",
-  "Start-up": "Arranque"
+  "Start-up": "Arranque",
+  "None of the supported games is on this PC yet.": "Ninguno de los juegos compatibles está en esta PC todavía.",
+  "ALSO SUPPORTED": "TAMBIÉN COMPATIBLES",
+  "Not found on this PC. Start one once, so it creates its settings, and it shows up here.": "No están en esta PC. Abre uno una vez para que cree sus ajustes y aparecerá aquí.",
+  "Noctera changes only the settings each game's own menu writes, never game files, so anti-cheat has nothing to object to. Want another game? Send it from Suggestions.": "Noctera solo cambia los ajustes que escribe el propio menú de cada juego, nunca los archivos del juego, así que el anticheat no tiene nada que objetar. ¿Quieres otro juego? Pídelo desde Sugerencias.",
+  "Lighting and shadows cost the most frames in {0}; this level keeps it smooth on this PC.": "La iluminación y las sombras son lo que más FPS cuesta en {0}; este nivel lo mantiene fluido en esta PC."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",
