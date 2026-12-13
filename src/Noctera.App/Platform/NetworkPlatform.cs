@@ -118,7 +118,7 @@ public sealed class WindowsNetworkProbe : INetworkProbe
                 var freq = w.Neighbours(iface)?.Where(n => n.Ssid == ssid).OrderByDescending(n => n.SignalPercent).FirstOrDefault()?.FrequencyMhz ?? 0;
                 var channel = w.Query(iface, WlanClient.OpcodeChannelNumber) is { } ch ? Read(ch) : 0;
                 if (freq == 0 && channel > 0) freq = channel <= 14 ? (channel == 14 ? 2484 : 2407 + channel * 5) : 5000 + channel * 5;
-                return new WifiLink(ssid, freq, signal, rx, tx, Standard(phy));
+                return new WifiLink(ssid, freq, signal, rx, tx, Standard(phy, freq));
             }
         }
         return null;
@@ -127,9 +127,9 @@ public sealed class WindowsNetworkProbe : INetworkProbe
     }
 
     /// <summary>802.11 generation names people see on routers.</summary>
-    private static string Standard(int phy) => phy switch
+    private static string Standard(int phy, int freq) => phy switch
     {
-        10 => "Wi-Fi 6 or 6E",
+        10 => freq >= 5925 ? "Wi-Fi 6E" : "Wi-Fi 6",
         11 => "Wi-Fi 7",
         8 => "Wi-Fi 5",
         7 => "Wi-Fi 4",
@@ -328,7 +328,7 @@ public sealed class DemoNetworkProbe : INetworkProbe
         return list;
     }
 
-    public WifiLink? Wifi() => new("Casa", 2437, 58, 144.4, 130, "Wi-Fi 6 or 6E");
+    public WifiLink? Wifi() => new("Casa", 2437, 58, 144.4, 130, "Wi-Fi 6");
 
     public IReadOnlyList<WifiNeighbour>? Around() =>
     [

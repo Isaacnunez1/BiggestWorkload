@@ -1155,7 +1155,6 @@
   "{0}, channel {1}": "{0}, canal {1}",
   "{0}% signal": "{0}% de señal",
   "{0} Mbps link": "enlace de {0} Mbps",
-  "Wi-Fi 6 or 6E": "Wi-Fi 6 o 6E",
   "Wi-Fi 3 or older": "Wi-Fi 3 o anterior",
   "Steady Wi-Fi while gaming": "Wi-Fi estable al jugar",
   "On. While a game runs, Windows doesn't scan for other networks in the background (the cause of a lag spike every minute or so on Wi-Fi) and keeps the connection in low-latency mode. It all returns to normal when the game closes.": "Activado. Mientras juegas, Windows no busca otras redes en segundo plano (la causa de un pico de lag cada minuto más o menos en Wi-Fi) y mantiene la conexión en modo de baja latencia. Todo vuelve a la normalidad al cerrar el juego.",
