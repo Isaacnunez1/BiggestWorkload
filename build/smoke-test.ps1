@@ -254,6 +254,25 @@ Toggle-Box $root 'Match games automatically'
 Start-Sleep -Seconds 4
 Save-Shot $p 'game-settings-automatic'
 
+# FPS history: the demo month of Roblox and Fortnite, Fortnite with its settings change marked.
+Go $root 'Focus' 'FPS history'
+Start-Sleep -Seconds 2
+Save-Shot $p 'fps-history'
+Click-Button $root 'FPS history for Fortnite'
+Start-Sleep -Seconds 1
+Save-Shot $p 'fps-history-fortnite'
+
+# Duplicates: the demo search finds four files kept more than once; one copy recycled (click, then confirm).
+Go $root 'Backups' 'Duplicates'
+Start-Sleep -Seconds 1
+Click-Button $root 'Find duplicates'
+Start-Sleep -Seconds 3
+Save-Shot $p 'duplicates'
+Click-Button $root 'Recycle C:\Users\you\Downloads\Showreel 2026 final.mp4'
+Click-Button $root 'Recycle C:\Users\you\Downloads\Showreel 2026 final.mp4'
+Start-Sleep -Seconds 1
+Save-Shot $p 'duplicates-recycled'
+
 # Heat check: live readings, the sample heat alert with its steps; alerts switched off and on again.
 Go $root 'Focus' 'Heat check'
 Start-Sleep -Seconds 3
