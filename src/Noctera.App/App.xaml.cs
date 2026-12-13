@@ -98,6 +98,8 @@ public partial class App : Application
             services.WorkModes.Tick(running, DateTimeOffset.Now, services.IsDemo ? null : FullScreen.Pid());
             _creativeOpen = running.Any(r => Noctera.Core.Hardware.AppCatalog.ByExe(r.ExeName) is { Category: not Noctera.Core.Hardware.AppCategory.Gaming });
             services.Sessions.Tick(running);
+            // Steady Wi-Fi: only while a game is being played, and only when the person turned it on.
+            services.Network.SteadyWifi(settings.Current.SteadyWifi && services.Sessions.Playing is not null);
         };
         services.Watcher.Start();
         // Heat alerts: one note when the PC gets too hot, another only if it gets clearly worse. Clicking it opens Heat check.

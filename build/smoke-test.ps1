@@ -273,6 +273,32 @@ Click-Button $root 'Recycle C:\Users\you\Downloads\Showreel 2026 final.mp4'
 Start-Sleep -Seconds 1
 Save-Shot $p 'duplicates-recycled'
 
+# Drivers: the demo search finds three; one is left out and the other two are installed.
+Go $root 'Speed up' 'Drivers'
+Start-Sleep -Seconds 3
+Save-Shot $p 'drivers'
+Toggle-Box $root 'Install AMD SMBus'
+Click-Button $root 'Install selected drivers'
+Start-Sleep -Seconds 5
+Save-Shot $p 'drivers-installed'
+
+# Ping check: the demo Wi-Fi is uneven to the router, so the Wi-Fi is named as the weak link.
+Go $root 'Network' 'Ping check'
+Start-Sleep -Seconds 1
+Click-Button $root 'Check ping'
+Start-Sleep -Seconds 4
+Expect-Text $root 'Your Wi-Fi is the weak link'
+Save-Shot $p 'ping-check'
+
+# Wi-Fi: crowded 2.4 GHz with 5 GHz available; power saving turned off (a restore point) and steady Wi-Fi turned on.
+Go $root 'Network' 'Wi-Fi'
+Start-Sleep -Seconds 2
+Save-Shot $p 'wifi'
+Click-Button $root 'Turn off Wi-Fi power saving'
+Toggle-Box $root 'Steady Wi-Fi while gaming'
+Start-Sleep -Seconds 2
+Save-Shot $p 'wifi-tuned'
+
 # Heat check: live readings, the sample heat alert with its steps; alerts switched off and on again.
 Go $root 'Focus' 'Heat check'
 Start-Sleep -Seconds 3
@@ -432,7 +458,9 @@ Click-Button $root 'Español'; Start-Sleep -Seconds 1
 Site-Tour '-es'
 # The rest of the app in Spanish, to check nothing is left in English.
 foreach ($place in @(@('Speed up', 'Clean up', 'clean-up'), @('Speed up', 'Before and after', 'before-after'),
-                     @('Backups', 'Recover', 'recover'), @('Backups', 'Storage', 'storage'), @('Backups', 'Undo changes', 'undo'))) {
+                     @('Backups', 'Recover', 'recover'), @('Backups', 'Storage', 'storage'), @('Backups', 'Undo changes', 'undo'),
+                     @('Speed up', 'Drivers', 'drivers'), @('Focus', 'FPS history', 'fps-history'), @('Backups', 'Duplicates', 'duplicates'),
+                     @('Network', 'Ping check', 'ping-check'), @('Network', 'Wi-Fi', 'wifi'))) {
     Go $root $place[0] $place[1]
     Start-Sleep -Seconds 2
     Save-Shot $p "es-check-$($place[2])"

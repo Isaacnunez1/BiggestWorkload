@@ -35,6 +35,7 @@ public sealed class AppServices
     public required HeatWatchService HeatWatch { get; init; }
     public required GameSettingsService Games { get; init; }
     public required IDriverUpdates Drivers { get; init; }
+    public required INetworkProbe Network { get; init; }
     /// <summary>Demo mode shows a sample PC and changes nothing on this one.</summary>
     public bool IsDemo { get; init; }
 
@@ -50,16 +51,18 @@ public sealed class AppServices
             var demoQuiet = new Noctera.Core.Quiet.QuietWindows(demoRegistry);
             var sampleStartup = new SampleStartupApps();
             var demoGames = new GameSettingsService(demo: true, Path.Combine(folder, "Games"));
+            var demoNetwork = new DemoNetworkProbe();
             return new AppServices
             {
                 IsDemo = true,
                 Scanner = new SampleScanner(),
                 Doctor = doctor,
                 Store = store,
-                Fixes = new FixRunner([new DemoFix("set-refresh-rate", "Display refresh rate"), new StartupAppFix(sampleStartup), new GameSettingsService.Undo(demoGames), new Noctera.Core.Quiet.QuietWindowsFix(demoQuiet)], store),
+                Fixes = new FixRunner([new DemoFix("set-refresh-rate", "Display refresh rate"), new StartupAppFix(sampleStartup), new GameSettingsService.Undo(demoGames), new Noctera.Core.Quiet.QuietWindowsFix(demoQuiet), new WifiPowerFix(demoNetwork)], store),
                 Quiet = demoQuiet,
                 Games = demoGames,
                 Drivers = new DemoDriverUpdates(),
+                Network = demoNetwork,
                 StartupApps = sampleStartup,
                 HeatSensors = () => new DemoHeatSensors(),
                 HeatWatch = new HeatWatchService(() => new DemoHeatSensors(), demo: true),
@@ -81,15 +84,17 @@ public sealed class AppServices
         var snapshots = new SnapshotService(new SnapshotSettingsStore(SnapshotSettingsStore.DefaultFile), demo: false, "");
         var startup = new WindowsStartupApps();
         var games = new GameSettingsService(demo: false, "");
+        var network = new WindowsNetworkProbe();
         return new AppServices
         {
             Scanner = new WmiHardwareScanner(),
             Doctor = doctor,
             Store = realStore,
-            Fixes = new FixRunner([new RefreshRateFix(), new StartupAppFix(startup), new GameSettingsService.Undo(games), new Noctera.Core.Quiet.QuietWindowsFix(quiet)], realStore),
+            Fixes = new FixRunner([new RefreshRateFix(), new StartupAppFix(startup), new GameSettingsService.Undo(games), new Noctera.Core.Quiet.QuietWindowsFix(quiet), new WifiPowerFix(network)], realStore),
             Quiet = quiet,
             Games = games,
             Drivers = new WindowsDriverUpdates(),
+            Network = network,
             StartupApps = startup,
             HeatSensors = () => new WindowsHeatSensors(),
             HeatWatch = new HeatWatchService(() => new WindowsHeatSensors(), demo: false),

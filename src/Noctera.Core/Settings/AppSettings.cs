@@ -25,6 +25,8 @@ public sealed record AppSettings
     public bool WeeklyRecap { get; init; } = true;
     /// <summary>When the weekly note was last shown, so it comes once a week.</summary>
     public DateTime? LastRecapShown { get; init; }
+    /// <summary>While a game runs on Wi-Fi: no background network scans, low-latency mode. Windows' normal behaviour returns when the game closes.</summary>
+    public bool SteadyWifi { get; init; }
     /// <summary>"en" or "es".</summary>
     public string Language { get; init; } = "en";
 }

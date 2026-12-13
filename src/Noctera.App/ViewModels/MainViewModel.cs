@@ -34,6 +34,8 @@ public sealed class MainViewModel : ObservableObject
         StartupApps = new StartupAppsViewModel(services);
         Quiet = new QuietWindowsViewModel(services);
         Drivers = new DriversViewModel(services.Drivers, () => Overview.Profile);
+        Ping = new PingViewModel(services.Network);
+        Wifi = new WifiViewModel(services, settings);
         Heat = new HeatViewModel(services, settings);
         Games = new GamesViewModel(services, () => Overview.Profile);
         Reports = new GameReportsViewModel(services.Sessions, settings);
@@ -70,6 +72,11 @@ public sealed class MainViewModel : ObservableObject
             Tab("fps", "FPS history", FpsHistory),
             Tab("heat", "Heat check", Heat),
         ]));
+        Add("network", new SectionPage("network",
+        [
+            Tab("ping", "Ping check", Ping),
+            Tab("wifi", "Wi-Fi", Wifi),
+        ]));
         Add("backups", new SectionPage("backups",
         [
             Tab("snapshots", "Your projects", Snapshots),
@@ -87,6 +94,7 @@ public sealed class MainViewModel : ObservableObject
             new("home", "Home", "Your PC at a glance", "M3,11 L12,3 L21,11 M5.5,9 L5.5,21 L18.5,21 L18.5,9 M10,21 L10,15 L14,15 L14,21"),
             new("speed", "Speed up", "Fixes, clean up, drivers, quiet Windows", "M13,2 L4,14 L11,14 L10,22 L20,9 L13,9 Z"),
             new("focus", "Focus", "Your apps and games, at their best", "M12,3 A9,9 0 1 1 11.99,3 Z M12,8 A4,4 0 1 1 11.99,8 Z M12,11.2 A0.8,0.8 0 1 1 11.99,11.2 Z"),
+            new("network", "Network", "Ping and Wi-Fi, for online games", "M2,9.5 A15,15 0 0 1 22,9.5 M5.2,13 A10.5,10.5 0 0 1 18.8,13 M8.4,16.5 A5.5,5.5 0 0 1 15.6,16.5 M12,20 L12,20.1"),
             new("backups", "Backups", "Copies, crash recovery, storage, duplicates, undo", "M8,3 L19,3 L19,16 L8,16 Z M5,7 L5,20 L15,20"),
         ];
         Overview.Findings.CollectionChanged += (_, _) => Sections[1].NeedsAttention = Overview.HasFindings;
@@ -120,6 +128,8 @@ public sealed class MainViewModel : ObservableObject
     public StartupAppsViewModel StartupApps { get; }
     public QuietWindowsViewModel Quiet { get; }
     public DriversViewModel Drivers { get; }
+    public PingViewModel Ping { get; }
+    public WifiViewModel Wifi { get; }
     public HeatViewModel Heat { get; }
     public GamesViewModel Games { get; }
     public TuneUpViewModel TuneUp { get; }
@@ -157,6 +167,7 @@ public sealed class MainViewModel : ObservableObject
         if (shown is StartupAppsViewModel st) st.Open();
         if (shown is QuietWindowsViewModel qw) qw.Open();
         if (shown is DriversViewModel dv) dv.Open();
+        if (shown is WifiViewModel wf) _ = wf.OpenAsync();
         if (shown is GamesViewModel g) g.Open(); else Games.Leave();
         if (shown is GameReportsViewModel gr) gr.Refresh();
         if (shown is FpsHistoryViewModel fh) _ = fh.LoadAsync();

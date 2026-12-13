@@ -3,6 +3,31 @@
                     xmlns:vm="clr-namespace:Noctera.App.ViewModels">
 
     <!-- One PC Doctor finding: numeral, title, impact, plain explanation, fix button. -->
+    <DataTemplate x:Key="PingRowTemplate" DataType="{x:Type vm:PingRow}">
+        <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,10">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Verdict}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{StaticResource Sage}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsBad}" Value="True"><Setter Property="Foreground" Value="{StaticResource Amber}" /></DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Ping}" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" VerticalAlignment="Center" Width="70" TextAlignment="Right" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis" />
+                    <DockPanel Margin="0,4,0,0">
+                        <Border DockPanel.Dock="Left" Width="{Binding BarWidth}" Height="4" CornerRadius="2" Background="{StaticResource Gold}" Opacity="0.75" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{StaticResource Muted}" />
+                    </DockPanel>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </DataTemplate>
+
     <DataTemplate x:Key="FindingTemplate" DataType="{x:Type vm:FindingItem}">
         <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,15">
             <Grid>
@@ -1111,6 +1136,135 @@
                 </Border>
                 <TextBlock Style="{StaticResource BodyText}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
                            Text="Installing asks for administrator permission once. Windows makes a system restore point first, and any driver can be put back from Device Manager › the device › Roll back driver." />
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:PingViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <TextBlock Style="{StaticResource Display}"><Run Text="Ping" /> <Run Text="check" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,20" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
+                           Text="How long your router, the internet and game servers around the world take to answer, and where any lag starts: your Wi-Fi, your provider, or the distance." />
+                <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="{Binding RunText}" Style="{StaticResource PrimaryButton}" Command="{Binding RunCommand}" VerticalAlignment="Center"
+                                Margin="20,0,0,0" AutomationProperties.Name="Check ping" />
+                        <StackPanel>
+                            <TextBlock Text="{Binding Title}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" TextWrapping="Wrap"
+                                       Visibility="{Binding HasResult, Converter={StaticResource Visible}}" />
+                            <TextBlock Text="{Binding Text}" Foreground="{StaticResource GoldLight}" Margin="0,6,0,8" TextWrapping="Wrap" LineHeight="20"
+                                       Visibility="{Binding HasResult, Converter={StaticResource Visible}}" />
+                            <TextBlock Text="{Binding Status}" Style="{StaticResource BodyText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Grid Visibility="{Binding HasResult, Converter={StaticResource Visible}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="20" />
+                        <ColumnDefinition Width="1.4*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}" Padding="24,18" VerticalAlignment="Top">
+                        <StackPanel>
+                            <TextBlock Text="FROM THIS PC" Style="{StaticResource Eyebrow}" FontSize="10" Margin="0,0,0,6" />
+                            <ItemsControl ItemsSource="{Binding Near}" Focusable="False" ItemTemplate="{StaticResource PingRowTemplate}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Card}" Padding="24,18" VerticalAlignment="Top">
+                        <StackPanel>
+                            <TextBlock Text="GAME SERVER REGIONS" Style="{StaticResource Eyebrow}" FontSize="10" Margin="0,0,0,6" />
+                            <ItemsControl ItemsSource="{Binding Regions}" Focusable="False" ItemTemplate="{StaticResource PingRowTemplate}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:WifiViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <TextBlock Style="{StaticResource Display}"><Run Text="Wi-Fi" /> <Run Text="optimizer" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,20" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
+                           Text="What your Wi-Fi is doing and what holds it back: the band, the signal, the neighbors on your channel, and the Windows settings that add lag in games." />
+                <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20" Visibility="{Binding OnCable, Converter={StaticResource Visible}}">
+                    <StackPanel>
+                        <TextBlock Text="No Wi-Fi in use" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
+                        <TextBlock Text="This PC is on a network cable (or has no Wi-Fi): the steadiest connection there is for games. Nothing to tune here." Style="{StaticResource BodyText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+                <StackPanel Visibility="{Binding OnWifi, Converter={StaticResource Visible}}">
+                    <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="CHECK AGAIN" Style="{StaticResource OutlineButton}" Command="{Binding RefreshCommand}" VerticalAlignment="Center"
+                                    Margin="20,0,0,0" AutomationProperties.Name="Check Wi-Fi again" />
+                            <StackPanel>
+                                <TextBlock Text="CONNECTED TO" Style="{StaticResource Eyebrow}" FontSize="10" />
+                                <TextBlock Text="{Binding Network}" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource TextBright}" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding Facts}" FontSize="12" Foreground="{StaticResource Sage}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="14,8" Margin="0,0,0,20"
+                            Visibility="{Binding HasMessage, Converter={StaticResource Visible}}">
+                        <TextBlock Text="{Binding Message}" Foreground="{StaticResource GoldLight}" TextWrapping="Wrap" />
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20">
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding SteadyWifi}" VerticalAlignment="Center" Margin="20,0,0,0"
+                                      AutomationProperties.Name="Steady Wi-Fi while gaming" />
+                            <StackPanel>
+                                <TextBlock Text="Steady Wi-Fi while gaming" FontFamily="{StaticResource Serif}" FontSize="20" Foreground="{StaticResource TextBright}" />
+                                <TextBlock Text="{Binding SteadyText}" Style="{StaticResource BodyText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="TURN OFF" Style="{StaticResource PrimaryButton}" Command="{Binding PowerCommand}" VerticalAlignment="Center"
+                                    Margin="20,0,0,0" AutomationProperties.Name="Turn off Wi-Fi power saving" />
+                            <StackPanel>
+                                <TextBlock Text="{Binding PowerTitle}" FontFamily="{StaticResource Serif}" FontSize="20" Foreground="{StaticResource TextBright}" />
+                                <TextBlock Text="{Binding PowerText}" Style="{StaticResource BodyText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20">
+                        <StackPanel>
+                            <TextBlock Text="WHAT NOCTERA FOUND" Style="{StaticResource Eyebrow}" FontSize="10" Margin="0,0,0,6" />
+                            <ItemsControl ItemsSource="{Binding Checks}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:WifiCheckRow}">
+                                        <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding State}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{StaticResource Sage}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsProblem}" Value="True"><Setter Property="Foreground" Value="{StaticResource Amber}" /></DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding Title}" Foreground="{StaticResource TextBright}" FontSize="15" />
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Text}" Style="{StaticResource BodyText}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="DEVICE MANAGER" Style="{StaticResource LinkButton}" Command="{Binding AdapterCommand}" Margin="0,0,20,0" AutomationProperties.Name="Open Device Manager" />
+                                <Button Content="LOCATION SETTINGS" Style="{StaticResource LinkButton}" Command="{Binding LocationCommand}" AutomationProperties.Name="Open location settings"
+                                        Visibility="{Binding NeedsLocation, Converter={StaticResource Visible}}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

@@ -1,4 +1,6 @@
-• PC Card: Home › PC CARD makes a marble-and-gold picture of your PC. Copy it straight into Discord.
-• Weekly recap: a "This week" card on Home, a note on Sunday evening, and SHARE MY WEEK for a picture of it.
-• Quiet Windows: Speed up › Quiet Windows turns off Windows ads, tips and background extras, one switch each.
-• FPS overlay: an optional corner badge with live FPS and GPU temperature while you play. Turn it on in Game reports.
+• Network › Ping check: your ping to the router, the internet and game servers in each region, and which link is slowing you down.
+• Network › Wi-Fi: checks band, signal and crowded channels, turns off Wi-Fi power saving, and can keep Wi-Fi steady while you play.
+• Speed up › Drivers: driver updates from Windows Update, installed in one click with a restore point first.
+• Focus › FPS history: each game's frame rate session after session, marked where Noctera changed its settings.
+• Backups › Duplicates: finds exact copies in your own folders and sends the extras to the Recycle Bin, always keeping one.
+• Game settings: 8 more games (PUBG, Satisfactory, Hogwarts Legacy, THE FINALS, Dead by Daylight, Black Myth: Wukong, Remnant II, Ready or Not).
