@@ -20,16 +20,38 @@ public class RobloxBoostTests
     }
 
     [Fact]
-    public void Balanced_takes_only_what_the_PC_finds_heavy()
+    public void Each_level_is_a_real_step_on_any_PC()
     {
-        Assert.Empty(RobloxBoost.Flags(RobloxBoostLevel.Balanced, Pc(4)));
-        var weak = RobloxBoost.Flags(RobloxBoostLevel.Balanced, Pc(1, threads: 4)).Select(f => f.Name).ToList();
-        Assert.Contains("DFIntTextureQualityOverride", weak);
-        Assert.Contains("FIntDebugForceMSAASamples", weak);
-        Assert.Contains("FIntFRMMaxGrassDistance", weak);
-        Assert.DoesNotContain("DFIntDebugFRMQualityLevelOverride", weak);   // only Max FPS changes the looks that much
+        Assert.Empty(RobloxBoost.Flags(RobloxBoostLevel.Optimal, Pc(1)));
+        foreach (var pc in new[] { Pc(5), Pc(1, threads: 4, ram: 6) })
+        {
+            var balanced = RobloxBoost.Flags(RobloxBoostLevel.Balanced, pc).Select(f => f.Name).ToList();
+            Assert.Contains("FIntDebugForceMSAASamples", balanced);
+            Assert.Contains("FIntFRMMaxGrassDistance", balanced);
+            Assert.DoesNotContain("DFIntDebugFRMQualityLevelOverride", balanced);   // only Max FPS changes the looks that much
+            Assert.True(RobloxBoost.Flags(RobloxBoostLevel.MaxFps, pc).Count > balanced.Count);
+        }
+        // Textures: medium on a strong card, low on a weak one, lowest at Max FPS.
+        string Tex(RobloxBoostLevel l, GamingPower pc) => RobloxBoost.Flags(l, pc).First(f => f.Name == "DFIntTextureQualityOverride").Value;
+        Assert.Equal("2", Tex(RobloxBoostLevel.Balanced, Pc(5)));
+        Assert.Equal("1", Tex(RobloxBoostLevel.Balanced, Pc(1)));
+        Assert.Equal("0", Tex(RobloxBoostLevel.MaxFps, Pc(5)));
         Assert.True(RobloxBoost.Helps(Pc(1)));
         Assert.False(RobloxBoost.Helps(Pc(4)));
+    }
+
+    [Fact]
+    public void Graphics_quality_follows_the_level()
+    {
+        Assert.Equal(10, RobloxProfile.QualityFor(Pc(4)));
+        Assert.Equal(8, RobloxProfile.QualityFor(Pc(4), RobloxBoostLevel.Balanced));
+        Assert.Equal(1, RobloxProfile.QualityFor(Pc(4), RobloxBoostLevel.MaxFps));
+        Assert.Equal(1, RobloxProfile.QualityFor(Pc(0, threads: 4, ram: 4), RobloxBoostLevel.Balanced));   // never below 1
+        var level = RobloxBoostLevel.Balanced;
+        var profile = new RobloxProfile(() => level);
+        var xml = "<roblox><Item><Properties><token name=\"SavedQualityLevel\">0</token><int name=\"FramerateCap\">-1</int></Properties></Item></roblox>";
+        Assert.Equal("8", profile.Plan("f", xml, Pc(4)).Settings.First(s => s.Setting == "Graphics Quality").After);
+        Assert.Equal("10", profile.PlanFor("f", xml, Pc(4), RobloxBoostLevel.Optimal).Settings.First(s => s.Setting == "Graphics Quality").After);
     }
 
     [Fact]
@@ -51,7 +73,7 @@ public class RobloxBoostTests
         var (_, on) = RobloxBoost.Plan(null, RobloxBoostLevel.MaxFps, Pc(1));
         var withMine = JsonNode.Parse(on)!.AsObject();
         withMine["FFlagHandleAltEnterFullscreenManually"] = "False";   // set by the person, not Noctera
-        var (changes, off) = RobloxBoost.Plan(withMine.ToJsonString(), RobloxBoostLevel.Off, Pc(1));
+        var (changes, off) = RobloxBoost.Plan(withMine.ToJsonString(), RobloxBoostLevel.Optimal, Pc(1));
         var json = JsonNode.Parse(off)!.AsObject();
         Assert.Single(json);
         Assert.Equal("False", json["FFlagHandleAltEnterFullscreenManually"]!.ToString());
@@ -62,7 +84,7 @@ public class RobloxBoostTests
     public void A_fresh_version_folder_is_noticed_and_bad_json_is_refused()
     {
         Assert.False(RobloxBoost.Carries(null, RobloxBoostLevel.Balanced, Pc(1)));
-        Assert.True(RobloxBoost.Carries(null, RobloxBoostLevel.Off, Pc(1)));
+        Assert.True(RobloxBoost.Carries(null, RobloxBoostLevel.Optimal, Pc(1)));
         Assert.Throws<FormatException>(() => RobloxBoost.Plan("{ not json", RobloxBoostLevel.Balanced, Pc(1)));
     }
 

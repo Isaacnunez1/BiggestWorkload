@@ -1,2 +1,3 @@
-• Roblox extra boost: Game settings › Roblox can now set Roblox's allowed Fast Flags (textures, anti-aliasing, grass, far detail, lighting) at Balanced or Max FPS, kept after Roblox updates and undoable.
+• Roblox levels: the Roblox card in Game settings now offers Optimal (best looks that run smoothly), Balanced (a step lighter) and Max FPS (the most frames), covering Graphics Quality and Roblox's allowed Fast Flags in one Apply and one Undo.
+• Game settings: each game's card folds away behind an arrow, so the page stays short.
 • FPS overlay: says why there's no frame rate (measurement off, sign-out needed, can't read the game) and keeps trying.

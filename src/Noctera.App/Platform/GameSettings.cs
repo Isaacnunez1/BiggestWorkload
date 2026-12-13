@@ -23,6 +23,13 @@ public sealed class GameSettingsService
                 Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
                 SteamFolder());
         if (demo) DemoGames.Create(demoFolder);
+        Boost = new RobloxBoostService(Places, demo ? Path.Combine(demoFolder, "roblox-boost.json") : RobloxBoostService.DefaultFile, demo);
+        Profiles =
+        [
+            new RobloxProfile(() => Boost.Level), new FortniteProfile(), new MinecraftProfile(), new CounterStrikeProfile(), new MarvelRivalsProfile(), new PalworldProfile(),
+            new PubgProfile(), new TheFinalsProfile(), new DeadByDaylightProfile(), new SatisfactoryProfile(), new HogwartsLegacyProfile(),
+            new WukongProfile(), new Remnant2Profile(), new ReadyOrNotProfile(),
+        ];
         // Demo mode starts with automatic matching off, so the page shows what Apply would do.
         _autoStore = new GameAutoStore(demo ? Path.Combine(demoFolder, "game-settings.json") : GameAutoStore.DefaultFile);
         Auto = demo && !File.Exists(Path.Combine(demoFolder, "game-settings.json")) ? new GameAutoState { Enabled = false } : _autoStore.Load();
@@ -70,12 +77,10 @@ public sealed class GameSettingsService
         return done;
     }
 
-    public IReadOnlyList<IGameProfile> Profiles { get; } =
-        [
-            new RobloxProfile(), new FortniteProfile(), new MinecraftProfile(), new CounterStrikeProfile(), new MarvelRivalsProfile(), new PalworldProfile(),
-            new PubgProfile(), new TheFinalsProfile(), new DeadByDaylightProfile(), new SatisfactoryProfile(), new HogwartsLegacyProfile(),
-            new WukongProfile(), new Remnant2Profile(), new ReadyOrNotProfile(),
-        ];
+    public IReadOnlyList<IGameProfile> Profiles { get; }
+
+    /// <summary>Roblox's Fast Flags: written with its settings at Balanced and Max FPS, and kept after Roblox updates.</summary>
+    public RobloxBoostService Boost { get; }
 
     /// <summary>Steam records where it is installed; most people keep the default folder.</summary>
     private static string? SteamFolder()
@@ -101,26 +106,38 @@ public sealed class GameSettingsService
 
     public static string Read(string file) => File.ReadAllText(file);
 
-    /// <summary>Writes the plan if the file is still as it was read; returns the restore point to save.</summary>
-    public RestorePoint Apply(IGameProfile game, GamePlan plan, string readContent)
+    /// <summary>
+    /// Writes the plan if the file is still as it was read; returns the restore point to save. For Roblox, a level
+    /// also writes its Fast Flags, kept in the same restore point so one Undo puts both back.
+    /// </summary>
+    public RestorePoint Apply(IGameProfile game, GamePlan plan, string readContent, RobloxBoostLevel? level = null, GamingPower? pc = null)
     {
         if (IsRunning(game)) throw new InvalidOperationException($"Close {game.Name} first: it writes its settings when it closes.");
         var bytes = File.ReadAllBytes(plan.File);
         var now = Decode(bytes, out var bom);
         if (now != readContent) throw new InvalidOperationException($"{game.Name}'s settings changed since they were read. Look again and retry.");
         Write(plan.File, plan.NewContent, bom);
-        var changed = plan.Settings.Where(s => s.Changes).ToList();
+        var previous = new Dictionary<string, string>
+        {
+            ["file"] = plan.File,
+            ["content"] = Convert.ToBase64String(bytes),
+            ["game"] = game.Id,
+        };
+        var changed = plan.Settings.Where(s => s.Changes).Select(c => $"{c.Setting} {c.Before} → {c.After}").ToList();
+        if (game is RobloxProfile && level is { } l && pc is not null)
+        {
+            var flags = Boost.Preview(l, pc).Where(c => c.Changes).Select(c => $"{c.Setting} {c.Before} → {c.After}");
+            changed.AddRange(flags);
+            foreach (var kv in RobloxBoostService.Prefixed(Boost.Write(l, pc))) previous[kv.Key] = kv.Value;
+            previous["level"] = l.ToString();
+            changed.Insert(0, RobloxBoost.NameOf(l));
+        }
         return new RestorePoint
         {
             Action = Action,
             Title = $"{game.Name} settings",
-            Change = string.Join(" · ", changed.Select(c => $"{c.Setting} {c.Before} → {c.After}")),
-            Previous = new Dictionary<string, string>
-            {
-                ["file"] = plan.File,
-                ["content"] = Convert.ToBase64String(bytes),
-                ["game"] = game.Id,
-            },
+            Change = string.Join(" · ", changed),
+            Previous = previous,
         };
     }
 
@@ -150,6 +167,7 @@ public sealed class GameSettingsService
             var game = service.Profiles.FirstOrDefault(p => p.Id == point.Previous.GetValueOrDefault("game"));
             if (game is not null && service.IsRunning(game)) throw new InvalidOperationException($"Close {game.Name} first.");
             File.WriteAllBytes(point.Previous["file"], Convert.FromBase64String(point.Previous["content"]));
+            if (RobloxBoostService.Unprefixed(point.Previous) is { } boost) service.Boost.Restore(boost);
             return Task.CompletedTask;
         }
     }

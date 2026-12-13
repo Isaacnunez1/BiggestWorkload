@@ -1243,7 +1243,21 @@
   "A flat sky instead of the experience's skybox. A small gain.": "Un cielo plano en lugar del cielo de la experiencia. Una ganancia pequeña.",
   "Extra boost: {0}": "Impulso extra: {0}",
   "Roblox extra boost: {0}": "Impulso extra de Roblox: {0}",
-  "No flags changed": "Ninguna flag cambió"
+  "No flags changed": "Ninguna flag cambió",
+  "Optimal": "Óptimo",
+  "The best looks this PC holds smoothly.": "El mejor aspecto que esta PC mueve con fluidez.",
+  "A step lighter, if Optimal still stutters.": "Un paso más ligero, si Óptimo todavía da tirones.",
+  "The most frames. Looks plainest.": "Los máximos FPS. El aspecto más simple.",
+  "This PC is short on processor, graphics memory or memory for Roblox: if Optimal stutters in busy experiences, Balanced is the next step.": "A esta PC le falta procesador, memoria gráfica o memoria para Roblox: si Óptimo da tirones en experiencias cargadas, Equilibrado es el siguiente paso.",
+  "This PC runs Roblox comfortably at Optimal. Balanced and Max FPS trade looks for even more frames.": "Esta PC mueve Roblox con holgura en Óptimo. Equilibrado y Máximos FPS cambian aspecto por todavía más FPS.",
+  "{0}: matched to this PC.": "{0}: ajustado a esta PC.",
+  "{0}: nothing changes until you apply.": "{0}: nada cambia hasta que lo apliques.",
+  "Applied. Start {0} to see it; Noctera keeps {1} after Roblox updates. FPS history marks the change. To go back, use Backups › Undo changes.": "Aplicado. Abre {0} para verlo; Noctera mantiene {1} tras las actualizaciones de Roblox. El historial de FPS marca el cambio. Para volver atrás, usa Respaldos › Deshacer cambios.",
+  "Graphics Quality and Maximum Frame Rate are Roblox's own settings, the same as its menu. Balanced and Max FPS add Fast Flags from Roblox's allowlist (in ClientAppSettings.json, which Roblox reads at every start); Roblox can change that list at any time, and a flag it drops is simply ignored. Roblox must be closed.": "La Calidad de gráficos y los FPS máximos son ajustes propios de Roblox, igual que su menú. Equilibrado y Máximos FPS añaden Fast Flags de la lista permitida de Roblox (en ClientAppSettings.json, que Roblox lee en cada inicio); Roblox puede cambiar esa lista en cualquier momento, y una flag que quite simplemente se ignora. Roblox debe estar cerrado.",
+  "The lowest level: the shortest view distance and no shadows, for the most frames.": "El nivel más bajo: la menor distancia de visión y sin sombras, para los máximos FPS.",
+  "Two levels under the best this PC holds ({0}): lighter scenes, for when that still stutters.": "Dos niveles por debajo de lo mejor que mueve esta PC ({0}): escenas más ligeras, para cuando aquello todavía da tirones.",
+  "Smaller textures fit in less graphics memory, which is where Roblox stutters as you move between areas.": "Las texturas más pequeñas caben en menos memoria gráfica, que es donde Roblox da tirones al moverte entre zonas.",
+  "Game settings: {0}": "Ajustes de juego: {0}"
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",

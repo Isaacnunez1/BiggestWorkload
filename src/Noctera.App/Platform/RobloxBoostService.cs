@@ -19,6 +19,16 @@ public sealed class RobloxBoostService
     private readonly string? _programFilesX86;
 
     private sealed record State(RobloxBoostLevel Level, string? Signature);
+    private const string Prefix = "boost-";
+
+    /// <summary>The boost's part of a Roblox settings restore point, under its own key prefix.</summary>
+    public static Dictionary<string, string> Prefixed(Dictionary<string, string> previous) =>
+        previous.ToDictionary(kv => Prefix + kv.Key, kv => kv.Value);
+
+    public static Dictionary<string, string>? Unprefixed(IReadOnlyDictionary<string, string> point) =>
+        point.Keys.Any(k => k.StartsWith(Prefix, StringComparison.Ordinal))
+            ? point.Where(kv => kv.Key.StartsWith(Prefix, StringComparison.Ordinal)).ToDictionary(kv => kv.Key[Prefix.Length..], kv => kv.Value)
+            : null;
 
     public RobloxBoostService(GamePlaces places, string stateFile, bool demo)
     {
@@ -36,8 +46,8 @@ public sealed class RobloxBoostService
 
     private State Load()
     {
-        try { return File.Exists(_stateFile) ? JsonSerializer.Deserialize<State>(File.ReadAllText(_stateFile)) ?? new(RobloxBoostLevel.Off, null) : new(RobloxBoostLevel.Off, null); }
-        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { return new(RobloxBoostLevel.Off, null); }
+        try { return File.Exists(_stateFile) ? JsonSerializer.Deserialize<State>(File.ReadAllText(_stateFile)) ?? new(RobloxBoostLevel.Optimal, null) : new(RobloxBoostLevel.Optimal, null); }
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { return new(RobloxBoostLevel.Optimal, null); }
     }
 
     private void Save(State s)
@@ -70,33 +80,45 @@ public sealed class RobloxBoostService
         return first is null ? [] : RobloxBoost.Plan(ReadOrNull(first), level, pc).Changes;
     }
 
-    /// <summary>Writes the level into every file; returns the restore point that puts them all back.</summary>
-    public RestorePoint Apply(RobloxBoostLevel level, GamingPower pc)
+    /// <summary>
+    /// Writes the level into every file and remembers it. Returns what Undo needs to put the files back as they were,
+    /// to keep inside the Roblox settings' restore point.
+    /// </summary>
+    public Dictionary<string, string> Write(RobloxBoostLevel level, GamingPower pc)
     {
         var targets = Targets();
-        if (targets.Count == 0) throw new InvalidOperationException("Roblox isn't installed for this Windows account.");
-        var previous = new Dictionary<string, string> { ["count"] = targets.Count.ToString() };
-        var changes = new List<GameSettingChange>();
+        var previous = new Dictionary<string, string> { ["count"] = targets.Count.ToString(), ["level"] = Level.ToString() };
         for (var i = 0; i < targets.Count; i++)
         {
             var file = targets[i];
             var before = ReadOrNull(file);
             var plan = RobloxBoost.Plan(before, level, pc);
-            if (i == 0) changes.AddRange(plan.Changes);
             previous[$"file{i}"] = file;
-            previous[$"content{i}"] = File.Exists(file) ? Convert.ToBase64String(File.ReadAllBytes(file)) : "";
             previous[$"existed{i}"] = File.Exists(file) ? "1" : "0";
+            previous[$"content{i}"] = File.Exists(file) ? Convert.ToBase64String(File.ReadAllBytes(file)) : "";
+            if (before is null && level == RobloxBoostLevel.Optimal) continue;   // nothing to take out of a file that isn't there
             Write(file, plan.NewContent);
         }
         Save(new State(level, pc.Signature));
-        var changed = changes.Where(c => c.Changes).ToList();
-        return new RestorePoint
+        return previous;
+    }
+
+    /// <summary>Puts every file back as <see cref="Write"/> found it, and the level that was on then.</summary>
+    public void Restore(IReadOnlyDictionary<string, string> previous)
+    {
+        var count = int.TryParse(previous.GetValueOrDefault("count"), out var n) ? n : 0;
+        for (var i = 0; i < count; i++)
         {
-            Action = Action,
-            Title = $"Roblox extra boost: {RobloxBoost.NameOf(level)}",
-            Change = changed.Count == 0 ? "No flags changed" : string.Join(" · ", changed.Select(c => $"{c.Setting} {c.Before} → {c.After}")),
-            Previous = previous,
-        };
+            var file = previous[$"file{i}"];
+            if (previous.GetValueOrDefault($"existed{i}") == "1")
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                File.WriteAllBytes(file, Convert.FromBase64String(previous[$"content{i}"]));
+            }
+            else if (File.Exists(file)) File.Delete(file);
+        }
+        var level = Enum.TryParse<RobloxBoostLevel>(previous.GetValueOrDefault("level"), out var l) ? l : RobloxBoostLevel.Optimal;
+        Save(new State(level, null));
     }
 
     /// <summary>
@@ -106,7 +128,7 @@ public sealed class RobloxBoostService
     public bool KeepApplied(GamingPower pc)
     {
         var state = Load();
-        if (state.Level == RobloxBoostLevel.Off) return false;
+        if (state.Level == RobloxBoostLevel.Optimal) return false;
         var wrote = false;
         foreach (var file in Targets())
         {
@@ -130,28 +152,17 @@ public sealed class RobloxBoostService
         File.Move(temp, file, overwrite: true);
     }
 
-    /// <summary>Puts every file back as it was (or removes one Noctera created), and turns the boost off.</summary>
+    /// <summary>Restore points from the first version of the boost, which had its own card (v0.1.63).</summary>
     public sealed class Undo(RobloxBoostService service) : IFixHandler
     {
         public string Action => RobloxBoostService.Action;
 
         public Task<RestorePoint> ApplyAsync(Finding finding, CancellationToken ct = default) =>
-            throw new NotSupportedException("The Roblox boost is changed from Focus › Game settings.");
+            throw new NotSupportedException("Roblox is changed from Focus › Game settings.");
 
         public Task UndoAsync(RestorePoint point, CancellationToken ct = default)
         {
-            var count = int.TryParse(point.Previous.GetValueOrDefault("count"), out var n) ? n : 0;
-            for (var i = 0; i < count; i++)
-            {
-                var file = point.Previous[$"file{i}"];
-                if (point.Previous.GetValueOrDefault($"existed{i}") == "1")
-                {
-                    Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-                    File.WriteAllBytes(file, Convert.FromBase64String(point.Previous[$"content{i}"]));
-                }
-                else if (File.Exists(file)) File.Delete(file);
-            }
-            service.Save(new State(RobloxBoostLevel.Off, null));
+            service.Restore(point.Previous.Where(kv => kv.Key != "level").ToDictionary(kv => kv.Key, kv => kv.Value));
             return Task.CompletedTask;
         }
     }

@@ -262,17 +262,20 @@ Toggle-Box $root 'Match games automatically'
 Start-Sleep -Seconds 4
 Save-Shot $p 'game-settings-automatic'
 
-# Roblox extra boost: Max FPS, previewed, then applied (the demo has Roblox and Bloxstrap).
-Click-Button $root 'Roblox boost Max FPS'
-Start-Sleep -Milliseconds 700
-Show-Element $root 'Roblox boost Max FPS'
-Start-Sleep -Milliseconds 700
-Save-Shot $p 'roblox-boost'
-Click-Button $root 'Apply Roblox boost'
+# Roblox's levels, in its own card: Balanced previewed (Graphics Quality two levels down, plus Fast Flags), then applied.
+Click-Button $root 'Roblox Balanced'
 Start-Sleep -Seconds 1
-Show-Element $root 'Roblox boost Max FPS'
+Save-Shot $p 'roblox-balanced'
+Click-Button $root 'Apply Roblox settings'
+Start-Sleep -Seconds 1
+Expect-Text $root 'Balanced: matched to this PC.'
+Save-Shot $p 'roblox-balanced-applied'
+# The other games fold away behind their arrow; opening one shows its settings.
+Click-Button $root 'Show Fortnite settings'
 Start-Sleep -Milliseconds 700
-Save-Shot $p 'roblox-boost-applied'
+Show-Element $root 'Hide Fortnite settings'
+Start-Sleep -Milliseconds 700
+Save-Shot $p 'game-settings-fortnite-open'
 
 # FPS history: the demo month of Roblox and Fortnite, Fortnite with its settings change marked.
 Go $root 'Focus' 'FPS history'
@@ -487,9 +490,8 @@ foreach ($place in @(@('Speed up', 'Clean up', 'clean-up'), @('Speed up', 'Befor
 }
 Go $root 'Focus' 'Game settings'
 Start-Sleep -Seconds 2
-Show-Element $root 'Roblox boost Max FPS'
-Start-Sleep -Milliseconds 700
-Save-Shot $p 'es-check-roblox-boost'
+Start-Sleep -Milliseconds 300
+Save-Shot $p 'es-check-game-settings'
 Click-Button $root 'Settings'; Start-Sleep -Seconds 1
 Save-Shot $p 'es-check-settings'
 Click-Button $root 'Suggestions'; Start-Sleep -Seconds 1

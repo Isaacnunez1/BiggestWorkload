@@ -3,7 +3,11 @@ using System.Text.Json.Nodes;
 
 namespace Noctera.Core.Games;
 
-public enum RobloxBoostLevel { Off, Balanced, MaxFps }
+/// <summary>
+/// How Roblox is tuned on this PC. Optimal: the best looks it holds smoothly (no Fast Flags). Balanced: a step lighter,
+/// for when Optimal still stutters. Max FPS: the most frames, the plainest looks.
+/// </summary>
+public enum RobloxBoostLevel { Optimal, Balanced, MaxFps }
 
 /// <summary>One Fast Flag Noctera sets, in plain words.</summary>
 public sealed record RobloxFlag(string Name, string Value, string Setting, string Shown, string Why);
@@ -41,39 +45,32 @@ public static class RobloxBoost
     {
         RobloxBoostLevel.Balanced => "Balanced",
         RobloxBoostLevel.MaxFps => "Max FPS",
-        _ => "Off",
+        _ => "Optimal",
     };
 
     /// <summary>Whether this PC is one the boost really helps: integrated or entry graphics, a small processor or little memory.</summary>
     public static bool Helps(GamingPower pc) => pc.Tier <= 2 || pc.WeakCpu || pc.RamGb is > 0 and < 8;
 
     /// <summary>
-    /// The flags for a level on this PC. Balanced only takes what this PC can't carry comfortably (on a strong PC that
-    /// can be nothing); Max FPS takes everything off that costs frames, whatever the PC.
+    /// The flags for a level on this PC. Optimal sets none. Balanced always lightens textures, anti-aliasing and grass
+    /// (textures more on cards short of graphics memory); Max FPS takes everything off that costs frames.
     /// </summary>
     public static IReadOnlyList<RobloxFlag> Flags(RobloxBoostLevel level, GamingPower pc)
     {
         var flags = new List<RobloxFlag>();
-        if (level == RobloxBoostLevel.Off) return flags;
+        if (level == RobloxBoostLevel.Optimal) return flags;
         var max = level == RobloxBoostLevel.MaxFps;
         var weakGraphics = pc.Tier <= 1 || pc.RamGb is > 0 and < 8;
 
-        if (max || weakGraphics)
-        {
-            var q = max ? 0 : 1;
-            flags.Add(new("DFFlagTextureQualityOverrideEnabled", "True", "Texture quality", max ? "Lowest" : "Low",
-                "Smaller textures fit in less graphics memory, which is where Roblox stutters on smaller cards as you move between areas."));
-            flags.Add(new("DFIntTextureQualityOverride", q.ToString(), "Texture quality level", q.ToString(), "Roblox's scale runs from 0 (lowest) to 3."));
-        }
-        if (max || pc.Tier <= 2)
-            flags.Add(new("FIntDebugForceMSAASamples", "1", "Anti-aliasing", "Off",
-                "Smoothing edges draws each pixel several times. Off gives those frames back; edges look a little sharper."));
-        if (max || pc.Tier <= 1 || pc.WeakCpu)
-        {
-            flags.Add(new("FIntFRMMinGrassDistance", "0", "Grass", "Off",
-                "Animated grass is drawn blade by blade around you. Without it, open maps run noticeably lighter."));
-            flags.Add(new("FIntFRMMaxGrassDistance", "0", "Grass distance", "0", "Together with the one above, this turns grass off."));
-        }
+        var q = max ? 0 : weakGraphics ? 1 : 2;
+        flags.Add(new("DFFlagTextureQualityOverrideEnabled", "True", "Texture quality", q switch { 0 => "Lowest", 1 => "Low", _ => "Medium" },
+            "Smaller textures fit in less graphics memory, which is where Roblox stutters as you move between areas."));
+        flags.Add(new("DFIntTextureQualityOverride", q.ToString(), "Texture quality level", q.ToString(), "Roblox's scale runs from 0 (lowest) to 3."));
+        flags.Add(new("FIntDebugForceMSAASamples", "1", "Anti-aliasing", "Off",
+            "Smoothing edges draws each pixel several times. Off gives those frames back; edges look a little sharper."));
+        flags.Add(new("FIntFRMMinGrassDistance", "0", "Grass", "Off",
+            "Animated grass is drawn blade by blade around you. Without it, open maps run noticeably lighter."));
+        flags.Add(new("FIntFRMMaxGrassDistance", "0", "Grass distance", "0", "Together with the one above, this turns grass off."));
         if (max)
         {
             foreach (var n in new[] { "", "L12", "L23", "L34" })
@@ -122,7 +119,7 @@ public static class RobloxBoost
     /// <summary>Whether a file already carries every flag of the level (after a Roblox update it won't).</summary>
     public static bool Carries(string? content, RobloxBoostLevel level, GamingPower pc)
     {
-        if (level == RobloxBoostLevel.Off) return true;
+        if (level == RobloxBoostLevel.Optimal) return true;
         try
         {
             if (string.IsNullOrWhiteSpace(content) || JsonNode.Parse(content) is not JsonObject json) return false;

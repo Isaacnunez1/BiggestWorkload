@@ -90,7 +90,8 @@ public sealed class FpsHistoryViewModel : ObservableObject
         {
             var points = await _services.Store.ListAsync();
             var matched = points.Where(p => p.Action == GameSettingsService.Action && p.UndoneAt is null && p.Title == $"{game} settings")
-                .Select(p => new FpsMarker(p.CreatedAt, "Game settings matched it"));
+                .Select(p => new FpsMarker(p.CreatedAt, Enum.TryParse<Noctera.Core.Games.RobloxBoostLevel>(p.Previous.GetValueOrDefault("level"), out var l)
+                    ? $"Game settings: {Noctera.Core.Games.RobloxBoost.NameOf(l)}" : "Game settings matched it"));
             // Roblox's extra boost: each level change, under its name.
             var boost = game == "Roblox"
                 ? points.Where(p => p.Action == RobloxBoostService.Action && p.UndoneAt is null)

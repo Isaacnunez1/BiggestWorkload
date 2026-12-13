@@ -2083,9 +2083,28 @@
                 <ItemsControl ItemsSource="{Binding Games}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:GameItem}">
-                            <Border Style="{StaticResource Card}" Padding="24,20" Margin="0,0,0,22">
+                            <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,14">
                                 <StackPanel>
                                     <DockPanel>
+                                        <Button DockPanel.Dock="Right" Command="{Binding ToggleCommand}" AutomationProperties.Name="{Binding ToggleName}"
+                                                VerticalAlignment="Center" Margin="14,0,0,0" Cursor="Hand" Width="36" Height="36">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="Ring" CornerRadius="18" BorderThickness="1" BorderBrush="{StaticResource HairlineSoft}" Background="Transparent">
+                                                        <Path x:Name="Chevron" Data="M0,0 L6,6 L12,0" Stroke="{StaticResource Gold}" StrokeThickness="1.5"
+                                                              HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                                            <Path.RenderTransform><RotateTransform Angle="0" /></Path.RenderTransform>
+                                                        </Path>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{StaticResource Gold}" /></Trigger>
+                                                        <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                                            <Setter TargetName="Chevron" Property="RenderTransform"><Setter.Value><RotateTransform Angle="180" /></Setter.Value></Setter>
+                                                        </DataTrigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
                                         <Button DockPanel.Dock="Right" Content="APPLY" Command="{Binding ApplyCommand}" Style="{StaticResource PrimaryButton}"
                                                 AutomationProperties.Name="{Binding ApplyName}" VerticalAlignment="Center"
                                                 Visibility="{Binding CanApply, Converter={StaticResource Visible}}" />
@@ -2098,105 +2117,65 @@
                                             Visibility="{Binding HasMessage, Converter={StaticResource Visible}}">
                                         <TextBlock Text="{Binding Message}" Foreground="{StaticResource GoldLight}" TextWrapping="Wrap" />
                                     </Border>
-                                    <ItemsControl ItemsSource="{Binding Settings}" Margin="0,10,0,0" Focusable="False">
+                                    <StackPanel Visibility="{Binding HasLevels, Converter={StaticResource Visible}}">
+                                    <ItemsControl ItemsSource="{Binding Levels}" Focusable="False" Margin="0,14,0,0">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
-                                            <DataTemplate DataType="{x:Type vm:SettingRow}">
-                                                <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="200" />
-                                                            <ColumnDefinition Width="220" />
-                                                            <ColumnDefinition Width="*" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Text="{Binding Setting}" Foreground="{StaticResource TextBright}" FontSize="14" />
-                                                        <TextBlock Grid.Column="1" FontSize="14">
-                                                            <Run Text="{Binding Before, Mode=OneWay}" Foreground="{StaticResource Muted}" /><Run Text="  →  " Foreground="{StaticResource Faint}" /><Run Text="{Binding After, Mode=OneWay}" Foreground="{StaticResource GoldLight}" />
-                                                        </TextBlock>
-                                                        <TextBlock Grid.Column="2" Text="{Binding Why}" Style="{StaticResource BodyText}" FontSize="12" />
-                                                    </Grid>
-                                                </Border>
+                                            <DataTemplate DataType="{x:Type vm:BoostOption}">
+                                                <Button Command="{Binding ChooseCommand}" AutomationProperties.Name="{Binding AutomationName}" Margin="0,0,10,0" Cursor="Hand">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border x:Name="Box" CornerRadius="4" BorderThickness="1" BorderBrush="{StaticResource HairlineSoft}" Background="Transparent" Padding="16,12">
+                                                                <StackPanel>
+                                                                    <TextBlock Text="{Binding Name}" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" />
+                                                                    <TextBlock Text="{Binding Text}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                                                </StackPanel>
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Gold}" /></Trigger>
+                                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                    <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Gold}" />
+                                                                    <Setter TargetName="Box" Property="Background" Value="{StaticResource GoldWash}" />
+                                                                </DataTrigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <TextBlock Text="{Binding Note}" Style="{StaticResource BodyText}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,8,0,0" />
+                                        <TextBlock Text="{Binding Recommendation}" Style="{StaticResource BodyText}" FontSize="12" Foreground="{StaticResource GoldLight}" Margin="0,10,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Visibility="{Binding IsExpanded, Converter={StaticResource Visible}}">
+                                        <ItemsControl ItemsSource="{Binding Settings}" Margin="0,10,0,0" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type vm:SettingRow}">
+                                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="200" />
+                                                                <ColumnDefinition Width="220" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding Setting}" Foreground="{StaticResource TextBright}" FontSize="14" />
+                                                            <TextBlock Grid.Column="1" FontSize="14">
+                                                                <Run Text="{Binding Before, Mode=OneWay}" Foreground="{StaticResource Muted}" /><Run Text="  →  " Foreground="{StaticResource Faint}" /><Run Text="{Binding After, Mode=OneWay}" Foreground="{StaticResource GoldLight}" />
+                                                            </TextBlock>
+                                                            <TextBlock Grid.Column="2" Text="{Binding Why}" Style="{StaticResource BodyText}" FontSize="12" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="{Binding Launchers}" Style="{StaticResource BodyText}" FontSize="12" Margin="0,8,0,0"
+                                                   Visibility="{Binding HasLaunchers, Converter={StaticResource Visible}}" />
+                                        <TextBlock Text="{Binding Note}" Style="{StaticResource BodyText}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,8,0,0" />
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-
-                <Border Style="{StaticResource Card}" Padding="24,20" Margin="0,0,0,22" DataContext="{Binding RobloxBoost}"
-                        Visibility="{Binding IsFound, Converter={StaticResource Visible}}">
-                    <StackPanel>
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="APPLY" Command="{Binding ApplyCommand}" Style="{StaticResource PrimaryButton}"
-                                    AutomationProperties.Name="Apply Roblox boost" VerticalAlignment="Center"
-                                    Visibility="{Binding CanApply, Converter={StaticResource Visible}}" />
-                            <StackPanel Margin="0,0,24,0">
-                                <TextBlock Text="ROBLOX" Style="{StaticResource Eyebrow}" FontSize="10" />
-                                <TextBlock FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource TextBright}" Margin="0,4,0,0"><Run Text="Extra" /> <Run Text="boost" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
-                                <TextBlock Text="{Binding Status}" FontSize="12" Foreground="{StaticResource Sage}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </DockPanel>
-                        <TextBlock Style="{StaticResource BodyText}" Margin="0,10,0,0"
-                                   Text="Beyond Roblox's menu: the Fast Flags Roblox still lets players set (its allowlist), for texture quality, anti-aliasing, grass, detail on far parts and lighting. They live in Roblox's ClientAppSettings.json, which Roblox reads at every start." />
-                        <TextBlock Text="{Binding Recommendation}" Style="{StaticResource BodyText}" Foreground="{StaticResource GoldLight}" Margin="0,8,0,0" />
-                        <ItemsControl ItemsSource="{Binding Options}" Focusable="False" Margin="0,14,0,0">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="{x:Type vm:BoostOption}">
-                                    <Button Command="{Binding ChooseCommand}" AutomationProperties.Name="{Binding AutomationName}" Margin="0,0,10,0" Cursor="Hand">
-                                        <Button.Template>
-                                            <ControlTemplate TargetType="Button">
-                                                <Border x:Name="Box" CornerRadius="4" BorderThickness="1" BorderBrush="{StaticResource HairlineSoft}" Background="Transparent" Padding="16,12">
-                                                    <StackPanel>
-                                                        <TextBlock Text="{Binding Name}" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" />
-                                                        <TextBlock Text="{Binding Text}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                                                    </StackPanel>
-                                                </Border>
-                                                <ControlTemplate.Triggers>
-                                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Gold}" /></Trigger>
-                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                        <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Gold}" />
-                                                        <Setter TargetName="Box" Property="Background" Value="{StaticResource GoldWash}" />
-                                                    </DataTrigger>
-                                                </ControlTemplate.Triggers>
-                                            </ControlTemplate>
-                                        </Button.Template>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="14,8" Margin="0,14,0,0"
-                                Visibility="{Binding HasMessage, Converter={StaticResource Visible}}">
-                            <TextBlock Text="{Binding Message}" Foreground="{StaticResource GoldLight}" TextWrapping="Wrap" />
-                        </Border>
-                        <ItemsControl ItemsSource="{Binding Settings}" Margin="0,10,0,0" Focusable="False">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="{x:Type vm:SettingRow}">
-                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="200" />
-                                                <ColumnDefinition Width="220" />
-                                                <ColumnDefinition Width="*" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{Binding Setting}" Foreground="{StaticResource TextBright}" FontSize="14" />
-                                            <TextBlock Grid.Column="1" FontSize="14">
-                                                <Run Text="{Binding Before, Mode=OneWay}" Foreground="{StaticResource Muted}" /><Run Text="  →  " Foreground="{StaticResource Faint}" /><Run Text="{Binding After, Mode=OneWay}" Foreground="{StaticResource GoldLight}" />
-                                            </TextBlock>
-                                            <TextBlock Grid.Column="2" Text="{Binding Why}" Style="{StaticResource BodyText}" FontSize="12" />
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock Text="{Binding Launchers}" Style="{StaticResource BodyText}" FontSize="12" Margin="0,8,0,0"
-                                   Visibility="{Binding HasLaunchers, Converter={StaticResource Visible}}" />
-                        <TextBlock Style="{StaticResource BodyText}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,8,0,0"
-                                   Text="Roblox can change its allowlist at any time; a flag it drops is simply ignored. Graphics Quality and Maximum Frame Rate stay with the Roblox card above. Each experience still chooses its own textures and lighting." />
-                    </StackPanel>
-                </Border>
 
                 <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,22" Visibility="{Binding NoGames, Converter={StaticResource Visible}}">
                     <TextBlock Text="None of the supported games is on this PC yet." FontFamily="{StaticResource Serif}" FontSize="20" Foreground="{StaticResource TextBright}" TextWrapping="Wrap" />

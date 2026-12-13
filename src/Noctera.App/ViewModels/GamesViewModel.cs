@@ -23,7 +23,6 @@ public sealed class GamesViewModel : ObservableObject
     {
         this.services = services;
         this.profile = profile;
-        RobloxBoost = new RobloxBoostViewModel(services);
         _watch.Tick += (_, _) => { foreach (var g in Games) g.CheckRunning(); };
         services.Watcher.Changed += running => _ = WatchGamesAsync(running);
     }
@@ -52,7 +51,8 @@ public sealed class GamesViewModel : ObservableObject
     private DateTime? _due = DateTime.UtcNow;   // once at start, then after a game closes
     private bool _matching;
 
-    public RobloxBoostViewModel RobloxBoost { get; }
+    /// <summary>Open cards, kept while the page reloads. Roblox starts open: its levels are the page's main choice.</summary>
+    private readonly HashSet<string> _expanded = ["roblox"];
     private DateTime _boostChecked;
 
     private async Task WatchGamesAsync(IReadOnlyList<Noctera.Core.WorkModes.RunningProcess> running)
@@ -62,7 +62,7 @@ public sealed class GamesViewModel : ObservableObject
         {
             _boostChecked = DateTime.UtcNow;
             var pc = GamingPower.Of(hw);
-            try { await Task.Run(() => services.RobloxBoost.KeepApplied(pc)); }
+            try { await Task.Run(() => services.Games.Boost.KeepApplied(pc)); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
         var exes = services.Games.Profiles.SelectMany(p => p.ExeNames).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -103,11 +103,10 @@ public sealed class GamesViewModel : ObservableObject
         if (profile() is not { } p) { PowerTitle = "Reading this PC…"; return; }
         var power = GamingPower.Of(p);
         PowerTitle = $"{power.TierName} for games · aiming for {power.TargetFps} frames a second";
-        RobloxBoost.Open(power);
         PowerWhy = $"{power.Why} Your screen is {power.Width}×{power.Height} at {power.RefreshHz} Hz, so frames beyond {power.TargetFps} would never be seen: the rest goes into how games look.";
         Games.Clear();
         // Games on this PC get a card; the others are named in one line, with how to get them listed.
-        var items = services.Games.Profiles.Select(game => new GameItem(game, power, services, Open)).ToList();
+        var items = services.Games.Profiles.Select(game => new GameItem(game, power, services, Open, _expanded)).ToList();
         foreach (var item in items.Where(i => i.IsFound)) Games.Add(item);
         var others = items.Where(i => !i.IsFound).Select(i => i.Name).ToList();
         OtherGames = others.Count == 0 ? "" : string.Join(", ", others);
@@ -125,27 +124,51 @@ public sealed class GameItem : ObservableObject
     private readonly IGameProfile _game;
     private readonly AppServices _services;
     private readonly Action _reload;
+    private readonly ISet<string> _expandedIds;
     private GamePlan? _plan;
+    private string _file = "";
     private string _read = "";
     private string _status = "";
     private string? _message;
     private bool _canApply;
     private bool? _wasRunning;
+    private bool _expanded;
     private readonly GamingPower _power;
+    private RobloxBoostLevel _level;
 
-    public GameItem(IGameProfile game, GamingPower power, AppServices services, Action reload)
+    public GameItem(IGameProfile game, GamingPower power, AppServices services, Action reload, ISet<string> expandedIds)
     {
         _game = game;
         _services = services;
         _reload = reload;
         _power = power;
+        _expandedIds = expandedIds;
+        _expanded = expandedIds.Contains(game.Id);
         ApplyCommand = new AsyncCommand(ApplyAsync, () => _canApply);
+        ToggleCommand = new RelayCommand(_ => IsExpanded = !IsExpanded);
+        if (game is RobloxProfile roblox)
+        {
+            _level = roblox.Level;
+            Levels =
+            [
+                new(RobloxBoostLevel.Optimal, "Optimal", "The best looks this PC holds smoothly.", Choose),
+                new(RobloxBoostLevel.Balanced, "Balanced", "A step lighter, if Optimal still stutters.", Choose),
+                new(RobloxBoostLevel.MaxFps, "Max FPS", "The most frames. Looks plainest.", Choose),
+            ];
+            Recommendation = RobloxBoost.Helps(power)
+                ? "This PC is short on processor, graphics memory or memory for Roblox: if Optimal stutters in busy experiences, Balanced is the next step."
+                : "This PC runs Roblox comfortably at Optimal. Balanced and Max FPS trade looks for even more frames.";
+            var launchers = services.Games.Boost.LaunchersFound();
+            if (launchers.Count > 0)
+                Launchers = $"{string.Join(" and ", launchers)} found: its own Fast Flag list is changed too, as it copies that list over Roblox's at every start.";
+        }
         Load(power);
     }
 
     public string Name => _game.Name;
     public string Note => _game.Note;
     public string ApplyName => $"Apply {Name} settings";
+    public string ToggleName => $"{(IsExpanded ? "Hide" : "Show")} {Name} settings";
     public ObservableCollection<SettingRow> Settings { get; } = [];
     public bool HasSettings => Settings.Count > 0;
     public string Status { get => _status; private set => Set(ref _status, value); }
@@ -154,6 +177,30 @@ public sealed class GameItem : ObservableObject
     public bool IsFound { get; private set; }
     public bool CanApply { get => _canApply; private set { Set(ref _canApply, value); CommandManager.InvalidateRequerySuggested(); } }
     public ICommand ApplyCommand { get; }
+    public ICommand ToggleCommand { get; }
+
+    /// <summary>Open cards show every setting; closed ones only the name, where it stands and Apply.</summary>
+    public bool IsExpanded
+    {
+        get => _expanded;
+        set
+        {
+            if (!Set(ref _expanded, value)) return;
+            if (value) _expandedIds.Add(_game.Id); else _expandedIds.Remove(_game.Id);
+            Raise(nameof(ToggleName));
+        }
+    }
+
+    /// <summary>Roblox only: Optimal, Balanced or Max FPS.</summary>
+    public IReadOnlyList<BoostOption> Levels { get; } = [];
+    public bool HasLevels => Levels.Count > 0;
+    public string Recommendation { get; } = "";
+    public string Launchers { get; } = "";
+    public bool HasLaunchers => Launchers.Length > 0;
+
+    private bool IsRoblox => _game is RobloxProfile;
+    private bool LevelChanges => IsRoblox && _level != _services.Games.Boost.Level;
+    private bool HasChanges => _plan is { HasChanges: true } || Settings.Any(s => s.Changes) || LevelChanges;
 
     private void Load(GamingPower power)
     {
@@ -166,31 +213,58 @@ public sealed class GameItem : ObservableObject
         }
         try
         {
+            _file = file;
             _read = GameSettingsService.Read(file);
-            _plan = _game.Plan(file, _read, power);
-            foreach (var s in _plan.Settings) Settings.Add(new SettingRow(s.Setting, s.Before, s.After, s.Why, s.Changes));
-            Raise(nameof(HasSettings));
-            CheckRunning();
+            Plan();
         }
-        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or FormatException or System.Xml.XmlException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException or System.Xml.XmlException)
         {
             Status = $"Could not read {Name}'s settings: {e.Message}";
         }
     }
 
+    private void Plan()
+    {
+        _plan = _game is RobloxProfile roblox ? roblox.PlanFor(_file, _read, _power, _level) : _game.Plan(_file, _read, _power);
+        Settings.Clear();
+        foreach (var s in _plan.Settings) Settings.Add(new SettingRow(s.Setting, s.Before, s.After, s.Why, s.Changes));
+        if (IsRoblox)
+            foreach (var c in _services.Games.Boost.Preview(_level, _power)) Settings.Add(new SettingRow(c.Setting, c.Before, c.After, c.Why, c.Changes));
+        foreach (var o in Levels) o.IsSelected = o.Level == _level;
+        Raise(nameof(HasSettings));
+        _wasRunning = null;
+        CheckRunning();
+    }
+
+    private void Choose(RobloxBoostLevel level)
+    {
+        if (_level == level) return;
+        _level = level;
+        _applied = false;
+        Message = null;
+        IsExpanded = true;
+        try { _read = GameSettingsService.Read(_file); Plan(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException or System.Xml.XmlException)
+        {
+            Status = $"Could not read {Name}'s settings: {e.Message}";
+        }
+    }
+
+    private string Matched => IsRoblox ? $"{RobloxBoost.NameOf(_level)}: matched to this PC." : "Already matched to this PC.";
+
     /// <summary>Apply is offered only while the game is closed; checked every couple of seconds while the page is open.</summary>
     public void CheckRunning()
     {
-        if (_plan is null || !_plan.HasChanges || _applied)
+        if (_plan is null || !HasChanges || _applied)
         {
-            if (_plan is { HasChanges: false }) Status = "Already matched to this PC.";
+            if (_plan is not null && !HasChanges && !_applied) { Status = Matched; CanApply = false; }
             return;
         }
         var running = _services.Games.IsRunning(_game);
         if (running == _wasRunning) return;
         _wasRunning = running;
         if (running) { Status = $"Close {Name} to apply: it saves its own settings when it closes and would undo these."; CanApply = false; }
-        else { Status = "Ready. Nothing changes until you apply."; CanApply = true; }
+        else { Status = IsRoblox ? $"{RobloxBoost.NameOf(_level)}: nothing changes until you apply." : "Ready. Nothing changes until you apply."; CanApply = true; }
     }
 
     private bool _applied;
@@ -200,133 +274,33 @@ public sealed class GameItem : ObservableObject
         if (_plan is null) return;
         try
         {
-            var point = _services.Games.Apply(_game, _plan, _read);
+            var plan = _plan;
+            var level = IsRoblox ? _level : (RobloxBoostLevel?)null;
+            var point = await Task.Run(() => _services.Games.Apply(_game, plan, _read, level, _power));
             await _services.Store.SaveAsync(point);
             _services.Games.SaveAuto(_services.Games.Auto.With(_game.Id, _power));
             _applied = true;
             CanApply = false;
-            Message = $"Applied. Start {Name} to see it. To go back, use Backups › Undo changes.";
-            Status = "Matched to this PC.";
-        }
-        catch (Exception e) when (e is InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
-        {
-            Message = e.Message;
-        }
-    }
-}
-
-/// <summary>One of the boost's levels, as a choice on the card.</summary>
-public sealed class BoostOption(RobloxBoostLevel level, string name, string text, Action<RobloxBoostLevel> choose) : ObservableObject
-{
-    private bool _selected;
-    public RobloxBoostLevel Level => level;
-    public string Name => name;
-    public string Text => text;
-    public string AutomationName => $"Roblox boost {name}";
-    public bool IsSelected { get => _selected; set => Set(ref _selected, value); }
-    public ICommand ChooseCommand { get; } = new RelayCommand(_ => choose(level));
-}
-
-/// <summary>
-/// Game settings › Roblox extra boost: Roblox's allowlisted Fast Flags, at a level matched to this PC.
-/// Nothing is written until Apply; Undo puts the files back and turns it off.
-/// </summary>
-public sealed class RobloxBoostViewModel : ObservableObject
-{
-    private readonly AppServices _services;
-    private GamingPower? _power;
-    private RobloxBoostLevel _chosen;
-    private string? _message;
-
-    public RobloxBoostViewModel(AppServices services)
-    {
-        _services = services;
-        Options =
-        [
-            new(RobloxBoostLevel.Off, "Off", "Roblox as it comes.", Choose),
-            new(RobloxBoostLevel.Balanced, "Balanced", "Only what this PC finds heavy.", Choose),
-            new(RobloxBoostLevel.MaxFps, "Max FPS", "Everything that costs frames, off. Looks plainer.", Choose),
-        ];
-        ApplyCommand = new AsyncCommand(ApplyAsync, () => CanApply);
-    }
-
-    public IReadOnlyList<BoostOption> Options { get; }
-    public ObservableCollection<SettingRow> Settings { get; } = [];
-    public bool IsFound { get; private set; }
-    public string Recommendation { get; private set; } = "";
-    public string Launchers { get; private set; } = "";
-    public bool HasLaunchers => Launchers.Length > 0;
-    public string Status { get; private set; } = "";
-    public string? Message { get => _message; private set { Set(ref _message, value); Raise(nameof(HasMessage)); } }
-    public bool HasMessage => Message is not null;
-    public bool CanApply => IsFound && _power is not null && (_chosen != _services.RobloxBoost.Level || Settings.Any(s => s.Changes));
-    public ICommand ApplyCommand { get; }
-
-    public void Open(GamingPower power)
-    {
-        _power = power;
-        IsFound = _services.RobloxBoost.Installed;
-        _chosen = _services.RobloxBoost.Level;
-        Message = null;
-        Recommendation = RobloxBoost.Helps(power)
-            ? "Recommended for this PC: Balanced. Roblox leans on the processor and graphics memory, and this PC is short on one of them."
-            : "This PC runs Roblox comfortably: Balanced changes little here. Max FPS is there for the highest frame rates, at the cost of looks.";
-        var launchers = _services.RobloxBoost.LaunchersFound();
-        Launchers = launchers.Count == 0 ? "" :
-            $"{string.Join(" and ", launchers)} found: its own Fast Flag list is changed too, as it copies that list over Roblox's at every start.";
-        Refresh();
-        foreach (var n in new[] { nameof(IsFound), nameof(Recommendation), nameof(Launchers), nameof(HasLaunchers) }) Raise(n);
-    }
-
-    private void Choose(RobloxBoostLevel level)
-    {
-        _chosen = level;
-        Message = null;
-        Refresh();
-    }
-
-    private void Refresh()
-    {
-        foreach (var o in Options) o.IsSelected = o.Level == _chosen;
-        Settings.Clear();
-        if (_power is null || !IsFound) return;
-        try
-        {
-            foreach (var c in _services.RobloxBoost.Preview(_chosen, _power)) Settings.Add(new SettingRow(c.Setting, c.Before, c.After, c.Why, c.Changes));
-            var applied = _services.RobloxBoost.Level;
-            Status = Settings.Any(s => s.Changes) || _chosen != applied
-                ? $"{RobloxBoost.NameOf(_chosen)}: nothing changes until you apply. Takes effect the next time Roblox starts."
-                : _chosen == RobloxBoostLevel.Off ? "Off. Roblox runs with its own choices."
-                : Settings.Count == 0 ? $"{RobloxBoost.NameOf(_chosen)} changes nothing on this PC: it runs Roblox comfortably as it is."
-                : $"{RobloxBoost.NameOf(_chosen)} is on. Noctera puts it back after each Roblox update.";
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException)
-        {
-            Status = "Could not read Roblox's Fast Flags: " + e.Message;
-        }
-        Raise(nameof(Status));
-        Raise(nameof(CanApply));
-        CommandManager.InvalidateRequerySuggested();
-    }
-
-    private async Task ApplyAsync()
-    {
-        if (_power is null) return;
-        try
-        {
-            var level = _chosen;
-            var point = await Task.Run(() => _services.RobloxBoost.Apply(level, _power));
-            await _services.Store.SaveAsync(point);
-            Refresh();
-            Message = level == RobloxBoostLevel.Off
-                ? "Off. Roblox's own choices are back from its next start."
-                : $"Applied. {RobloxBoost.NameOf(level)} starts the next time Roblox opens, and Noctera keeps it after Roblox updates. FPS history marks the change, so you can see what it did. To go back, use Backups › Undo changes.";
-            Status = level == RobloxBoostLevel.Off ? "Off. Roblox runs with its own choices." : $"{RobloxBoost.NameOf(level)} is on. Noctera puts it back after each Roblox update.";
-            Raise(nameof(Status));
+            Message = IsRoblox && _level != RobloxBoostLevel.Optimal
+                ? $"Applied. Start {Name} to see it; Noctera keeps {RobloxBoost.NameOf(_level)} after Roblox updates. FPS history marks the change. To go back, use Backups › Undo changes."
+                : $"Applied. Start {Name} to see it. To go back, use Backups › Undo changes.";
+            Status = IsRoblox ? Matched : "Matched to this PC.";
         }
         catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException or FormatException)
         {
             Message = e.Message;
         }
     }
+}
+
+/// <summary>One of Roblox's levels, as a choice on its card.</summary>
+public sealed class BoostOption(RobloxBoostLevel level, string name, string text, Action<RobloxBoostLevel> choose) : ObservableObject
+{
+    private bool _selected;
+    public RobloxBoostLevel Level => level;
+    public string Name => name;
+    public string Text => text;
+    public string AutomationName => $"Roblox {name}";
+    public bool IsSelected { get => _selected; set => Set(ref _selected, value); }
+    public ICommand ChooseCommand { get; } = new RelayCommand(_ => choose(level));
 }

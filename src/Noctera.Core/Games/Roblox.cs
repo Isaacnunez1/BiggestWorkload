@@ -7,12 +7,15 @@ namespace Noctera.Core.Games;
 /// It has two that matter for looks and speed: Graphics Quality (1–10, or Automatic) and Maximum Frame Rate.
 /// Each experience chooses its own lighting, so those two are all a player can set.
 /// </summary>
-public sealed class RobloxProfile : IGameProfile
+public sealed class RobloxProfile(Func<RobloxBoostLevel>? level = null) : IGameProfile
 {
+    /// <summary>The level last applied: automatic matching keeps to it.</summary>
+    public RobloxBoostLevel Level => level?.Invoke() ?? RobloxBoostLevel.Optimal;
+
     public string Id => "roblox";
     public string Name => "Roblox";
     public IReadOnlyList<string> ExeNames { get; } = ["RobloxPlayerBeta.exe"];
-    public string Note => "Changes the Graphics Quality and Maximum Frame Rate in Roblox's own settings, the same as its menu. Roblox must be closed.";
+    public string Note => "Graphics Quality and Maximum Frame Rate are Roblox's own settings, the same as its menu. Balanced and Max FPS add Fast Flags from Roblox's allowlist (in ClientAppSettings.json, which Roblox reads at every start); Roblox can change that list at any time, and a flag it drops is simply ignored. Roblox must be closed.";
 
     public string? FindFile(GamePlaces places)
     {
@@ -25,15 +28,18 @@ public sealed class RobloxProfile : IGameProfile
     }
 
     /// <summary>Graphics Quality for a PC: Roblox leans on the processor, so a weak one costs a level or two.</summary>
-    public static int QualityFor(GamingPower pc)
+    public static int QualityFor(GamingPower pc, RobloxBoostLevel boost = RobloxBoostLevel.Optimal)
     {
         var level = pc.Tier switch { >= 3 => 10, 2 => 8, 1 => 6, _ => 4 };
         if (pc.WeakCpu) level -= 2;
         if (pc.RamGb is > 0 and < 8) level--;
+        level = boost switch { RobloxBoostLevel.Balanced => level - 2, RobloxBoostLevel.MaxFps => 1, _ => level };
         return Math.Clamp(level, 1, 10);
     }
 
-    public GamePlan Plan(string file, string content, GamingPower pc)
+    public GamePlan Plan(string file, string content, GamingPower pc) => PlanFor(file, content, pc, Level);
+
+    public GamePlan PlanFor(string file, string content, GamingPower pc, RobloxBoostLevel boost)
     {
         var doc = XDocument.Parse(content, LoadOptions.PreserveWhitespace);
         var props = doc.Descendants("Properties").FirstOrDefault()
@@ -50,11 +56,15 @@ public sealed class RobloxProfile : IGameProfile
         var changes = new List<GameSettingChange>();
 
         // Graphics Quality: 0 is Automatic; 1–10 are the menu's levels.
-        var quality = QualityFor(pc);
+        var quality = QualityFor(pc, boost);
         var saved = Ensure("token", "SavedQualityLevel");
         var before = saved.Value.Trim();
         changes.Add(new("Graphics Quality", before == "0" ? "Automatic" : before, quality.ToString(),
-            quality == 10
+            boost == RobloxBoostLevel.MaxFps
+                ? "The lowest level: the shortest view distance and no shadows, for the most frames."
+                : boost == RobloxBoostLevel.Balanced
+                ? $"Two levels under the best this PC holds ({QualityFor(pc)}): lighter scenes, for when that still stutters."
+                : quality == 10
                 ? $"Your {pc.GpuName} has room to spare in Roblox: the highest level, with full view distance and shadows."
                 : $"The level a {pc.TierName.ToLowerInvariant()} PC holds smoothly. Automatic lowers it whenever frames dip, which blurs busy scenes."));
         saved.Value = quality.ToString();
