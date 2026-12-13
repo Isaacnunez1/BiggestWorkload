@@ -134,10 +134,17 @@ Click-Button $root 'Recycle Old exports.zip'
 Start-Sleep -Seconds 1
 Save-Shot $p 'storage-map'
 
-# Game reports: the sample session.
+# Game reports: the sample session (with a measured frame rate), then turn frame-rate measurement on (demo: no prompt).
 Go $root 'Focus' 'Game reports'
 Start-Sleep -Seconds 1
 Save-Shot $p 'game-reports'
+Click-Button $root 'Turn on frame-rate measurement'
+Start-Sleep -Seconds 1
+Click-Button $root 'Turn off frame-rate measurement'
+Start-Sleep -Milliseconds 500
+Click-Button $root 'Turn on frame-rate measurement'
+Start-Sleep -Seconds 1
+Save-Shot $p 'game-reports-fps-on'
 
 # Recover: the sample autosaves, newest first; keep a copy of one.
 Go $root 'Backups' 'Recover'

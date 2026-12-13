@@ -54,6 +54,9 @@ Name: "startup"; Description: "Start Noctera with Windows, in the tray (keeps wo
 [Files]
 Source: "{#SourceDir}\Noctera.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\OFL-*.txt"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+; Intel PresentMon, for frame-rate measurement in Game reports (runs only once that's turned on).
+Source: "{#SourceDir}\PresentMon.exe"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "{#SourceDir}\PresentMon-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 
 [Icons]
 Name: "{userprograms}\Noctera"; Filename: "{app}\Noctera.exe"

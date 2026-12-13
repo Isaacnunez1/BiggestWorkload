@@ -5,7 +5,7 @@ using Noctera.Core.WorkModes;
 namespace Noctera.App.Platform;
 
 /// <summary>While a game runs, reads the graphics card and processor every few seconds; when it closes, keeps a summary.</summary>
-public sealed class GameSessionService
+public sealed class GameSessionService : IDisposable
 {
     private readonly Func<IHeatSensors> _sensorsFactory;
     private readonly GameSessionStore _store;
@@ -13,11 +13,15 @@ public sealed class GameSessionService
     private GameSessionRecorder? _rec;
     private DateTimeOffset _lastRead;
     private GameThreadMeter? _threads;
+    private IFpsMeter? _fps;
+    private int _fpsPid;
+    private FrameStats? _earlierFrames;   // from an earlier process of the same game (Roblox starts a new one per experience)
 
     public static readonly TimeSpan Shortest = TimeSpan.FromMinutes(2);
 
-    public GameSessionService(Func<IHeatSensors> sensors, GameSessionStore store, bool demo)
+    public GameSessionService(Func<IHeatSensors> sensors, GameSessionStore store, IFpsAccess fps, bool demo)
     {
+        Fps = fps;
         _sensorsFactory = sensors;
         _store = store;
         if (demo && _store.Load().Count == 0)
@@ -26,10 +30,17 @@ public sealed class GameSessionService
                 Game = "Roblox", Started = DateTimeOffset.Now.AddHours(-3), Ended = DateTimeOffset.Now.AddHours(-3).AddMinutes(47), Readings = 900,
                 GpuUseAvg = 58, GpuUsePeak = 81, GpuTempAvg = 61, GpuTempPeak = 67, GpuPowerAvg = 142, CpuUseAvg = 21, CpuUsePeak = 38,
                 BusiestThreadAvg = 46, BusiestThreadPeak = 71,
+                Frames = new FrameStats(178.6, 142.3, 2, 503_000, 2_816),
             });
     }
 
+    public IFpsAccess Fps { get; }
     public string? Playing => _rec?.Game;
+    /// <summary>The frame rate so far in the game being played, when it's being measured.</summary>
+    public FrameStats? LiveFrames => Best(_fps?.Stats, _earlierFrames);
+
+    private static FrameStats? Best(FrameStats? a, FrameStats? b) => (a?.Frames ?? 0) >= (b?.Frames ?? 0) ? a : b;
+    public string? FpsProblem => _fps?.Problem;
     public DateTimeOffset? Since => _rec?.Started;
     public IReadOnlyList<GameSession> History => _store.Load();
 
@@ -44,6 +55,9 @@ public sealed class GameSessionService
 
         if (_rec is not null && _rec.Game != game)
         {
+            _rec.Frames = LiveFrames;
+            StopFps();
+            _earlierFrames = null;
             var done = _rec.Finish(now);
             _rec = null;
             (_sensors as IDisposable)?.Dispose();
@@ -64,6 +78,14 @@ public sealed class GameSessionService
             _lastRead = DateTimeOffset.MinValue;
             Changed?.Invoke(null);
         }
+        if (_fpsPid != proc!.Pid)
+        {
+            _earlierFrames = LiveFrames;
+            StopFps();
+            _fpsPid = proc.Pid;
+            try { _fps = Fps.Start(proc.Pid); }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or IOException) { _fps = null; }
+        }
         if (now - _lastRead < TimeSpan.FromSeconds(3) || _sensors is null) return;
         _lastRead = now;
         if (_threads?.Pid != proc!.Pid) _threads = new GameThreadMeter(proc.Pid);
@@ -75,6 +97,17 @@ public sealed class GameSessionService
         }
         catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or IOException) { }
     }
+
+    private void StopFps()
+    {
+        var f = _fps;
+        _fps = null;
+        _fpsPid = 0;
+        f?.Dispose();
+    }
+
+    /// <summary>On exit: stops PresentMon if a game is still being measured.</summary>
+    public void Dispose() => StopFps();
 }
 
 /// <summary>

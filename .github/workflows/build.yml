@@ -30,6 +30,19 @@ jobs:
           -p:Version=${{ env.VERSION }} -p:SourceRevisionId=${{ github.sha }}
           --output publish
 
+      - name: Add PresentMon (Intel's frame-rate tool, MIT licence), checksum-pinned and signature-checked
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/GameTechDev/PresentMon/releases/download/v2.6.1/PresentMon-2.6.1-x64.exe'
+          $sha = '809C339627136CB618B1C702A330045614D90BED42A9A4C74F0D817D8142845A'
+          Invoke-WebRequest $url -OutFile publish/PresentMon.exe
+          $got = (Get-FileHash publish/PresentMon.exe -Algorithm SHA256).Hash
+          if ($got -ne $sha) { throw "PresentMon checksum mismatch: $got" }
+          $sig = Get-AuthenticodeSignature publish/PresentMon.exe
+          Write-Host "Signature: $($sig.Status) by $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Intel') { throw "PresentMon is not validly signed by Intel." }
+          Copy-Item build/third-party/PresentMon-LICENSE.txt publish/
+
       - name: Smoke test and screenshots (demo mode, changes nothing)
         shell: pwsh
         timeout-minutes: 10

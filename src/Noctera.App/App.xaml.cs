@@ -133,6 +133,7 @@ public partial class App : Application
         EndWorkMode();
         _services?.Snapshots.Dispose();
         _services?.Renders.Dispose();
+        _services?.Sessions.Dispose();
         _tray?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);

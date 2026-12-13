@@ -24,7 +24,8 @@ if (-not (Test-Path $exe)) { throw "Noctera.exe was not installed to $dir." }
 if (-not (Test-Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Noctera.lnk'))) { throw "No Start menu shortcut." }
 $entry = (Get-ItemProperty $run -Name Noctera -ErrorAction SilentlyContinue).Noctera
 if ($entry -ne "`"$exe`" --background") { throw "Start-with-Windows entry is wrong: '$entry'." }
-Write-Host "Installed, with Start menu shortcut and start-with-Windows entry."
+if (-not (Test-Path (Join-Path $dir 'PresentMon.exe'))) { throw "PresentMon.exe (frame rates) was not installed." }
+Write-Host "Installed, with PresentMon, Start menu shortcut and start-with-Windows entry."
 
 # A quiet install opens Noctera afterwards; give it a moment, then make sure a second launch does not start a second copy.
 for ($i = 0; $i -lt 30 -and -not (Get-Process Noctera -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
@@ -48,6 +49,7 @@ if (-not $p.WaitForExit(180000)) { throw "Uninstall did not finish within 3 minu
 if (-not (Wait-Gone 25)) { throw "Uninstall left Noctera running." }
 for ($i = 0; $i -lt 20 -and (Test-Path $exe); $i++) { Start-Sleep -Milliseconds 500 }   # the uninstaller finishes in the background
 if (Test-Path $exe) { throw "Uninstall left Noctera.exe behind." }
+if (Test-Path (Join-Path $dir 'PresentMon.exe')) { throw "Uninstall left PresentMon.exe behind." }
 if ((Get-ItemProperty $run -Name Noctera -ErrorAction SilentlyContinue)) { throw "Uninstall left the start-with-Windows entry." }
 Write-Host "Uninstalled cleanly."
 Write-Host "Installer test passed."

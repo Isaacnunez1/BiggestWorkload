@@ -14,21 +14,51 @@ public sealed class GameReportsViewModel : ObservableObject
     {
         _service = service;
         service.Changed += _ => Application.Current?.Dispatcher.BeginInvoke(Refresh);
+        TurnOnCommand = new RelayCommand(_ => Change(on: true));
+        TurnOffCommand = new RelayCommand(_ => Change(on: false));
         Refresh();
+    }
+
+    public RelayCommand TurnOnCommand { get; }
+    public RelayCommand TurnOffCommand { get; }
+
+    private string? _fpsMessage;
+    private FpsAccess Access => _service.Fps.Status;
+
+    /// <summary>The frame-rate card's status line.</summary>
+    public string FpsStatus => _fpsMessage ?? Access switch
+    {
+        FpsAccess.Ready => "On. Each report shows the frame rate you actually got, how low it dipped, and any stutters.",
+        FpsAccess.SignOutNeeded => "Almost there: sign out of Windows and back in (or restart) once, and measuring starts with your next game.",
+        FpsAccess.Missing => "The frame-rate tool isn't included in this copy of Noctera. Install the latest version to use it.",
+        _ => "See the frame rate you actually got in each game, how low it dipped and whether it stuttered. Turning it on shows one Windows administrator prompt, then you sign out and back in once.",
+    };
+    public bool CanTurnOn => Access is FpsAccess.Off;
+    public bool CanTurnOff => Access is FpsAccess.Ready or FpsAccess.SignOutNeeded;
+
+    private void Change(bool on)
+    {
+        // The administrator prompt blocks while it's open; that's fine on the UI thread, as Windows owns the prompt.
+        var problem = on ? _service.Fps.TurnOn() : _service.Fps.TurnOff();
+        _fpsMessage = problem ?? (on ? null : "Off. Your Windows account no longer has frame-rate rights; that takes effect at your next sign-in.");
+        Raise(nameof(FpsStatus)); Raise(nameof(CanTurnOn)); Raise(nameof(CanTurnOff));
     }
 
     public ObservableCollection<GameReportItem> Sessions { get; } = [];
     public bool HasSessions => Sessions.Count > 0;
     public string Now => _service.Playing is { } g
-        ? $"Recording {g} now, since {_service.Since:HH:mm}. The report appears here when it closes."
+        ? $"Recording {g} now, since {_service.Since:HH:mm}{LiveFps}. The report appears here when it closes."
         : Sessions.Count == 0 ? "Play a game for more than two minutes and its report appears here." : "";
     public bool HasNow => Now.Length > 0;
+    private string LiveFps => _service.LiveFrames is { } f ? $" · {f.AvgFps:0} FPS so far" : _service.FpsProblem is { } p ? $". {p.TrimEnd('.')}" : "";
 
     public void Refresh()
     {
         Sessions.Clear();
         foreach (var s in _service.History.Take(20)) Sessions.Add(new GameReportItem(s));
+        _fpsMessage = null;
         Raise(nameof(HasSessions)); Raise(nameof(Now)); Raise(nameof(HasNow));
+        Raise(nameof(FpsStatus)); Raise(nameof(CanTurnOn)); Raise(nameof(CanTurnOff));
     }
 }
 
@@ -51,6 +81,11 @@ public sealed record GameReportItem(GameSession S)
         get
         {
             var facts = new List<GameReportFact>();
+            if (S.Frames is { } f)
+            {
+                facts.Add(new("Frame rate", $"{f.AvgFps:0} FPS", $"dipped to {f.LowFps:0} FPS at its lowest"));
+                facts.Add(new("Smoothness", f.Smoothness, f.Stutters switch { 0 => "no noticeable stutters", 1 => "1 noticeable stutter", var n => $"{n} noticeable stutters" }));
+            }
             if (S.GpuUseAvg is { } g) facts.Add(new("Graphics card", Effort(g), $"{g:0}% busy on average"));
             if (S.BusiestThreadAvg is { } c) facts.Add(new("Processor", Effort(c), $"busiest thread {c:0}% busy on average"));
             if (S.GpuTempPeak is { } t) facts.Add(new("Temperature", t switch { < 70 => "Cool", < 80 => "Warm", < 87 => "Hot", _ => "Very hot" }, $"{t:0} °C at its hottest"));
