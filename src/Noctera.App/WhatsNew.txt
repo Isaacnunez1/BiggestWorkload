@@ -1,6 +1,2 @@
-• Network › Ping check: your ping to the router, the internet and game servers in each region, and which link is slowing you down.
-• Network › Wi-Fi: checks band, signal and crowded channels, turns off Wi-Fi power saving, and can keep Wi-Fi steady while you play.
-• Speed up › Drivers: driver updates from Windows Update, installed in one click with a restore point first.
-• Focus › FPS history: each game's frame rate session after session, marked where Noctera changed its settings.
-• Backups › Duplicates: finds exact copies in your own folders and sends the extras to the Recycle Bin, always keeping one.
-• Game settings: 8 more games (PUBG, Satisfactory, Hogwarts Legacy, THE FINALS, Dead by Daylight, Black Myth: Wukong, Remnant II, Ready or Not).
+• Roblox extra boost: Game settings › Roblox can now set Roblox's allowed Fast Flags (textures, anti-aliasing, grass, far detail, lighting) at Balanced or Max FPS, kept after Roblox updates and undoable.
+• FPS overlay: says why there's no frame rate (measurement off, sign-out needed, can't read the game) and keeps trying.

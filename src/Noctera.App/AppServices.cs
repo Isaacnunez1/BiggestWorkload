@@ -34,6 +34,7 @@ public sealed class AppServices
     public required Func<IHeatSensors> HeatSensors { get; init; }
     public required HeatWatchService HeatWatch { get; init; }
     public required GameSettingsService Games { get; init; }
+    public required RobloxBoostService RobloxBoost { get; init; }
     public required IDriverUpdates Drivers { get; init; }
     public required INetworkProbe Network { get; init; }
     /// <summary>Demo mode shows a sample PC and changes nothing on this one.</summary>
@@ -52,15 +53,17 @@ public sealed class AppServices
             var sampleStartup = new SampleStartupApps();
             var demoGames = new GameSettingsService(demo: true, Path.Combine(folder, "Games"));
             var demoNetwork = new DemoNetworkProbe();
+            var demoBoost = new RobloxBoostService(demoGames.Places, Path.Combine(folder, "roblox-boost.json"), demo: true);
             return new AppServices
             {
                 IsDemo = true,
                 Scanner = new SampleScanner(),
                 Doctor = doctor,
                 Store = store,
-                Fixes = new FixRunner([new DemoFix("set-refresh-rate", "Display refresh rate"), new StartupAppFix(sampleStartup), new GameSettingsService.Undo(demoGames), new Noctera.Core.Quiet.QuietWindowsFix(demoQuiet), new WifiPowerFix(demoNetwork)], store),
+                Fixes = new FixRunner([new DemoFix("set-refresh-rate", "Display refresh rate"), new StartupAppFix(sampleStartup), new GameSettingsService.Undo(demoGames), new Noctera.Core.Quiet.QuietWindowsFix(demoQuiet), new WifiPowerFix(demoNetwork), new RobloxBoostService.Undo(demoBoost)], store),
                 Quiet = demoQuiet,
                 Games = demoGames,
+                RobloxBoost = demoBoost,
                 Drivers = new DemoDriverUpdates(),
                 Network = demoNetwork,
                 StartupApps = sampleStartup,
@@ -85,14 +88,16 @@ public sealed class AppServices
         var startup = new WindowsStartupApps();
         var games = new GameSettingsService(demo: false, "");
         var network = new WindowsNetworkProbe();
+        var boost = new RobloxBoostService(games.Places, RobloxBoostService.DefaultFile, demo: false);
         return new AppServices
         {
             Scanner = new WmiHardwareScanner(),
             Doctor = doctor,
             Store = realStore,
-            Fixes = new FixRunner([new RefreshRateFix(), new StartupAppFix(startup), new GameSettingsService.Undo(games), new Noctera.Core.Quiet.QuietWindowsFix(quiet), new WifiPowerFix(network)], realStore),
+            Fixes = new FixRunner([new RefreshRateFix(), new StartupAppFix(startup), new GameSettingsService.Undo(games), new Noctera.Core.Quiet.QuietWindowsFix(quiet), new WifiPowerFix(network), new RobloxBoostService.Undo(boost)], realStore),
             Quiet = quiet,
             Games = games,
+            RobloxBoost = boost,
             Drivers = new WindowsDriverUpdates(),
             Network = network,
             StartupApps = startup,

@@ -83,6 +83,14 @@ function Expect-Text($root, [string] $text) {
     throw "Expected to see '$text' on screen."
 }
 
+# Focusing an element makes WPF scroll it into view, for screenshots of cards further down a page.
+function Show-Element($root, [string] $name) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
+    $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+    if (-not $el) { throw "'$name' not found." }
+    try { $el.SetFocus() } catch { }
+}
+
 function Toggle-Box($root, [string] $name) {
     $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
     $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
@@ -253,6 +261,18 @@ Start-Sleep -Seconds 1
 Toggle-Box $root 'Match games automatically'
 Start-Sleep -Seconds 4
 Save-Shot $p 'game-settings-automatic'
+
+# Roblox extra boost: Max FPS, previewed, then applied (the demo has Roblox and Bloxstrap).
+Click-Button $root 'Roblox boost Max FPS'
+Start-Sleep -Milliseconds 700
+Show-Element $root 'Roblox boost Max FPS'
+Start-Sleep -Milliseconds 700
+Save-Shot $p 'roblox-boost'
+Click-Button $root 'Apply Roblox boost'
+Start-Sleep -Seconds 1
+Show-Element $root 'Roblox boost Max FPS'
+Start-Sleep -Milliseconds 700
+Save-Shot $p 'roblox-boost-applied'
 
 # FPS history: the demo month of Roblox and Fortnite, Fortnite with its settings change marked.
 Go $root 'Focus' 'FPS history'
@@ -465,6 +485,11 @@ foreach ($place in @(@('Speed up', 'Clean up', 'clean-up'), @('Speed up', 'Befor
     Start-Sleep -Seconds 2
     Save-Shot $p "es-check-$($place[2])"
 }
+Go $root 'Focus' 'Game settings'
+Start-Sleep -Seconds 2
+Show-Element $root 'Roblox boost Max FPS'
+Start-Sleep -Milliseconds 700
+Save-Shot $p 'es-check-roblox-boost'
 Click-Button $root 'Settings'; Start-Sleep -Seconds 1
 Save-Shot $p 'es-check-settings'
 Click-Button $root 'Suggestions'; Start-Sleep -Seconds 1

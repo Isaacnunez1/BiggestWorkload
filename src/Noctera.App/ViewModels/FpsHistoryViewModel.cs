@@ -89,8 +89,14 @@ public sealed class FpsHistoryViewModel : ObservableObject
         try
         {
             var points = await _services.Store.ListAsync();
-            return points.Where(p => p.Action == GameSettingsService.Action && p.UndoneAt is null && p.Title == $"{game} settings")
-                .Select(p => new FpsMarker(p.CreatedAt, "Game settings matched it")).ToList();
+            var matched = points.Where(p => p.Action == GameSettingsService.Action && p.UndoneAt is null && p.Title == $"{game} settings")
+                .Select(p => new FpsMarker(p.CreatedAt, "Game settings matched it"));
+            // Roblox's extra boost: each level change, under its name.
+            var boost = game == "Roblox"
+                ? points.Where(p => p.Action == RobloxBoostService.Action && p.UndoneAt is null)
+                    .Select(p => new FpsMarker(p.CreatedAt, p.Title.Replace("Roblox extra boost: ", "Extra boost: ")))
+                : [];
+            return matched.Concat(boost).OrderBy(m => m.When).ToList();
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { return []; }
     }
