@@ -136,4 +136,16 @@ public class TranslatorTests
         }
         finally { Translator.SetLanguage(Translator.English); }
     }
+
+    [Fact]
+    public void Router_facts_are_in_spanish()
+    {
+        Spanish();
+        try
+        {
+            var es = Translator.T("At 192.168.1.1. The address and password to sign in are usually on a sticker on the router. If the browser warns that the connection isn't private, that's normal for routers: choose Advanced, then continue to 192.168.1.1.");
+            Assert.Equal("En 192.168.1.1. La dirección y la contraseña para entrar suelen estar en una etiqueta del router. Si el navegador avisa que la conexión no es privada, es normal en los routers: elige Configuración avanzada y luego continúa a 192.168.1.1.", es);
+        }
+        finally { Translator.SetLanguage(Translator.English); }
+    }
 }

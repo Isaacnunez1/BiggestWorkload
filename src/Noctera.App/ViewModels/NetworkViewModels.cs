@@ -105,7 +105,7 @@ public sealed class WifiViewModel : ObservableObject
     public string WholeStatus { get => _wholeStatus; private set => Set(ref _wholeStatus, value); }
     public bool HasWhole => _wholeChecked;
     public string RouterName => _router?.Name ?? "No router found";
-    public string RouterFacts => _router is null ? "" : $"At {_router.Address}. The address and password to sign in are usually on a sticker on the router.";
+    public string RouterFacts => _router is null ? "" : $"At {_router.Address}. The address and password to sign in are usually on a sticker on the router. If the browser warns that the connection isn't private, that's normal for routers: choose Advanced, then continue to {_router.Address}.";
     public string Grade => _busy?.Grade ?? "—";
     public bool GradePoor => _busy?.Poor ?? false;
     public string GradeText => _busy is not { } b ? "The internet didn't answer, so the busy-line test couldn't run."

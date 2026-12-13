@@ -50,18 +50,50 @@ public sealed class WindowsHomeNetwork : IHomeNetwork
             }
             catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { }
         }
-        // Otherwise the login page's title often names the brand.
+        // Otherwise the login page often names the brand: in its title, its headers, its certificate or the page itself.
         if (maker is null && model is null)
+            (maker, model) = await LoginPageAsync(gw, ct);
+        return new RouterInfo(gw.ToString(), maker, model);
+    }
+
+    /// <summary>
+    /// Reads the router's login page (http, then https, following a redirect only to the router itself). Routers sign their page
+    /// with their own certificate, so it is read without checking it: nothing is sent, and only the router's own address is asked.
+    /// </summary>
+    private static async Task<(string? Maker, string? Model)> LoginPageAsync(IPAddress gateway, CancellationToken ct)
+    {
+        var host = gateway.ToString();
+        var clues = new List<string?>();
+        using var handler = new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false };
+        handler.SslOptions.RemoteCertificateValidationCallback = (_, cert, _, _) =>
         {
+            if (cert is not null) { clues.Add(cert.Subject); clues.Add(cert.Issuer); }
+            return true;
+        };
+        using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(4) };
+        string? html = null;
+        var queue = new Queue<Uri>([new Uri($"http://{host}/"), new Uri($"https://{host}/")]);
+        for (var tries = 0; queue.Count > 0 && tries < 4; tries++)
+        {
+            var url = queue.Dequeue();
             try
             {
-                using var response = await Lan.GetAsync($"http://{gw}/", ct);
-                var html = await response.Content.ReadAsStringAsync(ct);
-                maker = HomeNetwork.BrandInTitle(html.Length > 20000 ? html[..20000] : html);
+                using var response = await http.GetAsync(url, ct);
+                clues.AddRange(response.Headers.Server.Select(v => v.ToString()));
+                clues.AddRange(response.Headers.WwwAuthenticate.Select(v => v.ToString()));
+                if (response.Headers.Location is { } to)
+                {
+                    var next = to.IsAbsoluteUri ? to : new Uri(url, to);
+                    if (next.Host == host && next.Scheme is "http" or "https") queue = new Queue<Uri>([next, .. queue]);
+                    continue;
+                }
+                var body = await response.Content.ReadAsStringAsync(ct);
+                html = body.Length > 60000 ? body[..60000] : body;
+                if (HomeNetwork.BrandIn(html, clues) is { Maker: not null } found) return found;
             }
-            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException) { }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException or IOException) { }
         }
-        return new RouterInfo(gw.ToString(), maker, model);
+        return HomeNetwork.BrandIn(html, clues);
     }
 
     /// <summary>SSDP search: description addresses offered by the router itself (never by other devices, never off the home network).</summary>

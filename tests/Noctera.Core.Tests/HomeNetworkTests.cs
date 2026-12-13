@@ -102,4 +102,15 @@ public class HomeNetworkTests
         WifiNeighbour[] around = [new("A", 5180, 60), new("B", 5745, 20), new("C", 5260, 5)];
         Assert.Equal(149, HomeNetwork.Quietest5(around, "mine"));
     }
+
+    [Fact]
+    public void Finds_the_brand_in_a_login_pages_headers_certificate_or_body()
+    {
+        Assert.Equal("TP-Link", HomeNetwork.BrandIn("<title>Login</title>", ["CN=tplinkwifi.net, O=TP-Link"]).Maker);
+        Assert.Equal("Huawei", HomeNetwork.BrandIn("<title>Login</title>", ["Basic realm=\"HUAWEI HG8145V5\""]).Maker);
+        Assert.Equal("ASUS", HomeNetwork.BrandIn("<html><script src=\"/js/asus.js\"></script></html>", []).Maker);
+        Assert.Equal("NETGEAR Router R7000", HomeNetwork.BrandIn("<title>NETGEAR Router R7000</title>", []).Maker);
+        // Words that only contain a brand don't count.
+        Assert.Null(HomeNetwork.BrandIn("<style>a{text-decoration:none}</style><p>Grandeco Teendance</p>", ["nginx"]).Maker);
+    }
 }

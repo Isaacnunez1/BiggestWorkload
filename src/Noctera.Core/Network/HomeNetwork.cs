@@ -120,6 +120,30 @@ public static class HomeNetwork
         return Clean(GuideFor(new RouterInfo("", title, null)) is null ? null : title);
     }
 
+    // Brand words that are safe to look for anywhere in a login page, its headers or its certificate (whole words only).
+    private static readonly (string Word, string Brand)[] BrandWords =
+    [
+        ("deco", "TP-Link Deco"), ("eero", "eero"), ("orbi", "Netgear Orbi"), ("velop", "Linksys"), ("nighthawk", "Netgear"),
+        ("tp-link", "TP-Link"), ("tplink", "TP-Link"), ("archer", "TP-Link"), ("asus", "ASUS"), ("asuswrt", "ASUS"), ("netgear", "Netgear"),
+        ("linksys", "Linksys"), ("d-link", "D-Link"), ("dlink", "D-Link"), ("fritz", "FRITZ!Box"), ("fritz!box", "FRITZ!Box"),
+        ("ubiquiti", "Ubiquiti UniFi"), ("unifi", "Ubiquiti UniFi"), ("mikrotik", "MikroTik"), ("routeros", "MikroTik"), ("xiaomi", "Xiaomi"),
+        ("tenda", "Tenda"), ("huawei", "Huawei"), ("zte", "ZTE"), ("zxhn", "ZTE"), ("technicolor", "Technicolor"), ("arris", "Arris"),
+        ("surfboard", "Arris"), ("sagemcom", "Sagemcom"), ("xfinity", "Xfinity"), ("nokia", "Nokia"), ("sercomm", "Sercomm"),
+    ];
+
+    /// <summary>
+    /// The brand named in what a router's login page gives away: its title, headers ("Server", the sign-in realm), its
+    /// certificate's name, and the page itself. The page's title wins when it names a brand, as it often carries the model too.
+    /// </summary>
+    public static (string? Maker, string? Model) BrandIn(string? html, IEnumerable<string?> extra)
+    {
+        if (html is not null && BrandInTitle(html) is { } titled) return (titled, null);
+        var text = string.Join("\n", extra.Where(e => !string.IsNullOrWhiteSpace(e)).Append(html ?? "")).ToLowerInvariant();
+        foreach (var (word, brand) in BrandWords)
+            if (Regex.IsMatch(text, $@"(?<![a-z0-9]){Regex.Escape(word)}(?![a-z])")) return (brand, null);
+        return (null, null);
+    }
+
     private static string? Clean(string? s)
     {
         if (s is null) return null;

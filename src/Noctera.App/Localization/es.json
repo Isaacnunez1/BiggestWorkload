@@ -1352,7 +1352,8 @@
   "Time so far: {0} min.": "Tiempo hasta ahora: {0} min.",
   "NVIDIA driver {0}": "Controlador NVIDIA {0}",
   "installed just now": "recién instalado",
-  "installed just now.": "recién instalado."
+  "installed just now.": "recién instalado.",
+  "If the browser warns that the connection isn't private, that's normal for routers: choose Advanced, then continue to {0}.": "Si el navegador avisa que la conexión no es privada, es normal en los routers: elige Configuración avanzada y luego continúa a {0}."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",
