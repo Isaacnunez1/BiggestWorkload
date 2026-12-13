@@ -27,8 +27,11 @@
             <DockPanel Margin="18,30,18,22" LastChildFill="False">
 
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,0,30">
-                    <Path Data="M13,1 L25,13 L13,25 L1,13 Z M13,6 L20,13 L13,20 L6,13 Z" Stroke="{StaticResource Gold}" StrokeThickness="1"
-                          Width="26" Height="26" VerticalAlignment="Center" />
+                    <!-- The mark: a crescent moon with a small north star. -->
+                    <Canvas Width="26" Height="26" VerticalAlignment="Center">
+                        <Path Data="M12.65,2.01 A11,11 0 1 0 23.29,16.90 A9.2,9.2 0 1 1 12.65,2.01 Z" Stroke="{StaticResource Gold}" StrokeThickness="1" StrokeLineJoin="Round" />
+                        <Path Data="M19.6,5 L20.05,7.15 L22.2,7.6 L20.05,8.05 L19.6,10.2 L19.15,8.05 L17,7.6 L19.15,7.15 Z" Fill="{StaticResource GoldLight}" />
+                    </Canvas>
                     <TextBlock Text="N O C T E R A" FontFamily="{StaticResource Serif}" FontWeight="Medium" FontSize="20"
                                Foreground="{StaticResource TextBright}" Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
