@@ -63,6 +63,16 @@ public class OpenFilesTests
         Assert.Equal(@"D:\Work\Pavilion facade.3dm", open.Path);
     }
 
+    [Theory]
+    [InlineData("Rhino 9 Commercial - Pavilion facade - Perspective")]
+    [InlineData("Rhino 9 Commercial - [Pavilion facade]")]
+    public void Rhino_9_puts_the_name_after_the_product(string title)
+    {
+        var known = new List<(string, DateTime)> { (@"D:\Work\Pavilion facade.3dm", Now) };
+        var open = Assert.Single(OpenFiles.Find([new AppWindow("Rhino", title)], known));
+        Assert.Equal(@"D:\Work\Pavilion facade.3dm", open.Path);
+    }
+
     [Fact]
     public void The_same_file_in_two_windows_is_listed_once()
     {

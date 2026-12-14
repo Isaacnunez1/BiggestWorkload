@@ -30,16 +30,22 @@ public static class WindowLabels
         {
             if (OpenFiles.Named(title) is { Count: > 0 } named)
                 return Short(string.Join(", ", named.Select(OpenFiles.FileName)));
-            foreach (var raw in Pieces.Split(title))
-            {
-                var part = Size.Replace(raw.Trim().Trim('*', '•', '●').Trim(), "");
-                if (part.Length < 2 || NotAFile.IsMatch(part) || part.Equals(app, StringComparison.OrdinalIgnoreCase)) continue;
-                return Short(Untitled(part));
-            }
+            if (Candidates(title, app).FirstOrDefault() is { } part) return Short(Untitled(part));
         }
         if (!string.IsNullOrWhiteSpace(commandLine) && OpenFiles.Named(commandLine).Where(OpenFiles.IsFull).ToList() is { Count: > 0 } started)
             return Short(string.Join(", ", started.Select(OpenFiles.FileName)));
         return "";
+    }
+
+    /// <summary>The parts of a window title that may be the open file's name: not the product, edition or viewport.</summary>
+    public static IEnumerable<string> Candidates(string title, string app)
+    {
+        foreach (var raw in Pieces.Split(title))
+        {
+            var part = Size.Replace(raw.Trim().Trim('*', '•', '●').Trim(), "");
+            if (part.Length < 2 || NotAFile.IsMatch(part) || part.Equals(app, StringComparison.OrdinalIgnoreCase)) continue;
+            yield return part;
+        }
     }
 
     /// <summary>

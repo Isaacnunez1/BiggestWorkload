@@ -1,3 +1,4 @@
+• Auto-save finds the files open in Rhino 9 again, and a file opened by double-clicking it. When a window shows only a file's name, Noctera looks for it on the desktop and in Documents, Downloads and OneDrive.
 • Auto-save and crash backup folders now hold only the numbered copies: Noctera's own notes moved to a hidden folder.
 • The FPS overlay now comes in three sizes: Small, Medium and Large. Large is easy to read on a laptop or smaller screen. Choose it under Game reports, beside the corner.
 • Work mode names each Rhino window by the file it has open, so with several files open you can see which one to focus. Rhino 9 titles, new models and Rhinos opened from a file are all named.
