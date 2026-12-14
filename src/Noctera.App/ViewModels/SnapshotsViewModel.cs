@@ -26,6 +26,8 @@ public sealed class SnapshotsViewModel : ObservableObject
         MoreSpaceCommand = new RelayCommand(() => StepBudget(+1), () => S.BudgetGb < Budgets[^1]);
         LessSpaceCommand = new RelayCommand(() => StepBudget(-1), () => S.BudgetGb > Budgets[0]);
         OpenRootCommand = new RelayCommand(() => Open(_service.Store.Root), () => !_demo);
+        AddFilesCommand = new RelayCommand(AddFiles);
+        Intervals = AutoSaveIntervals.Minutes.Select(m => new IntervalItem(m, this)).ToList();
         Refresh();
     }
 
@@ -69,6 +71,24 @@ public sealed class SnapshotsViewModel : ObservableObject
     public ICommand LessSpaceCommand { get; }
     public ICommand OpenRootCommand { get; }
 
+    // Auto-save: chosen files copied on an interval, and straight away when an app looks like it may crash.
+    public ObservableCollection<FolderItem> AutoFiles { get; } = [];
+    public bool HasAutoFiles => AutoFiles.Count > 0;
+    public IReadOnlyList<IntervalItem> Intervals { get; }
+    public int IntervalMinutes
+    {
+        get => AutoSaveIntervals.Normalize(S.IntervalMinutes);
+        set => _service.Update(S with { IntervalMinutes = AutoSaveIntervals.Normalize(value) });
+    }
+    public bool CrashGuard { get => S.CrashGuard; set => _service.Update(S with { CrashGuard = value }); }
+    public string AutoSummary => AutoFiles.Count == 0
+        ? "Choose the files you're working on. Noctera copies them on a timer, like Rhino's AutoSave, and skips a copy when nothing changed."
+        : $"{Format.Count(AutoFiles.Count)} {(AutoFiles.Count == 1 ? "file is" : "files are")} copied every {IntervalText(IntervalMinutes)} while {(AutoFiles.Count == 1 ? "it changes" : "they change")}.";
+    public string GuardText => _service.LastGuard is { } g ? "Last copy: " + g : "Nothing unusual so far.";
+    public ICommand AddFilesCommand { get; }
+
+    public static string IntervalText(int minutes) => minutes == 60 ? "hour" : $"{minutes} minutes";
+
     public void Open()
     {
         if (_demo) { Refresh(); return; }
@@ -90,6 +110,9 @@ public sealed class SnapshotsViewModel : ObservableObject
         Folders.Clear();
         foreach (var f in S.Folders) Folders.Add(new FolderItem(f, "REMOVE", () => _service.Update(S with { Folders = S.Folders.Where(x => x != f).ToList() })));
         Raise(nameof(NoSuggestions));
+        AutoFiles.Clear();
+        foreach (var f in S.AutoSaveFiles) AutoFiles.Add(new FolderItem(f, "REMOVE", () => _service.Update(S with { AutoSaveFiles = S.AutoSaveFiles.Where(x => x != f).ToList() })));
+        foreach (var i in Intervals) i.Refresh();
 
         var files = _service.Store.List();
         Files.Clear();
@@ -100,7 +123,8 @@ public sealed class SnapshotsViewModel : ObservableObject
             : S.Folders.Count == 0 && !S.Everywhere ? "On, but nothing is chosen yet. Turn on All my projects, or add a folder."
             : $"On. {copies} copies of {Format.Count(files.Count).ToLowerInvariant()} files, using {Format.Bytes(size)}.";
 
-        foreach (var n in new[] { nameof(Enabled), nameof(Everywhere), nameof(OnlyMine), nameof(FoldersHeading), nameof(EverywhereText), nameof(NoSuggestions), nameof(HasFolders), nameof(HasFiles), nameof(RootText), nameof(BudgetText), nameof(Summary) }) Raise(n);
+        foreach (var n in new[] { nameof(Enabled), nameof(Everywhere), nameof(OnlyMine), nameof(FoldersHeading), nameof(EverywhereText), nameof(NoSuggestions), nameof(HasFolders), nameof(HasFiles), nameof(RootText), nameof(BudgetText), nameof(Summary),
+                     nameof(HasAutoFiles), nameof(IntervalMinutes), nameof(CrashGuard), nameof(AutoSummary), nameof(GuardText) }) Raise(n);
         CommandManager.InvalidateRequerySuggested();
     }
 
@@ -119,6 +143,18 @@ public sealed class SnapshotsViewModel : ObservableObject
             Error = $"Could not delete the copies of {file.Name}: {e.Message}";
         }
         Refresh();
+    }
+
+    private void AddFiles()
+    {
+        if (_demo) { Message = "Demo mode: files are not added."; return; }
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Choose the files you're working on", Multiselect = true };
+        if (dialog.ShowDialog() != true) return;
+        var chosen = dialog.FileNames.Where(f => !IsInside(f, _service.Store.Root)).ToList();
+        if (chosen.Count == 0) { Error = "Those are copies Noctera made. Choose your own files."; return; }
+        Error = null;
+        _service.Update(S with { AutoSaveFiles = S.AutoSaveFiles.Concat(chosen).Distinct(StringComparer.OrdinalIgnoreCase).ToList() });
+        Message = $"Copying {(chosen.Count == 1 ? Path.GetFileName(chosen[0]) : $"{chosen.Count} files")} every {IntervalText(IntervalMinutes)} while {(chosen.Count == 1 ? "it changes" : "they change")}.";
     }
 
     private void AddFolder()
@@ -201,6 +237,19 @@ public sealed class SnapshotsViewModel : ObservableObject
         Directory.CreateDirectory(folder);
         Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
     }
+}
+
+/// <summary>One auto-save interval choice: 5, 10, 15, 30 minutes or an hour.</summary>
+public sealed class IntervalItem(int minutes, SnapshotsViewModel owner) : ObservableObject
+{
+    public string Label { get; } = minutes == 60 ? "1 HR" : $"{minutes} MIN";
+    public string Name { get; } = minutes == 60 ? "Every hour" : $"Every {minutes} minutes";
+    public bool IsSelected
+    {
+        get => owner.IntervalMinutes == minutes;
+        set { if (value) owner.IntervalMinutes = minutes; }
+    }
+    public void Refresh() => Raise(nameof(IsSelected));
 }
 
 public sealed class FolderItem(string path, string action, Action run)

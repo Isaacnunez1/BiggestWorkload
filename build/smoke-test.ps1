@@ -327,6 +327,15 @@ Toggle-Box $root 'Only files I work on switch'
 Toggle-Box $root 'Wherever I save switch'
 Start-Sleep -Seconds 1
 Save-Shot $p 'snapshots-everywhere'
+# Auto-save: the demo's two chosen files, every 10 minutes; the crash guard's last copy; a new interval.
+Expect-Text $root 'Two files are copied every 10 minutes while they change.'
+Expect-Contains $root 'Rhino had been working much longer than usual'
+Select-Item $root 'Every 5 minutes'
+Start-Sleep -Milliseconds 500
+Expect-Text $root 'Two files are copied every 5 minutes while they change.'
+Show-Element $root 'Crash guard switch'
+Save-Shot $p 'auto-save'
+Select-Item $root 'Every 10 minutes'
 
 # Start-up apps: turning one off is a restore point; all-users ones explain they need Task Manager.
 Go $root 'Your PC' 'Start-up apps'
@@ -392,7 +401,13 @@ Toggle-Box $root 'Install AMD SMBus'
 Click-Button $root 'Install selected drivers'
 Start-Sleep -Seconds 5
 Save-Shot $p 'drivers-installed'
-# NVIDIA: the demo card's driver (560.94) is older than NVIDIA's newest, so one click updates it.
+# NVIDIA: the demo card's driver (560.94) is older than NVIDIA's newest Game Ready, so one click updates it.
+# The step before (Files) left the Creative side on, which points Drivers at Studio: start from Gaming.
+Select-Item $root 'Gaming side'
+Start-Sleep -Seconds 1
+Go $root 'Your PC' 'Drivers'
+Start-Sleep -Seconds 3
+Expect-Contains $root 'New: GeForce Game Ready Driver 572.83'
 Click-Button $root 'Update NVIDIA driver'
 Start-Sleep -Seconds 4
 Save-Shot $p 'drivers-nvidia-updated'

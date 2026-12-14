@@ -22,6 +22,12 @@ public sealed record SnapshotSettings
     public string? Root { get; init; }
     /// <summary>The most space snapshots may take, in GB. The oldest go first; the newest of each file never does.</summary>
     public int BudgetGb { get; init; } = 25;
+    /// <summary>Files the person is working on, copied every <see cref="IntervalMinutes"/> while they change.</summary>
+    public List<string> AutoSaveFiles { get; init; } = [];
+    /// <summary>How often the chosen files are copied: 5, 10, 15, 30 or 60 minutes.</summary>
+    public int IntervalMinutes { get; init; } = 10;
+    /// <summary>A copy straight away when a creative app looks like it may crash (hung, a long operation, memory, heat).</summary>
+    public bool CrashGuard { get; init; } = true;
 }
 
 /// <summary>Which files are project files worth keeping, and which are temporary or the apps' own backups.</summary>
@@ -138,7 +144,8 @@ public sealed class SnapshotStore(string root)
     /// Copies the file. Saves within ten minutes of the last copy replace it, so each ten minutes keeps its latest save.
     /// A file the app is still writing is reported Busy, to be tried again shortly.
     /// </summary>
-    public async Task<SnapshotOutcome> TakeAsync(string source, DateTime now, CancellationToken ct = default)
+    /// <param name="keep">Keep this copy even if another was taken minutes ago (auto-save and crash-guard copies).</param>
+    public async Task<SnapshotOutcome> TakeAsync(string source, DateTime now, CancellationToken ct = default, bool keep = false)
     {
         var info = new FileInfo(source);
         if (!info.Exists) return SnapshotOutcome.Missing;
@@ -170,7 +177,7 @@ public sealed class SnapshotStore(string root)
 
         await File.WriteAllTextAsync(stamp, written, ct);
         var previous = Versions(folder).Where(v => v.Path != target).FirstOrDefault();
-        if (previous is not null && now - previous.TakenAt < Burst && now >= previous.TakenAt)
+        if (!keep && previous is not null && now - previous.TakenAt < Burst && now >= previous.TakenAt)
         {
             File.Delete(previous.Path);
             return SnapshotOutcome.Replaced;

@@ -26,6 +26,11 @@ public sealed class SnapshotService : IDisposable
     private readonly HashSet<string> _mine = new(StringComparer.OrdinalIgnoreCase);
     private (DateTime At, List<string> Names) _recent = (DateTime.MinValue, []);
     private bool _working;
+    // Auto-save: when each chosen file was last copied on the interval; copies the crash guard asked for.
+    private readonly Dictionary<string, DateTime> _autoSaved = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _keepNow = new(StringComparer.OrdinalIgnoreCase);
+    private readonly CrashGuard _guard = new();
+    private readonly CrashSampler _sampler = new();
 
     internal SnapshotService(SnapshotSettingsStore settingsStore, bool demo, string demoRoot)
     {
@@ -39,12 +44,21 @@ public sealed class SnapshotService : IDisposable
     public SnapshotSettings Settings { get; private set; }
     public SnapshotStore Store => new(_demo ? _demoRoot : Settings.Root ?? SnapshotStore.DefaultRoot);
     public string? LastActivity { get; private set; }
+    /// <summary>The crash guard's last copy, e.g. "14:32 · Rhino stopped responding: copied Pavilion facade.3dm".</summary>
+    public string? LastGuard { get; private set; }
     /// <summary>Raised on the UI thread when copies are taken or settings change.</summary>
     public event Action? Changed;
 
     public void Start()
     {
-        if (_demo) { DemoSnapshots.Create(_demoRoot); Settings = DemoSnapshots.Settings; Changed?.Invoke(); return; }
+        if (_demo)
+        {
+            DemoSnapshots.Create(_demoRoot);
+            Settings = DemoSnapshots.Settings;
+            LastGuard = $"{DateTime.Now.AddMinutes(-26):HH:mm} · Rhino had been working much longer than usual: copied Pavilion facade.3dm and Rhino's AutoSave.";
+            Changed?.Invoke();
+            return;
+        }
         Rewatch();
         _timer.Start();
     }
@@ -226,10 +240,56 @@ public sealed class SnapshotService : IDisposable
         lock (_pending) _pending[path] = (DateTime.Now.AddSeconds(5), 0); // wait for the save to finish
     }
 
+    /// <summary>
+    /// Called with each list of running programs (on the watcher's thread). When a creative app shows a sign that often
+    /// comes before a crash, the chosen files and the app's own newest autosave are copied straight away.
+    /// </summary>
+    public void Watch(IReadOnlyList<Noctera.Core.WorkModes.RunningProcess> running, bool heatThrottling)
+    {
+        if (_demo || !Settings.CrashGuard) return;
+        var (apps, system) = _sampler.Sample(running, heatThrottling);
+        if (apps.Count == 0) return;
+        foreach (var e in _guard.Feed(DateTime.Now, apps, system))
+        {
+            var files = Settings.AutoSaveFiles.Where(File.Exists).ToList();
+            var names = files.Select(f => Path.GetFileName(f)).ToList();
+            if (CrashSampler.NewestAutosave(e.App) is { } autosave) { files.Add(autosave); names.Add($"{e.App}'s AutoSave"); }
+            System.Diagnostics.Debug.WriteLine($"Crash guard: {e.Why}; copying {files.Count} file(s)");
+            if (files.Count == 0) continue;
+            lock (_pending)
+                foreach (var f in files)
+                {
+                    _pending[f] = (DateTime.Now, 0);
+                    _keepNow.Add(f);
+                }
+            LastGuard = $"{e.At:HH:mm} · {e.Why}: copied {string.Join(" and ", names)}.";
+            _timer.Dispatcher.BeginInvoke(() => Changed?.Invoke());
+        }
+    }
+
+    /// <summary>Queues each chosen file whose interval has come round. Unchanged files are skipped when copied.</summary>
+    private void QueueAutoSaves()
+    {
+        var now = DateTime.Now;
+        foreach (var f in Settings.AutoSaveFiles)
+        {
+            if (_autoSaved.TryGetValue(f, out var last) && !AutoSaveIntervals.IsDue(last, now, Settings.IntervalMinutes)) continue;
+            if (!_autoSaved.ContainsKey(f)) { _autoSaved[f] = now; continue; } // the first copy comes one interval after choosing
+            _autoSaved[f] = now;
+            if (!File.Exists(f)) continue;
+            lock (_pending)
+            {
+                _pending[f] = (now, 0);
+                _keepNow.Add(f);
+            }
+        }
+    }
+
     private async Task WorkAsync()
     {
         if (_working) return;
         CheckPlaces();
+        QueueAutoSaves();
         _working = true;
         try
         {
@@ -239,19 +299,22 @@ public sealed class SnapshotService : IDisposable
             var took = false;
             foreach (var path in due)
             {
-                if (NeedsOwnerCheck(path) && !IsKnownMine(path) && !await Task.Run(() => WorkedOnHere(path)))
+                bool keep;
+                lock (_pending) keep = _keepNow.Contains(path);
+                // Files the person chose themselves are theirs, wherever they are.
+                if (!keep && NeedsOwnerCheck(path) && !IsKnownMine(path) && !await Task.Run(() => WorkedOnHere(path)))
                 {
                     lock (_pending) _pending.Remove(path); // a colleague's save on the shared drive
                     continue;
                 }
                 SnapshotOutcome outcome;
-                try { outcome = await store.TakeAsync(path, DateTime.Now); }
+                try { outcome = await store.TakeAsync(path, DateTime.Now, keep: keep); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { outcome = SnapshotOutcome.Busy; }
                 lock (_pending)
                 {
                     var tries = _pending.TryGetValue(path, out var p) ? p.Tries : 0;
                     if (outcome == SnapshotOutcome.Busy && tries < 40) _pending[path] = (DateTime.Now.AddSeconds(15), tries + 1);
-                    else _pending.Remove(path);
+                    else { _pending.Remove(path); _keepNow.Remove(path); }
                 }
                 if (outcome is SnapshotOutcome.Taken or SnapshotOutcome.Replaced)
                 {
@@ -359,6 +422,7 @@ internal static class DemoSnapshots
     {
         Enabled = true,
         Folders = [@"C:\Users\you\Documents\Rhino projects", @"C:\Users\you\Documents\ZBrush"],
+        AutoSaveFiles = [@"C:\Users\you\Documents\Rhino projects\Pavilion facade.3dm", @"C:\Users\you\Documents\Rhino projects\Pavilion facade.gh"],
     };
 
     public static void Create(string root)

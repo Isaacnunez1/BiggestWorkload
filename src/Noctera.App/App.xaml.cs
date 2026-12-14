@@ -114,6 +114,8 @@ public partial class App : Application
             services.Sessions.Tick(services.IsDemo ? running.Where(r => r.Pid != ProcessWatcher.DemoGamePid).ToList() : running);
             // Steady Wi-Fi: only while a game is being played, and only when the person turned it on.
             services.Network.SteadyWifi(settings.Current.SteadyWifi && services.Sessions.Playing is not null);
+            // Crash guard: a copy of the work when a creative app looks like it may crash.
+            services.Snapshots.Watch(running, services.HeatWatch.Latest is { Level: >= Noctera.Core.Sensors.HeatLevel.Throttling } h && DateTimeOffset.Now - h.At < TimeSpan.FromMinutes(2));
         };
         services.Watcher.Start();
         // Heat alerts: one note when the PC gets too hot, another only if it gets clearly worse. Clicking it opens Heat check.
