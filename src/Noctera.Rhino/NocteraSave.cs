@@ -67,6 +67,8 @@ namespace NocteraSave
         private static readonly HashSet<uint> CrashDirty = new HashSet<uint>();
         private static readonly Dictionary<uint, DateTime> LastCopy = new Dictionary<uint, DateTime>();
         private static readonly Queue<string> Pending = new Queue<string>();
+        // Models never saved, and the name each one's copies go under: "Untitled.3dm", "Untitled 2.3dm"…
+        private static readonly Dictionary<uint, string> Labels = new Dictionary<uint, string>();
         private static FileSystemWatcher _watcher;
         private static System.Threading.Timer _poll;
         private static DateTime _lastBeat = DateTime.MinValue;
@@ -75,6 +77,82 @@ namespace NocteraSave
         private static string Folder => _folder ?? (_folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Noctera", "Rhino"));
         private static string Requests => Path.Combine(Folder, "requests");
         private static string Copies => Path.Combine(Folder, "copies");
+        private static string Renames => Path.Combine(Folder, "renames");
+        private static string Untitled => Path.Combine(Folder, "untitled");
+        private static int Pid => System.Diagnostics.Process.GetCurrentProcess().Id;
+
+        /// <summary>
+        /// The name a model's copies go under: its file name, or for a model never saved, "Untitled.3dm", "Untitled 2.3dm"…
+        /// so two new models, in this Rhino or another, never share one list. Each Rhino claims its names with a small
+        /// file, given up when the model is saved or closed, or when that Rhino is gone.
+        /// </summary>
+        public static string LabelFor(RhinoDoc doc)
+        {
+            if (!string.IsNullOrEmpty(doc.Path)) return string.IsNullOrEmpty(doc.Name) ? Path.GetFileName(doc.Path) : doc.Name;
+            var serial = doc.RuntimeSerialNumber;
+            lock (Labels)
+            {
+                if (Labels.TryGetValue(serial, out var known)) return known;
+                var me = Pid.ToString(CultureInfo.InvariantCulture) + " " + serial.ToString(CultureInfo.InvariantCulture);
+                try
+                {
+                    Directory.CreateDirectory(Untitled);
+                    for (var n = 1; n < 100; n++)
+                    {
+                        var label = n == 1 ? "Untitled.3dm" : "Untitled " + n.ToString(CultureInfo.InvariantCulture) + ".3dm";
+                        if (Labels.ContainsValue(label)) continue;
+                        var claim = Path.Combine(Untitled, label + ".txt");
+                        if (File.Exists(claim))
+                        {
+                            var owner = File.ReadAllText(claim).Split(' ');
+                            if (owner.Length > 0 && int.TryParse(owner[0], out var pid) && pid != Pid && Alive(pid)) continue;
+                        }
+                        File.WriteAllText(claim, me);
+                        Labels[serial] = label;
+                        return label;
+                    }
+                }
+                catch (Exception) { }
+                return "Untitled.3dm";
+            }
+        }
+
+        private static bool Alive(int pid)
+        {
+            try { using (var p = System.Diagnostics.Process.GetProcessById(pid)) return !p.HasExited; }
+            catch (Exception) { return false; }
+        }
+
+        private static void Release(uint serial)
+        {
+            lock (Labels)
+            {
+                if (!Labels.TryGetValue(serial, out var label)) return;
+                Labels.Remove(serial);
+                try { File.Delete(Path.Combine(Untitled, label + ".txt")); } catch (Exception) { }
+            }
+        }
+
+        /// <summary>
+        /// A model never saved was just saved under a name: tell Noctera, which moves its Untitled copies under that name,
+        /// in order, so its history stays one list (Untitled_003 becomes Pavilion_003, the next copy Pavilion_004).
+        /// </summary>
+        private static void Named(uint serial, string path)
+        {
+            if (string.IsNullOrEmpty(path)) return;
+            string label;
+            lock (Labels) if (!Labels.TryGetValue(serial, out label)) return;
+            try
+            {
+                Directory.CreateDirectory(Renames);
+                var id = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+                File.WriteAllText(Path.Combine(Renames, id + ".part"), "from: " + label + "\nto: " + path + "\n");
+                File.Move(Path.Combine(Renames, id + ".part"), Path.Combine(Renames, id + ".txt"));
+                RhinoApp.WriteLine("Noctera: the copies of " + label + " now go under " + Path.GetFileName(path) + ".");
+            }
+            catch (Exception e) { RhinoApp.WriteLine("Noctera Save could not move the copies of " + label + ": " + e.Message); }
+            Release(serial);
+        }
         private static string Beat => Path.Combine(Folder, $"plugin-{System.Diagnostics.Process.GetCurrentProcess().Id}.txt");
         private static string Runtime =>
 #if NET48
@@ -94,8 +172,18 @@ namespace NocteraSave
             RhinoDoc.ReplaceRhinoObject += (s, e) => MarkDirty(e.Document);
             RhinoDoc.ModifyObjectAttributes += (s, e) => MarkDirty(e.Document);
             RhinoDoc.LayerTableEvent += (s, e) => MarkDirty(e.Document);
-            RhinoDoc.EndSaveDocument += (s, e) => { if (!e.ExportSelected && e.Document != null) lock (Dirty) { Dirty.Remove(e.Document.RuntimeSerialNumber); CrashDirty.Remove(e.Document.RuntimeSerialNumber); } };
-            RhinoDoc.CloseDocument += (s, e) => { if (e.Document != null) lock (Dirty) { Dirty.Remove(e.Document.RuntimeSerialNumber); CrashDirty.Remove(e.Document.RuntimeSerialNumber); LastCopy.Remove(e.Document.RuntimeSerialNumber); } };
+            RhinoDoc.EndSaveDocument += (s, e) =>
+            {
+                if (e.ExportSelected || e.Document == null) return;
+                lock (Dirty) { Dirty.Remove(e.Document.RuntimeSerialNumber); CrashDirty.Remove(e.Document.RuntimeSerialNumber); }
+                Named(e.Document.RuntimeSerialNumber, string.IsNullOrEmpty(e.FileName) ? e.Document.Path : e.FileName);
+            };
+            RhinoDoc.CloseDocument += (s, e) =>
+            {
+                if (e.Document == null) return;
+                lock (Dirty) { Dirty.Remove(e.Document.RuntimeSerialNumber); CrashDirty.Remove(e.Document.RuntimeSerialNumber); LastCopy.Remove(e.Document.RuntimeSerialNumber); }
+                Release(e.Document.RuntimeSerialNumber);
+            };
             RhinoDoc.EndOpenDocument += (s, e) => _lastBeat = DateTime.MinValue;
             Command.BeginCommand += BeforeCommand;
             RhinoApp.Idle += OnIdle;
@@ -132,6 +220,7 @@ namespace NocteraSave
             _poll?.Dispose();
             _watcher?.Dispose();
             try { File.Delete(Beat); } catch (Exception) { }
+            lock (Labels) foreach (var serial in Labels.Keys.ToList()) Release(serial);
         }
 
         private static void MarkDirty(RhinoDoc doc)
@@ -239,7 +328,7 @@ namespace NocteraSave
                     RhinoApp.WriteLine("Noctera Save could not write a copy of this model.");
                     return false;
                 }
-                var name = string.IsNullOrEmpty(doc.Name) ? "Untitled.3dm" : doc.Name;
+                var name = LabelFor(doc);
                 var note = new StringBuilder()
                     .Append("source: ").Append(doc.Path ?? "").Append('\n')
                     .Append("name: ").Append(name).Append('\n')
@@ -282,7 +371,7 @@ namespace NocteraSave
                     .Append("runtime: ").Append(Runtime).Append('\n');
                 foreach (var doc in OpenDocs())
                     if (!string.IsNullOrEmpty(doc.Path)) sb.Append("doc: ").Append(doc.Path).Append('\n');
-                    else sb.Append("new: ").Append(string.IsNullOrEmpty(doc.Name) ? "Untitled.3dm" : doc.Name).Append('\n');
+                    else sb.Append("new: ").Append(LabelFor(doc)).Append('\n');
                 File.WriteAllText(Beat + ".part", sb.ToString());
                 if (File.Exists(Beat)) File.Delete(Beat);
                 File.Move(Beat + ".part", Beat);

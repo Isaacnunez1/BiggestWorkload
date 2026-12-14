@@ -99,6 +99,29 @@ public class SnapshotTests : IDisposable
     }
 
     [Fact]
+    public void A_new_model_saved_under_a_name_keeps_its_copies_in_order()
+    {
+        var untitled = Path.Combine(_store.Root, "Rhino (not saved yet)", "Untitled 2.3dm");
+        for (var i = 1; i <= 3; i++)
+        {
+            var copy = Path.Combine(_dir, $"c{i}.3dm");
+            File.WriteAllText(copy, $"v{i}");
+            _store.Adopt(untitled, copy, T0.AddMinutes(5 * i));
+        }
+        var pavilion = Path.Combine(_projects, "Pavilion.3dm");
+        Assert.Equal(3, _store.MoveCopies(untitled, pavilion));
+        var file = Assert.Single(_store.List());
+        Assert.Equal(pavilion, file.Source);
+        Assert.Equal(["Pavilion_003.3dm", "Pavilion_002.3dm", "Pavilion_001.3dm"], file.Versions.Select(v => Path.GetFileName(v.Path)));
+        Assert.Equal("v1", File.ReadAllText(file.Versions[2].Path));
+        Assert.Equal(T0.AddMinutes(15), file.Versions[0].TakenAt);
+        // The next copy goes on from there.
+        File.WriteAllText(pavilion, "v4");
+        _store.TakeAsync(pavilion, T0.AddMinutes(20)).GetAwaiter().GetResult();
+        Assert.Equal("Pavilion_004.3dm", Path.GetFileName(_store.List()[0].Versions[0].Path));
+    }
+
+    [Fact]
     public void The_copies_folder_holds_only_copies()
     {
         var file = Path.Combine(_projects, "Pavilion.3dm");

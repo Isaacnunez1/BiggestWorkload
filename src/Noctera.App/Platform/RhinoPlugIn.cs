@@ -13,7 +13,7 @@ namespace Noctera.App.Platform;
 /// </summary>
 public static class RhinoPlugIn
 {
-    public const string Version = "1.2.1";
+    public const string Version = "1.3.0";
     private const string Id = "{5B7E1C2A-93D4-4F6E-8A21-0C6D9E4B7F31}";
     private static string Roaming => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
     private static string Home => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Noctera", "Rhino");

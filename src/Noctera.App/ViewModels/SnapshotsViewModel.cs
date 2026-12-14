@@ -109,7 +109,7 @@ public sealed class SnapshotsViewModel : ObservableObject
             : running.FirstOrDefault() is { } r ? $"Connected to Rhino {r.Rhino}. {heavy}"
             : _rhinoAdded && System.Diagnostics.Process.GetProcessesByName("Rhino").Length > 0 ? "Added. Close Rhino and open it again to finish."
             : _rhinoAdded ? $"Added to Rhino {Versions(_rhinos)}. It starts with Rhino. {heavy}"
-            : _rhinoOlder ? "A newer plug-in is ready: it copies models you haven't saved yet, even new ones, and numbers each copy. Close Rhino, click Update, then open Rhino again."
+            : _rhinoOlder ? "A newer plug-in is ready: when you first save a new model, its Untitled copies move under its name, and each new model gets its own list. Close Rhino, click Update, then open Rhino again."
             : !_demo && !RhinoPlugIn.IsCarried ? "This copy of Noctera was built without the Rhino plug-in."
             : $"A small plug-in for Rhino {Versions(_rhinos)} lets Noctera copy work you haven't saved yet, even a new model that has no name, and save a crash backup just before heavy commands like Booleans and Make2D. Uninstalling Noctera takes it out of Rhino too.";
         foreach (var n in new[] { nameof(HasRhino), nameof(CanAddToRhino), nameof(RhinoTitle), nameof(RhinoText), nameof(AddToRhinoText) }) Raise(n);

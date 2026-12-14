@@ -1,3 +1,4 @@
+• When you first save a new Rhino model, its Untitled copies move under its name in order (Untitled_003 becomes Pavilion_003, and the next copy is Pavilion_004), crash backups too. Each new model gets its own list (Untitled, Untitled 2…). Needs Rhino plug-in 1.3.0: close Rhino and click Update.
 • The Rhino plug-in is now registered with Rhino the way plug-in installers do, from Noctera's own folder, so Rhino's Package Manager no longer removes it each time Rhino starts. Close Rhino, click Update on the Auto-save page, then open Rhino.
 • Rhino plug-in 1.2.1: if the plug-in that set itself up had turned Rhino's own AutoSave off, Update turns it back on. Close Rhino before you click Update.
 • Auto-save says what it's doing with each open file: "No changes since Pavilion_001 at 15:42" when nothing has changed, so a file left open never looks stuck.

@@ -72,4 +72,16 @@ public class RhinoLinkTests : IDisposable
         Assert.True(c.Crash);
         Assert.Equal(RhinoLink.NotSaved(@"C:\Snapshots", "Untitled.3dm"), RhinoLink.SourceFor(c, @"C:\Snapshots"));
     }
+
+    [Fact]
+    public void A_model_named_for_the_first_time_is_read_back()
+    {
+        var dir = Path.Combine(_dir, "renames");
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "a.txt"), "from: Untitled.3dm\nto: D:\\Work\\Pavilion.3dm\n");
+        File.WriteAllText(Path.Combine(dir, "b.part"), "from: Untitled 2.3dm\n"); // still being written
+        var r = Assert.Single(RhinoLink.Renamed(_dir));
+        Assert.Equal("Untitled.3dm", r.From);
+        Assert.Equal(@"D:\Work\Pavilion.3dm", r.To);
+    }
 }

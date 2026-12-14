@@ -203,6 +203,32 @@ public sealed class SnapshotStore(string root)
         return SnapshotOutcome.Taken;
     }
 
+    /// <summary>
+    /// Moves every copy of <paramref name="from"/> (a model never saved) under <paramref name="to"/>, its first name, oldest
+    /// first and numbered after any copies <paramref name="to"/> already has: Untitled_001…003 become Pavilion_001…003, and
+    /// the next copy is Pavilion_004. Each copy keeps its time. Returns how many moved.
+    /// </summary>
+    public int MoveCopies(string from, string to)
+    {
+        var folder = FolderFor(from);
+        if (!Directory.Exists(folder)) return 0;
+        var versions = Versions(folder, ReadSource(folder) ?? from).OrderBy(v => v.TakenAt).ToList();
+        var target = FolderFor(to);
+        Directory.CreateDirectory(target);
+        WriteSource(target, to);
+        var extension = Path.GetExtension(to) is { Length: > 0 } e ? e : ".3dm";
+        var moved = 0;
+        foreach (var v in versions)
+        {
+            File.Move(v.Path, NextName(target, to, extension));
+            moved++;
+        }
+        if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
+        foreach (var kind in new[] { "source", "last-write" })
+            if (File.Exists(Note(folder, kind)) && !Directory.Exists(folder)) File.Delete(Note(folder, kind));
+        return moved;
+    }
+
     /// <summary>"Tower_001.3dm", then one past the highest number in the folder, so a number is never used twice.</summary>
     public static string NextName(string folder, string source, string extension)
     {

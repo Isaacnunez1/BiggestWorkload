@@ -97,6 +97,28 @@ public static class RhinoLink
         return found.OrderBy(c => c.At).ToList();
     }
 
+    /// <summary>A model never saved was saved under a name: its copies, listed under <see cref="From"/>, move to <see cref="To"/>.</summary>
+    public sealed record Rename(string File, string From, string To);
+
+    /// <summary>Models the plug-in saw get their first name, oldest first.</summary>
+    public static IReadOnlyList<Rename> Renamed(string folder)
+    {
+        var dir = Path.Combine(folder, "renames");
+        if (!Directory.Exists(dir)) return [];
+        var found = new List<(Rename R, DateTime At)>();
+        foreach (var note in Directory.EnumerateFiles(dir, "*.txt"))
+        {
+            try
+            {
+                var l = Parse(File.ReadAllText(note));
+                if (l["from"].FirstOrDefault() is { Length: > 0 } from && l["to"].FirstOrDefault() is { Length: > 0 } to)
+                    found.Add((new Rename(note, from, to), File.GetLastWriteTimeUtc(note)));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        return found.OrderBy(f => f.At).Select(f => f.R).ToList();
+    }
+
     /// <summary>
     /// The file a copy belongs to. A model that was never saved has no path: its copies are kept under
     /// "Rhino (not saved yet)" in the snapshot folder, by name, so they still show in Your projects.

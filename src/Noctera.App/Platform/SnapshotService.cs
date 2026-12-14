@@ -200,6 +200,28 @@ public sealed class SnapshotService : IDisposable
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
+    /// <summary>
+    /// A Rhino model never saved got its first name: its Untitled copies and crash backups move under that name, so its
+    /// history is one list. Runs after waiting copies are taken in, so a copy made just before the save moves too.
+    /// </summary>
+    private bool MoveNamedCopies(SnapshotStore store, SnapshotStore crashStore)
+    {
+        var took = false;
+        foreach (var r in RhinoLink.Renamed(RhinoFolder))
+        {
+            try
+            {
+                var moved = store.MoveCopies(RhinoLink.NotSaved(store.Root, r.From), r.To)
+                    + crashStore.MoveCopies(RhinoLink.NotSaved(store.Root, r.From), r.To);
+                File.Delete(r.File);
+                if (moved > 0) LastActivity = $"Moved {moved} copies of {r.From} under {Path.GetFileName(r.To)}.";
+                took |= moved > 0;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // a copy in use: next time
+        }
+        return took;
+    }
+
     /// <summary>Moves copies the Rhino plug-in made into the snapshot store.</summary>
     private bool AdoptRhinoCopies(SnapshotStore store, SnapshotStore crashStore)
     {
@@ -227,7 +249,7 @@ public sealed class SnapshotService : IDisposable
         {
             var store = Store;
             var crashStore = CrashStore;
-            var took = !_demo && await Task.Run(() => AdoptRhinoCopies(store, crashStore));
+            var took = !_demo && await Task.Run(() => AdoptRhinoCopies(store, crashStore) | MoveNamedCopies(store, crashStore));
             took |= await TakeDueAsync(_pending, store);
             took |= await TakeDueAsync(_crashPending, crashStore);
             if (DateTime.Now - _lastPrune > TimeSpan.FromHours(1) || took)

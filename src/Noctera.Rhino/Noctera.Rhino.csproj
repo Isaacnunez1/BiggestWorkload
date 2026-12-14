@@ -16,7 +16,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <Version>1.2.1</Version>
+    <Version>1.3.0</Version>
     <Company>Noctera</Company>
     <Product>Noctera Save</Product>
     <Description>Keeps copies of your Rhino models, unsaved work included, for Noctera's auto-save and crash guard.</Description>
