@@ -1431,7 +1431,21 @@
   "Game Ready driver {0}": "Controlador Game Ready {0}",
   "• Gaming and Creative: Noctera now has two sides. The first launch asks what you mostly use this PC for, and the switch at the top of the sidebar changes side in one click. Gaming has Play (Game mode, game settings, game reports, FPS history) and Network; Creative has Create (Work mode, your projects, recover) and Files (storage, duplicates). Your PC, with fixes, clean up, drivers, heat check and undo, is on both.": "• Juegos y Creativo: Noctera ahora tiene dos lados. La primera vez pregunta para qué usas sobre todo esta PC, y el selector arriba de la barra lateral cambia de lado con un clic. Juegos tiene Jugar (Modo juego, ajustes de juego, informes de juego, historial de FPS) y Red; Creativo tiene Crear (Modo trabajo, tus proyectos, recuperar) y Archivos (almacenamiento, duplicados). Tu PC, con correcciones, limpieza, controladores, control de calor y deshacer, está en los dos.",
   "• Two automatic work modes: Game mode starts by itself only for games, and Work mode only for creative apps. Roblox Studio, Unreal Editor and Unity count as creative; Discord, OBS and browsers start neither.": "• Dos modos automáticos: el Modo juego se activa solo con juegos, y el Modo trabajo solo con apps creativas. Roblox Studio, Unreal Editor y Unity cuentan como creativas; Discord, OBS y los navegadores no activan ninguno.",
-  "• Game Ready and Studio drivers follow your side. When the newest Studio driver is a little older than your Game Ready one, Drivers offers a one-click switch (a clean install), and the way back.": "• Los controladores Game Ready y Studio siguen tu lado. Cuando el Studio más nuevo es un poco más antiguo que tu Game Ready, Controladores ofrece cambiar con un clic (una instalación limpia), y volver."
+  "• Game Ready and Studio drivers follow your side. When the newest Studio driver is a little older than your Game Ready one, Drivers offers a one-click switch (a clean install), and the way back.": "• Los controladores Game Ready y Studio siguen tu lado. Cuando el Studio más nuevo es un poco más antiguo que tu Game Ready, Controladores ofrece cambiar con un clic (una instalación limpia), y volver.",
+  "{0} and {1} are both open": "{0} y {1} están abiertos",
+  "{0} and {1} are open": "{0} y {1} están abiertos",
+  "Which one goes first? Or share priority between them. Noctera remembers your answer for these apps.": "¿Cuál va primero? O reparte la prioridad entre ellos. Noctera recuerda tu respuesta para estas apps.",
+  "WHICH GOES FIRST?": "¿CUÁL VA PRIMERO?",
+  "SHARE BETWEEN THEM": "REPARTIR ENTRE ELLOS",
+  "SHARE BETWEEN THE TICKED ONES": "REPARTIR ENTRE LOS MARCADOS",
+  "{0} FIRST": "{0} PRIMERO",
+  "Ticked apps share priority": "Las apps marcadas reparten la prioridad",
+  "PRIORITY": "PRIORIDAD",
+  "{0} are open. {1} share priority.": "{0} están abiertos. {1} reparten la prioridad.",
+  "{0} are open. {1} goes first.": "{0} están abiertos. {1} va primero.",
+  "Open Noctera to choose which goes first, or to share priority.": "Abre Noctera para elegir cuál va primero, o para repartir la prioridad.",
+  "• Which goes first: when apps that start a work mode are open together, Rhino and Roblox say, Noctera asks which goes first, or shares priority between the ones you tick. It remembers the answer for those apps, and CHANGE on the mode page asks again.": "• Cuál va primero: cuando hay abiertas a la vez apps que activan un modo, por ejemplo Rhino y Roblox, Noctera pregunta cuál va primero, o reparte la prioridad entre las que marques. Recuerda la respuesta para esas apps, y CAMBIAR en la página del modo vuelve a preguntar.",
+  "• The FPS overlay is a quarter smaller, so it covers less of the game.": "• El indicador de FPS es una cuarta parte más pequeño, así tapa menos el juego."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",

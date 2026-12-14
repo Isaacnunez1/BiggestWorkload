@@ -74,6 +74,22 @@ function Select-Item($root, [string] $name) {
     $el.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
 }
 
+# A sidebar section on the side shown now, or hidden with the other side.
+function Expect-Shown($root, [string] $name) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
+    for ($i = 0; $i -lt 10; $i++) {
+        $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+        if ($el -and -not $el.Current.IsOffscreen) { return }
+        Start-Sleep -Milliseconds 300
+    }
+    throw "Expected '$name' to be shown."
+}
+function Expect-Hidden($root, [string] $name) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
+    $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+    if ($el -and -not $el.Current.IsOffscreen) { throw "Expected '$name' to be hidden." }
+}
+
 # Text that contains a phrase, for long messages with numbers in them.
 function Expect-Contains($root, [string] $part) {
     for ($i = 0; $i -lt 10; $i++) {
@@ -102,6 +118,8 @@ function Expect-Text($root, [string] $text) {
         if ($root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)) { return }
         Start-Sleep -Milliseconds 300
     }
+    $p.Refresh()
+    if ($p.HasExited) { throw "Noctera closed (code $($p.ExitCode)) while waiting for '$text'." }
     throw "Expected to see '$text' on screen."
 }
 
@@ -135,14 +153,23 @@ Expect-Text $root 'What do you mostly use this PC for?'
 Save-Shot $p 'home-doors'
 Click-Button $root 'Gaming door'
 Start-Sleep -Seconds 1
-Expect-Text $root 'Play'
+Expect-Shown $root 'Play'
 Save-Shot $p 'home-gaming'
 Select-Item $root 'Creative side'
 Start-Sleep -Seconds 1
-Expect-Text $root 'Create'
+Expect-Shown $root 'Create'
+Expect-Hidden $root 'Play'
 Save-Shot $p 'home-creative'
 Select-Item $root 'Gaming side'
 Start-Sleep -Milliseconds 500
+# The demo has Rhino and Roblox open together: Noctera asks which goes first, once for these two.
+Start-Sleep -Seconds 2
+Expect-Text $root 'Rhino and Roblox are both open'
+Save-Shot $p 'priority-question'
+Click-Button $root 'Rhino first'
+Start-Sleep -Seconds 2
+$askCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Share priority')
+if ($root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $askCond)) { throw 'The priority question is still showing after Rhino first.' }
 foreach ($place in @(@('Your PC', 'Fixes'), @('Your PC', 'Clean up'), @('Your PC', 'Undo changes'))) {
     Go $root $place[0] $place[1]
     Start-Sleep -Seconds 2
@@ -255,6 +282,18 @@ Save-Shot $p 'work-modes-off'
 Toggle-Box $root 'Work mode switch'
 Start-Sleep -Seconds 5
 Save-Shot $p 'work-modes-active'
+# Change which goes first: share priority between Rhino and Roblox, then give it back to Rhino alone.
+Expect-Contains $root 'Rhino goes first'
+Click-Button $root 'Change which goes first'
+Start-Sleep -Seconds 2
+Click-Button $root 'Share priority'
+Start-Sleep -Seconds 2
+Expect-Contains $root 'Rhino and Roblox share priority'
+Save-Shot $p 'work-modes-shared'
+Click-Button $root 'Change which goes first'
+Start-Sleep -Seconds 2
+Click-Button $root 'Rhino first'
+Start-Sleep -Seconds 2
 # The sample PC has three Rhino files open: focus the big one.
 Click-Button $root 'Focus Pavilion facade.3dm (1.2 GB)'
 Start-Sleep -Seconds 4

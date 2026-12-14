@@ -19,6 +19,9 @@ public sealed class NavSection(string key, string label, string subtitle, string
     public string Icon { get; } = icon;
     /// <summary>Shows a small gold dot: something here is waiting for the person.</summary>
     public bool NeedsAttention { get => _attention; set => Set(ref _attention, value); }
+    private bool _shown = true;
+    /// <summary>On the side the sidebar shows now (Home and Your PC always are).</summary>
+    public bool IsShown { get => _shown; set => Set(ref _shown, value); }
 }
 
 /// <summary>A sidebar section with several pages, shown as tabs along the top.</summary>

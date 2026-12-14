@@ -68,8 +68,8 @@ public sealed class FpsOverlay
         var area = SystemParameters.WorkArea;
         const double margin = 18;
         w.UpdateLayout();
-        var width = w.ActualWidth > 0 ? w.ActualWidth : 150;
-        var height = w.ActualHeight > 0 ? w.ActualHeight : 60;
+        var width = w.ActualWidth > 0 ? w.ActualWidth : 112;
+        var height = w.ActualHeight > 0 ? w.ActualHeight : 45;
         var corner = _corner();
         w.Left = corner is OverlayCorner.TopLeft or OverlayCorner.BottomLeft ? area.Left + margin : area.Right - width - margin;
         w.Top = corner is OverlayCorner.TopLeft or OverlayCorner.TopRight ? area.Top + margin : area.Bottom - height - margin;
@@ -112,6 +112,8 @@ public sealed class FpsOverlay
                 Background = new SolidColorBrush(Color.FromArgb(0xD9, 0x07, 0x07, 0x08)),
                 BorderBrush = new SolidColorBrush(Color.FromArgb(0x66, 0xC8, 0xB4, 0x8A)), BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(6), Padding = new Thickness(14, 8, 18, 10), Child = row,
+                // About three quarters of its first size: easy to read at a glance, less of the game covered.
+                LayoutTransform = new ScaleTransform(0.75, 0.75),
             },
         };
         w.SourceInitialized += (_, _) =>

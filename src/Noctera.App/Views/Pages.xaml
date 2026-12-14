@@ -144,6 +144,7 @@
     <!-- A big choice on Home: Gaming or Creative. Its icon path comes in Tag. -->
     <Style x:Key="DoorButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Height" Value="Auto" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
             <Setter.Value>
@@ -1609,6 +1610,19 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
+                </Border>
+
+                <!-- Several qualifying apps open: what goes first, and a way to choose again. -->
+                <Border Style="{StaticResource Card}" Padding="24,14" Margin="0,0,0,22"
+                        Visibility="{Binding DataContext.Priority.HasChoice, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="CHANGE" Style="{StaticResource LinkButton}" VerticalAlignment="Center" Margin="20,0,0,0"
+                                Command="{Binding DataContext.Priority.AskAgainCommand, RelativeSource={RelativeSource AncestorType=Window}}" AutomationProperties.Name="Change which goes first" />
+                        <StackPanel>
+                            <TextBlock Text="PRIORITY" Style="{StaticResource Eyebrow}" FontSize="10" />
+                            <TextBlock Text="{Binding DataContext.Priority.ChoiceText, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </DockPanel>
                 </Border>
 
                 <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,22" Visibility="{Binding HasWindows, Converter={StaticResource Visible}}">

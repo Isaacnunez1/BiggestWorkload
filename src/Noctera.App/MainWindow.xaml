@@ -52,6 +52,7 @@
                         <DataTemplate>
                             <Button x:Name="nav" Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                     CommandParameter="{Binding Key}" AutomationProperties.Name="{Binding Label}" Cursor="Hand" Margin="0,0,0,6"
+                                    Visibility="{Binding IsShown, Converter={StaticResource Visible}}"
                                     Style="{StaticResource ButtonBase}" HorizontalContentAlignment="Stretch">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
@@ -150,6 +151,35 @@
 
         <!-- Current page -->
         <ContentControl Grid.Column="1" Content="{Binding CurrentPage}" Focusable="False" />
+
+        <!-- Several apps that start a work mode are open: which goes first, or share it. Asked once per group of apps. -->
+        <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,28" Width="400"
+                Background="{StaticResource PanelSolid}" BorderBrush="{StaticResource HairlineStrong}" BorderThickness="1" CornerRadius="6" Padding="20,18"
+                Visibility="{Binding Priority.IsAsking, Converter={StaticResource Visible}}" AutomationProperties.Name="Priority choice">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="28" ShadowDepth="6" Opacity="0.55" Color="Black" />
+            </Border.Effect>
+            <StackPanel>
+                <TextBlock Text="WHICH GOES FIRST?" FontSize="11" Foreground="{StaticResource Gold}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Priority.Title}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource Text}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Priority.Text}" FontSize="13" Foreground="{StaticResource Muted}" Margin="0,6,0,10" TextWrapping="Wrap" LineHeight="19" />
+                <ItemsControl ItemsSource="{Binding Priority.Apps}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,6,0,0">
+                                <Button DockPanel.Dock="Right" Content="{Binding FirstText}" Style="{StaticResource SmallOutline}" Command="{Binding FirstCommand}"
+                                        AutomationProperties.Name="{Binding FirstName}" />
+                                <CheckBox DockPanel.Dock="Left" Style="{StaticResource GoldCheck}" IsChecked="{Binding Share}" Margin="0,0,12,0" VerticalAlignment="Center"
+                                          AutomationProperties.Name="{Binding ShareName}" ToolTip="Ticked apps share priority" />
+                                <TextBlock Text="{Binding Name}" Foreground="{StaticResource TextBright}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="{Binding Priority.ShareText}" Style="{StaticResource SmallPrimary}" Command="{Binding Priority.ShareCommand}" HorizontalAlignment="Left"
+                        Margin="0,14,0,0" AutomationProperties.Name="Share priority" />
+            </StackPanel>
+        </Border>
 
         <!-- Caption buttons -->
         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">

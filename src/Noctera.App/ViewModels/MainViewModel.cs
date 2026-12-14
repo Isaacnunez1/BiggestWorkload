@@ -30,6 +30,7 @@ public sealed class MainViewModel : ObservableObject
         Cleanup.TuneUp = TuneUp;
         Cleanup.Settings = settings;
         GameMode = new WorkModesViewModel(services, () => Overview.Profile, Noctera.Core.WorkModes.WorkModeKind.Gaming, settings, Navigate);
+        Priority = new PriorityViewModel(services.WorkModes);
         WorkModes = new WorkModesViewModel(services, () => Overview.Profile, Noctera.Core.WorkModes.WorkModeKind.Creative, settings, Navigate);
         Snapshots = new SnapshotsViewModel(services.Snapshots, services.IsDemo);
         StartupApps = new StartupAppsViewModel(services);
@@ -107,7 +108,7 @@ public sealed class MainViewModel : ObservableObject
         ];
         Overview.Findings.CollectionChanged += (_, _) => _allSections.First(x => x.Key == "pc").NeedsAttention = Overview.HasFindings;
         _side = settings.Current.Side == "Creative" ? Side.Creative : Side.Gaming;
-        Sections = [];
+        Sections = _allSections;
         ShowSide();
         ChooseSideCommand = new RelayCommand(p => ChooseSide(p as string == "Creative" ? Side.Creative : Side.Gaming));
 
@@ -136,6 +137,8 @@ public sealed class MainViewModel : ObservableObject
     public ProofViewModel Proof { get; }
     /// <summary>The Creative work mode page.</summary>
     public WorkModesViewModel WorkModes { get; }
+    /// <summary>"Rhino and Roblox are both open": which goes first.</summary>
+    public PriorityViewModel Priority { get; }
     /// <summary>The Gaming work mode page.</summary>
     public WorkModesViewModel GameMode { get; }
     public SettingsViewModel Settings { get; }
@@ -156,8 +159,8 @@ public sealed class MainViewModel : ObservableObject
     public DuplicatesViewModel Duplicates { get; }
     public SuggestionsViewModel Suggestions { get; }
     public ICommand NavigateCommand { get; }
-    /// <summary>The sidebar: Home, the chosen side's sections, then Your PC.</summary>
-    public ObservableCollection<NavSection> Sections { get; }
+    /// <summary>The sidebar: Home, the chosen side's sections, then Your PC. The other side's are hidden, not removed.</summary>
+    public IReadOnlyList<NavSection> Sections { get; }
     private readonly IReadOnlyList<NavSection> _allSections;
 
     // Which side the sidebar shows. Remembered; the first launch asks on Home.
@@ -185,8 +188,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void ShowSide()
     {
-        Sections.Clear();
-        foreach (var x in _allSections.Where(x => x.Side is null || x.Side == _side)) Sections.Add(x);
+        foreach (var x in _allSections) x.IsShown = x.Side is null || x.Side == _side;
     }
 
     public object CurrentPage { get => _current; private set => Set(ref _current, value); }

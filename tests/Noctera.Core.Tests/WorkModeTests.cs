@@ -390,4 +390,66 @@ public class WorkModeTests : IDisposable
         Assert.Equal(minecraft, GameDetector.IsGame(p));
         if (minecraft) Assert.Equal("Minecraft", GameDetector.NameOf(p));
     }
+
+    [Fact]
+    public void With_rhino_and_roblox_open_the_person_picks_which_goes_first_and_it_is_remembered()
+    {
+        var c = Controller();
+        var rhino = _pc.Run(10, "Rhino.exe");
+        var roblox = _pc.Run(40, "RobloxPlayerBeta.exe");
+        c.Tick([rhino, roblox], T0);
+        // Until they choose, the creative app goes first and the question waits.
+        Assert.Equal("Rhino", c.Session?.Trigger);
+        Assert.Equal(new[] { "Rhino", "Roblox" }, c.Question?.Apps);
+        Assert.Equal("Rhino and Roblox are both open", c.Question?.Title);
+
+        c.Choose(["Rhino", "Roblox"], ["Roblox"]);
+        Assert.Null(c.Question);
+        Assert.Equal(("Roblox", WorkModeKind.Gaming), (c.Session?.Trigger, c.Session!.Kind));
+        Assert.Equal(ProcessPriority.AboveNormal, _pc.Processes[40].Priority);
+        Assert.Equal(ProcessPriority.Normal, _pc.Processes[10].Priority);
+
+        // Remembered: the next time both are open, Roblox goes first without asking.
+        c.Tick([], T0.AddMinutes(30));
+        c.Tick([rhino, roblox], T0.AddMinutes(40));
+        Assert.Null(c.Question);
+        Assert.Equal("Roblox", c.Session?.Trigger);
+    }
+
+    [Fact]
+    public void Priority_can_be_shared_between_two_or_more_apps_and_changed_later()
+    {
+        var c = Controller();
+        var rhino = _pc.Run(10, "Rhino.exe");
+        var blender = _pc.Run(20, "blender.exe");
+        var roblox = _pc.Run(40, "RobloxPlayerBeta.exe");
+        c.Tick([rhino, blender, roblox], T0);
+        Assert.Equal("Rhino, Blender and Roblox are open", c.Question?.Title);
+
+        c.Choose(["Rhino", "Blender", "Roblox"], ["Rhino", "Roblox"]);
+        var s = c.Session!;
+        Assert.Equal("Rhino + Roblox", s.Trigger);
+        Assert.Equal(new[] { "Rhino", "Roblox" }, s.Sharing);
+        Assert.Equal(new[] { WorkModeKind.Creative, WorkModeKind.Gaming }, s.Kinds);
+        Assert.Equal(ProcessPriority.AboveNormal, _pc.Processes[10].Priority);
+        Assert.Equal(ProcessPriority.AboveNormal, _pc.Processes[40].Priority);
+        Assert.Equal(ProcessPriority.Normal, _pc.Processes[20].Priority);
+
+        // Asking again brings the question back; choosing Rhino alone puts Roblox back to normal.
+        c.AskAgain();
+        Assert.NotNull(c.Question);
+        c.Choose(["Rhino", "Blender", "Roblox"], ["Rhino"]);
+        Assert.Equal("Rhino", c.Session?.Trigger);
+        Assert.Equal(ProcessPriority.Normal, _pc.Processes[40].Priority);
+        Assert.Equal(ProcessPriority.AboveNormal, _pc.Processes[10].Priority);
+    }
+
+    [Fact]
+    public void One_app_alone_asks_nothing()
+    {
+        var c = Controller();
+        c.Tick([_pc.Run(10, "Rhino.exe")], T0);
+        Assert.Null(c.Question);
+        Assert.Empty(c.Contenders);
+    }
 }

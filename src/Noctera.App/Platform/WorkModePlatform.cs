@@ -294,6 +294,8 @@ public sealed class ProcessWatcher
         new(7101, "Rhino.exe", @"C:\Program Files\Rhino 8\System\Rhino.exe"),
         new(7102, "Rhino.exe", @"C:\Program Files\Rhino 8\System\Rhino.exe"),
         new(7103, "Rhino.exe", @"C:\Program Files\Rhino 8\System\Rhino.exe"),
+        // A game open beside Rhino, so the demo shows the "which goes first?" choice.
+        new(7201, "RobloxPlayerBeta.exe", @"C:\Users\Demo\AppData\Local\Roblox\Versions\version-demo\RobloxPlayerBeta.exe"),
         new(5151, "OneDrive.exe", @"C:\Program Files\Microsoft OneDrive\OneDrive.exe"),
         new(5252, "Dropbox.exe", @"C:\Program Files (x86)\Dropbox\Client\Dropbox.exe"),
     ];

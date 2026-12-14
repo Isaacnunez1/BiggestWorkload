@@ -23,6 +23,19 @@ public sealed record WorkModeSettings
     public bool RaisePriority { get; init; } = true;
     public bool PowerPlan { get; init; } = true;
     public bool QuietBackground { get; init; } = true;
+    /// <summary>
+    /// What goes first when several apps that start a work mode are open together (Rhino and Roblox, say): for each such
+    /// group (its apps' names, sorted, joined with "|"), the app or apps the person chose. Several means they share priority.
+    /// </summary>
+    public Dictionary<string, List<string>> PriorityChoices { get; init; } = [];
+}
+
+/// <summary>Several apps that each start a work mode are open: the person picks which goes first, or shares it between them.</summary>
+public sealed record PriorityQuestion(string Key, IReadOnlyList<string> Apps)
+{
+    public static string KeyFor(IEnumerable<string> apps) => string.Join("|", apps.OrderBy(a => a, StringComparer.OrdinalIgnoreCase));
+    public string Title => Apps.Count == 2 ? $"{Apps[0]} and {Apps[1]} are both open" : $"{string.Join(", ", Apps.Take(Apps.Count - 1))} and {Apps[^1]} are open";
+    public string Text => "Which one goes first? Or share priority between them. Noctera remembers your answer for these apps.";
 }
 
 /// <summary>Everything a work mode changed, so all of it can be put back, even after a crash.</summary>
@@ -30,6 +43,10 @@ public sealed record WorkModeSession
 {
     public string Trigger { get; init; } = "";
     public WorkModeKind Kind { get; init; } = WorkModeKind.Creative;
+    /// <summary>Every kind among the apps that share priority (both, when a creative app and a game share it).</summary>
+    public List<WorkModeKind> Kinds { get; init; } = [];
+    /// <summary>The apps that share priority, when the person chose to share it; empty when one app goes first.</summary>
+    public List<string> Sharing { get; init; } = [];
     public DateTimeOffset Since { get; init; } = DateTimeOffset.Now;
     /// <summary>The plan that was active before, when Noctera switched it; null when it did not.</summary>
     public string? PreviousPlan { get; init; }
@@ -243,6 +260,60 @@ public sealed class WorkModeController
     public WorkModeSettings Settings { get; private set; }
     public IReadOnlyList<WorkModeHistoryEntry> History => _store.LoadHistory();
     public WorkModeSession? Session { get { lock (_gate) return _session; } }
+    /// <summary>Several qualifying apps are open and the person hasn't said which goes first; null otherwise.</summary>
+    public PriorityQuestion? Question { get { lock (_gate) return _question; } }
+    /// <summary>The apps open now that could start a work mode, when more than one is: for the "which goes first" choice.</summary>
+    public IReadOnlyList<string> Contenders { get { lock (_gate) return _contenders; } }
+    private PriorityQuestion? _question;
+    private IReadOnlyList<string> _contenders = [];
+    private IReadOnlyList<RunningProcess> _lastRunning = [];
+    private int? _lastFullScreen;
+    private DateTimeOffset _lastTick;
+
+    /// <summary>
+    /// Records which of the open apps go first, for this group of apps (one name: it goes first; several: they share).
+    /// Applied straight away, and every time the same apps are open together again.
+    /// </summary>
+    public void Choose(IReadOnlyList<string> apps, IReadOnlyList<string> first)
+    {
+        var key = PriorityQuestion.KeyFor(apps);
+        var choices = new Dictionary<string, List<string>>(Settings.PriorityChoices) { [key] = first.ToList() };
+        UpdateSettings(Settings with { PriorityChoices = choices });
+        Tick(_lastRunning, _lastTick == default ? DateTimeOffset.Now : _lastTick, _lastFullScreen);
+    }
+
+    /// <summary>Forgets the choice for the apps open now, so the question comes back.</summary>
+    public void AskAgain()
+    {
+        if (Contenders.Count < 2) return;
+        var choices = new Dictionary<string, List<string>>(Settings.PriorityChoices);
+        choices.Remove(PriorityQuestion.KeyFor(Contenders));
+        UpdateSettings(Settings with { PriorityChoices = choices });
+        Tick(_lastRunning, _lastTick == default ? DateTimeOffset.Now : _lastTick, _lastFullScreen);
+    }
+
+    /// <summary>
+    /// What goes first among everything open that could start a work mode: the only one; the one or ones the person chose
+    /// for this group; or, until they choose, the first (creative apps before games). Null when nothing qualifies.
+    /// </summary>
+    public static (string Name, IReadOnlyList<RunningProcess> Processes, WorkModeKind Kind, List<WorkModeKind> Kinds, List<string> Sharing)? Pick(
+        WorkModeSettings s, IReadOnlyList<RunningProcess> running, int? fullScreenPid, out IReadOnlyList<string> contenders, out bool asked)
+    {
+        var all = Candidates(s, running, fullScreenPid).ToList();
+        contenders = all.Count > 1 ? all.Select(c => c.Name).ToList() : [];
+        asked = true;
+        if (all.Count == 0) return null;
+        var chosen = all.Take(1).ToList();
+        if (all.Count > 1)
+        {
+            if (s.PriorityChoices.TryGetValue(PriorityQuestion.KeyFor(contenders), out var pick) && all.Where(c => pick.Contains(c.Name)).ToList() is { Count: > 0 } picked)
+                chosen = picked;
+            else asked = false;
+        }
+        var sharing = chosen.Count > 1 ? chosen.Select(c => c.Name).ToList() : [];
+        var name = chosen.Count > 1 ? string.Join(" + ", sharing) : chosen[0].Name;
+        return (name, chosen.SelectMany(c => c.Processes).ToList(), chosen[0].Kind, chosen.Select(c => c.Kind).Distinct().ToList(), sharing);
+    }
     public event Action? Changed;
 
     /// <summary>Puts back what a work mode left behind when Noctera last closed without finishing it.</summary>
@@ -310,7 +381,14 @@ public sealed class WorkModeController
             _fullScreenGames.RemoveWhere(exe => running.All(p => !p.ExeName.Equals(exe, StringComparison.OrdinalIgnoreCase)));
             if (fullScreenPid is null || running.All(p => p.Pid != fullScreenPid))
                 fullScreenPid = running.FirstOrDefault(p => _fullScreenGames.Contains(p.ExeName))?.Pid;
-            var trigger = FindTrigger(Settings, running, fullScreenPid);
+            _lastRunning = running;
+            _lastFullScreen = fullScreenPid;
+            _lastTick = now;
+            var trigger = Pick(Settings, running, fullScreenPid, out var contenders, out var asked);
+            var question = asked ? null : new PriorityQuestion(PriorityQuestion.KeyFor(contenders), contenders);
+            if (question != _question || !contenders.SequenceEqual(_contenders)) changed = true;
+            _question = question;
+            _contenders = contenders;
             if (trigger is null)
             {
                 if (_session is not null) { End(now); changed = true; }
@@ -320,6 +398,8 @@ public sealed class WorkModeController
                 // A different mode (a game after a creative app closed, say): the first ends and puts everything back, then the other starts.
                 if (_session is not null) End(now);
                 Start(trigger.Value.Name, trigger.Value.Kind, trigger.Value.Processes, running, now);
+                _session = _session! with { Kinds = trigger.Value.Kinds, Sharing = trigger.Value.Sharing };
+                _store.SaveSession(_session);
                 changed = true;
             }
             else
@@ -331,9 +411,13 @@ public sealed class WorkModeController
                     Unfocus(_session); // another app, or the focused file was closed
                     changed = true;
                 }
-                var s = _session with { Trigger = trigger.Value.Name, Kind = trigger.Value.Kind, AppProcesses = app.ToList(), FocusPid = _session.FocusPid };
+                var s = _session with
+                {
+                    Trigger = trigger.Value.Name, Kind = trigger.Value.Kind, Kinds = trigger.Value.Kinds, Sharing = trigger.Value.Sharing,
+                    AppProcesses = app.ToList(), FocusPid = _session.FocusPid,
+                };
                 changed |= s.Trigger != _session.Trigger || !s.AppProcesses.Select(p => p.Pid).SequenceEqual(_session.AppProcesses.Select(p => p.Pid));
-                changed |= Raise(s, app) | Quiet(s, running);
+                changed |= Unraise(s, app) | Raise(s, app) | Quiet(s, running);
                 if (s.FocusPid is not null) changed |= Demote(s, app);
                 _session = s;
                 if (changed) _store.SaveSession(s);
@@ -463,6 +547,18 @@ public sealed class WorkModeController
                 any = true;
             }
         return any;
+    }
+
+    /// <summary>Puts back apps that no longer go first: another app was chosen instead, or they closed.</summary>
+    private bool Unraise(WorkModeSession s, IReadOnlyList<RunningProcess> app)
+    {
+        var gone = s.Raised.Where(r => app.All(p => p.Pid != r.Pid)).ToList();
+        foreach (var r in gone)
+        {
+            if (_system.GetPriority(r.Pid, r.ExeName) == r.To) _system.SetPriority(r.Pid, r.ExeName, r.From);
+            s.Raised.Remove(r);
+        }
+        return gone.Count > 0;
     }
 
     private bool Quiet(WorkModeSession s, IReadOnlyList<RunningProcess> running)

@@ -72,7 +72,8 @@ public sealed class WorkModesViewModel : ObservableObject
     private void RebuildWindows()
     {
         var s = IsCreative ? Mine : null;
-        var procs = s?.AppProcesses ?? [];
+        // Only creative apps' windows: a game sharing priority isn't one of the files to focus on.
+        var procs = (s?.AppProcesses ?? []).Where(p => AppCatalog.ByExe(p.ExeName) is { Category: not AppCategory.Gaming }).ToList();
         if (!procs.Select(p => p.Pid).SequenceEqual(Windows.Select(w => w.Pid)))
         {
             Windows.Clear();
@@ -117,7 +118,7 @@ public sealed class WorkModesViewModel : ObservableObject
     private WorkModeSettings S => _controller.Settings;
 
     /// <summary>The session, when it is this page's kind.</summary>
-    private WorkModeSession? Mine => _controller.Session is { } s && s.Kind == Kind ? s : null;
+    private WorkModeSession? Mine => _controller.Session is { } s && (s.Kind == Kind || s.Kinds.Contains(Kind)) ? s : null;
 
     public bool Enabled
     {
@@ -248,4 +249,85 @@ internal sealed class WorkModeHistoryReader(WorkModeController controller)
             : $"{(int)span.TotalHours} h {span.Minutes} min";
         return new WorkModeHistoryItem(h.Trigger, h.Started.LocalDateTime.ToString("d MMM · HH:mm"), length);
     });
+}
+
+/// <summary>
+/// "Rhino and Roblox are both open": which goes first, or share priority between the ticked ones.
+/// Shown as a card over any page, and noted by the clock when the window is hidden.
+/// </summary>
+public sealed class PriorityViewModel : ObservableObject
+{
+    private readonly WorkModeController _controller;
+    private PriorityQuestion? _question;
+
+    public PriorityViewModel(WorkModeController controller)
+    {
+        _controller = controller;
+        _controller.Changed += () => Application.Current?.Dispatcher.BeginInvoke(Refresh);
+        ShareCommand = new RelayCommand(_ => Share(), _ => Apps.Count(a => a.Share) >= 2);
+        AskAgainCommand = new RelayCommand(_ => Task.Run(_controller.AskAgain));
+        Refresh();
+    }
+
+    public ObservableCollection<PriorityAppItem> Apps { get; } = [];
+    public bool IsAsking => _question is not null;
+    public string Title => _question?.Title ?? "";
+    public string Text => _question?.Text ?? "";
+    public string ShareText => Apps.Count == 2 ? "SHARE BETWEEN THEM" : "SHARE BETWEEN THE TICKED ONES";
+    public ICommand ShareCommand { get; }
+    public ICommand AskAgainCommand { get; }
+    /// <summary>Raised when a new question appears, so the tray can mention it while the window is hidden.</summary>
+    public event Action<PriorityQuestion>? Asked;
+
+    /// <summary>On the mode pages: what goes first now that several apps are open, with a way to change it.</summary>
+    public bool HasChoice => !IsAsking && _controller.Contenders.Count > 1;
+    public string ChoiceText => _controller.Session is { } s && HasChoice
+        ? s.Sharing.Count > 1 ? $"{string.Join(", ", _controller.Contenders)} are open. {string.Join(" and ", s.Sharing)} share priority."
+            : $"{string.Join(", ", _controller.Contenders)} are open. {s.Trigger} goes first."
+        : "";
+
+    private void Refresh()
+    {
+        var q = _controller.Question;
+        if (q != _question)
+        {
+            var fresh = q is not null && q.Key != _question?.Key;
+            _question = q;
+            Apps.Clear();
+            foreach (var name in q?.Apps ?? []) Apps.Add(new PriorityAppItem(name, First));
+            if (fresh) Asked?.Invoke(q!);
+        }
+        foreach (var n in new[] { nameof(IsAsking), nameof(Title), nameof(Text), nameof(ShareText), nameof(HasChoice), nameof(ChoiceText) }) Raise(n);
+    }
+
+    private void First(string name)
+    {
+        if (_question is not { } q) return;
+        _ = Task.Run(() => _controller.Choose(q.Apps, [name]));
+    }
+
+    private void Share()
+    {
+        if (_question is not { } q) return;
+        var picked = Apps.Where(a => a.Share).Select(a => a.Name).ToList();
+        _ = Task.Run(() => _controller.Choose(q.Apps, picked));
+    }
+}
+
+public sealed class PriorityAppItem : ObservableObject
+{
+    private bool _share = true;
+
+    public PriorityAppItem(string name, Action<string> first)
+    {
+        Name = name;
+        FirstCommand = new RelayCommand(() => first(Name));
+    }
+
+    public string Name { get; }
+    public string FirstText => $"{Name.ToUpperInvariant()} FIRST";
+    public string FirstName => $"{Name} first";
+    public string ShareName => $"Share with {Name}";
+    public ICommand FirstCommand { get; }
+    public bool Share { get => _share; set { Set(ref _share, value); CommandManager.InvalidateRequerySuggested(); } }
 }

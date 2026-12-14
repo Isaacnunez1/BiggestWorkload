@@ -88,6 +88,12 @@ public partial class App : Application
             on => services.WorkModes.UpdateSettings(services.WorkModes.Settings with { Games = on, Creative = on }),
             Quit);
 
+        _main.Priority.Asked += q =>
+        {
+            if (_window.IsVisible && _window.WindowState != WindowState.Minimized) return;
+            _tray.Note(q.Title, Translator.T("Open Noctera to choose which goes first, or to share priority."), ShowWindow);
+        };
+
         _main.TuneUp.CreativeAppOpen = () => _creativeOpen;
         _main.TuneUp.Done += summary => _tray.Note("Weekly tune-up done", Translator.T(summary) + Translator.T(". Details in Noctera."));
         _main.Games.AutoMatched += names => _tray.Note(
