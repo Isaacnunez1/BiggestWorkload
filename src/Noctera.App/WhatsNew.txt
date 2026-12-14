@@ -1,3 +1,4 @@
+• The Rhino plug-in is now registered with Rhino the way plug-in installers do, from Noctera's own folder, so Rhino's Package Manager no longer removes it each time Rhino starts. Close Rhino, click Update on the Auto-save page, then open Rhino.
 • Rhino plug-in 1.2.1: if the plug-in that set itself up had turned Rhino's own AutoSave off, Update turns it back on. Close Rhino before you click Update.
 • Auto-save says what it's doing with each open file: "No changes since Pavilion_001 at 15:42" when nothing has changed, so a file left open never looks stuck.
 • Auto-save finds the files open in Rhino 9 again, and a file opened by double-clicking it. When a window shows only a file's name, Noctera looks for it on the desktop and in Documents, Downloads and OneDrive.

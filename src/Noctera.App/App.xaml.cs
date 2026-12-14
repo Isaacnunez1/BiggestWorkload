@@ -34,7 +34,7 @@ public partial class App : Application
 
         // The installer and uninstaller, as administrator: the task that opens Noctera with administrator rights.
         if (args.Any(a => a.Equals("--register-elevation", StringComparison.OrdinalIgnoreCase))) { Shutdown(Elevation.Register()); return; }
-        if (args.Any(a => a.Equals("--unregister-elevation", StringComparison.OrdinalIgnoreCase))) { Shutdown(Elevation.Unregister()); return; }
+        if (args.Any(a => a.Equals("--unregister-elevation", StringComparison.OrdinalIgnoreCase))) { RhinoPlugIn.Uninstall(); Shutdown(Elevation.Unregister()); return; }
 
         // The administrator copy that installs chosen drivers, started by Tune-up › Health › Drivers: no window, just the work.
         // The administrator copy that installs an NVIDIA driver downloaded by Tune-up › Health › Drivers.

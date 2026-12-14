@@ -1696,7 +1696,10 @@
   "Saved since {0}: copied again within {1}.": "Guardado desde {0}: se copia de nuevo en menos de {1}.",
   "Last copy {0} at {1}": "Última copia {0} a las {1}",
   "Rhino plug-in 1.2.1: if the plug-in that set itself up had turned Rhino's own AutoSave off, Update turns it back on. Close Rhino before you click Update.": "Complemento de Rhino 1.2.1: si el complemento que se instaló solo había desactivado el AutoSave propio de Rhino, Actualizar lo vuelve a activar. Cierra Rhino antes de hacer clic en Actualizar.",
-  "Rhino is using the plug-in right now. Close Rhino, then click this again.": "Rhino está usando el complemento ahora mismo. Cierra Rhino y vuelve a hacer clic aquí."
+  "Rhino is using the plug-in right now. Close Rhino, then click this again.": "Rhino está usando el complemento ahora mismo. Cierra Rhino y vuelve a hacer clic aquí.",
+  "The Rhino plug-in is now registered with Rhino the way plug-in installers do, from Noctera's own folder, so Rhino's Package Manager no longer removes it each time Rhino starts. Close Rhino, click Update on the Auto-save page, then open Rhino.": "El complemento de Rhino ahora se registra en Rhino como lo hacen los instaladores de complementos, desde la carpeta propia de Noctera, así que el Administrador de paquetes de Rhino ya no lo quita cada vez que Rhino se inicia. Cierra Rhino, haz clic en Actualizar en la página de autoguardado y luego abre Rhino.",
+  "Uninstalling Noctera takes it out of Rhino too.": "Al desinstalar Noctera también se quita de Rhino.",
+  "Close Rhino, click Update, then open Rhino again.": "Cierra Rhino, haz clic en Actualizar y vuelve a abrir Rhino."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",
