@@ -112,10 +112,10 @@ function Switch-To($root, [string] $world) {
 
 # This world's home: the Lobby in the Arena, the Atelier in the Studio.
 function Go-Home($root) {
-    foreach ($home in @('Lobby', 'Atelier')) {
-        $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $home)
+    foreach ($place in @('Lobby', 'Atelier')) {
+        $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $place)
         $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
-        if ($el -and -not $el.Current.IsOffscreen) { Click-Button $root $home; Start-Sleep -Milliseconds 700; return }
+        if ($el -and -not $el.Current.IsOffscreen) { Click-Button $root $place; Start-Sleep -Milliseconds 700; return }
     }
     throw 'Neither the Lobby nor the Atelier is in the sidebar.'
 }
