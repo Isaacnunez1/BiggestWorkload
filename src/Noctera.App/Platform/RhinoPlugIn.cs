@@ -66,7 +66,7 @@ public static class RhinoPlugIn
                 authors:
                 - Noctera
                 description: Keeps copies of your Rhino models, unsaved work included, for Noctera's auto-save and crash guard.
-                url: https://isaacnunez1.github.io/Noctera/
+                url: https://noctera.net/
                 keywords:
                 - autosave
                 - backup

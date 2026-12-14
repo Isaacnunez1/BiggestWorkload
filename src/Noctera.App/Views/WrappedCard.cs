@@ -16,7 +16,7 @@ namespace Noctera.App.Views;
 /// </summary>
 public static class WrappedCard
 {
-    public const string Site = "isaacnunez1.github.io/Noctera";
+    public const string Site = "noctera.net";
 
     /// <summary>The year's numbers worth showing, best first: only what was measured.</summary>
     public static IReadOnlyList<(string Label, string Value, string Note)> Stats(Wrapped w)

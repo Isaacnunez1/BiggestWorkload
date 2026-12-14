@@ -11,7 +11,7 @@ using Rhino.PlugIns;
 
 [assembly: System.Runtime.InteropServices.Guid("5b7e1c2a-93d4-4f6e-8a21-0c6d9e4b7f31")]
 [assembly: PlugInDescription(DescriptionType.Organization, "Noctera")]
-[assembly: PlugInDescription(DescriptionType.WebSite, "https://isaacnunez1.github.io/Noctera/")]
+[assembly: PlugInDescription(DescriptionType.WebSite, "https://noctera.net/")]
 
 namespace NocteraSave
 {
