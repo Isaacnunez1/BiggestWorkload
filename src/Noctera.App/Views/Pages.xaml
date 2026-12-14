@@ -172,7 +172,8 @@
         <DockPanel>
             <!-- Each tab's clickable area reaches into the gaps around its label, so a near miss still switches tabs
                  instead of landing on the window's drag area (where a double-click maximises). -->
-            <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Tabs}" Margin="30,8,140,0" Focusable="False">
+            <!-- The row reaches under the window buttons: its labels sit below them, so Your PC's eight tabs fit on one line. -->
+            <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Tabs}" Margin="30,8,44,0" Focusable="False">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
@@ -182,9 +183,9 @@
                                 WindowChrome.IsHitTestVisibleInChrome="True">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
-                                    <Border Background="Transparent" Padding="14,30,14,0">
+                                    <Border Background="Transparent" Padding="11,30,11,0">
                                         <Border x:Name="line" BorderBrush="Transparent" BorderThickness="0,0,0,1.5" Padding="0,0,0,8" Background="Transparent">
-                                            <TextBlock x:Name="text" Text="{Binding Label}" FontSize="13.5" Foreground="{StaticResource Soft}" />
+                                            <TextBlock x:Name="text" Text="{Binding Label}" FontSize="13" Foreground="{StaticResource Soft}" />
                                         </Border>
                                     </Border>
                                     <ControlTemplate.Triggers>
@@ -247,6 +248,19 @@
                             </Button>
                         </UniformGrid>
                     </StackPanel>
+                </Border>
+
+                <!-- December to mid-January: the year, wrapped, to share. -->
+                <Border Background="{StaticResource GoldWash}" BorderBrush="{StaticResource Gold}" BorderThickness="1" CornerRadius="4" Padding="20,14" Margin="0,0,0,24"
+                        Visibility="{Binding HasWrapped, Converter={StaticResource Visible}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="{Binding WrappedText}" Command="{Binding WrappedCommand}" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center"
+                                Margin="20,0,0,0" AutomationProperties.Name="Noctera Wrapped" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="NOCTERA WRAPPED" Style="{StaticResource Eyebrow}" FontSize="10" />
+                            <TextBlock Text="Your year on this PC, and what Noctera did for it: your title, your best numbers, ready to share." Style="{StaticResource BodyText}" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </DockPanel>
                 </Border>
 
                 <!-- Headline and main actions -->

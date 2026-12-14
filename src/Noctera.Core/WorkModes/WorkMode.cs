@@ -220,8 +220,11 @@ public sealed class WorkModeStore(string folder)
     public void ClearSession() { if (File.Exists(SessionFile)) File.Delete(SessionFile); }
 
     public IReadOnlyList<WorkModeHistoryEntry> LoadHistory() => Read<List<WorkModeHistoryEntry>>(HistoryFile) ?? [];
-    public void AddHistory(WorkModeHistoryEntry e) =>
+    public void AddHistory(WorkModeHistoryEntry e)
+    {
         Write(HistoryFile, LoadHistory().Prepend(e).Take(20).ToList());
+        new Recap.YearStatsStore(folder).Add(e); // the year's totals, for Noctera Wrapped
+    }
 
     private static T? Read<T>(string file)
     {

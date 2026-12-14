@@ -69,6 +69,7 @@ public sealed class OverviewViewModel : ObservableObject
         ScanCommand = new AsyncCommand(ScanAsync, () => !IsScanning);
         PcCardCommand = new AsyncCommand(ShowPcCardAsync, () => _profile is not null);
         ShareWeekCommand = new AsyncCommand(ShowWeekAsync);
+        WrappedCommand = new AsyncCommand(ShowWrappedAsync);
         RefineAllCommand = new AsyncCommand(RefineAllAsync, () => !IsScanning && Findings.Any(f => f.CanRefineNow));
         GoCommand = new RelayCommand(p => _navigate(p as string ?? "overview"));
         TakeAnotherCommand = new RelayCommand(_ =>
@@ -122,6 +123,21 @@ public sealed class OverviewViewModel : ObservableObject
     public ICommand ScanCommand { get; }
     public ICommand PcCardCommand { get; }
     public ICommand ShareWeekCommand { get; }
+    public ICommand WrappedCommand { get; }
+    /// <summary>The year Wrapped is for: shown from 1 December to 15 January, and always in the demo.</summary>
+    private int? WrappedYear => Noctera.Core.Recap.Wrapped.SeasonYear(DateTime.Today) ?? (_services.IsDemo ? DateTime.Today.Year : null);
+    public bool HasWrapped => WrappedYear is not null;
+    public string WrappedText => WrappedYear is { } y ? string.Format(Noctera.Core.Localization.Translator.T("{0} WRAPPED"), y) : "";
+
+    /// <summary>Noctera Wrapped: the year on this PC, as a wide picture and a story-size one.</summary>
+    public async Task ShowWrappedAsync()
+    {
+        if (WrappedYear is not { } year) return;
+        var w = await Platform.Recaps.BuildWrappedAsync(_services, year);
+        var wide = await Views.WrappedCard.RenderWideAsync(w);
+        var tall = await Views.WrappedCard.RenderTallAsync(w);
+        new Views.WrappedWindow(wide, tall, year, _services.IsDemo) { Owner = System.Windows.Application.Current.MainWindow }.Show();
+    }
 
     // This week, for the Home card.
     private Noctera.Core.Recap.WeeklyRecap? _week;

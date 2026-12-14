@@ -226,6 +226,19 @@ Click-Button $root 'Home'
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-with-proof'
 
+# Noctera Wrapped (always offered in the demo, with a sample year): both pictures saved, for a look in the screenshots.
+Expect-Text $root 'NOCTERA WRAPPED'
+Click-Button $root 'Noctera Wrapped'
+$ww = Find-Window 'Noctera Wrapped'
+Start-Sleep -Seconds 2
+Click-Button $ww 'Save Wrapped'
+Start-Sleep -Seconds 1
+$wpics = Join-Path $env:TEMP "Noctera-demo-$($p.Id)\Pictures"
+Copy-Item (Get-ChildItem $wpics -Filter 'Noctera Wrapped * story.png' | Select-Object -First 1).FullName (Join-Path $Out 'wrapped-story.png')
+Copy-Item (Get-ChildItem $wpics -Filter 'Noctera Wrapped ????.png' | Select-Object -First 1).FullName (Join-Path $Out 'wrapped-wide.png')
+Click-Button $ww 'Close Wrapped'
+Start-Sleep -Seconds 1
+
 # Weekly tune-up: switched on (in the demo the sample PC is rendering, so it waits for a quiet moment).
 Go $root 'Your PC' 'Clean up'
 Start-Sleep -Seconds 2

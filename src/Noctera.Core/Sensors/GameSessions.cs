@@ -139,5 +139,7 @@ public sealed class GameSessionStore(string file)
         var tmp = file + ".tmp";
         File.WriteAllText(tmp, JsonSerializer.Serialize(all.Take(40).ToList(), Json));
         File.Move(tmp, file, overwrite: true);
+        // The year's totals, for Noctera Wrapped: the list above keeps only recent sessions.
+        new Recap.YearStatsStore(Path.GetDirectoryName(file)!).Add(s);
     }
 }
