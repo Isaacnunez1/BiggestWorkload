@@ -3,7 +3,6 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Threading;
 using Microsoft.Win32;
-using Noctera.Core.Hardware;
 using Noctera.Core.Snapshots;
 
 namespace Noctera.App.Platform;
@@ -33,7 +32,6 @@ public sealed class SnapshotService : IDisposable
     private readonly OpenFileScanner _scanner = new();
     private IReadOnlyList<OpenFile> _open = [];
     private DateTime _lastScan = DateTime.MinValue;
-    private volatile bool _rhinoOpen;
 
     internal SnapshotService(SnapshotSettingsStore settingsStore, bool demo, string demoRoot)
     {
@@ -49,7 +47,7 @@ public sealed class SnapshotService : IDisposable
     public static string RhinoFolder => RhinoLink.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
 
     /// <summary>The Rhinos running with the plug-in loaded. The demo shows one.</summary>
-    public bool DemoRhinoAdded { get; set; } = true; // added by itself, as on a real PC
+    public bool DemoRhinoAdded { get; set; }
 
     public IReadOnlyList<RhinoLink.PlugIn> RhinoRunning() => _demo
         ? !DemoRhinoAdded ? [] : [new RhinoLink.PlugIn(7101, "8.26", "net7", [@"C:\Users\you\Documents\Rhino projects\Pavilion facade.3dm"])]
@@ -93,7 +91,6 @@ public sealed class SnapshotService : IDisposable
             return;
         }
         _timer.Start();
-        _ = Task.Run(AddPlugIn); // auto-save saves unsaved Rhino work through it: no button to press
     }
 
     public void Update(SnapshotSettings settings)
@@ -109,11 +106,6 @@ public sealed class SnapshotService : IDisposable
     /// </summary>
     public void Watch(IReadOnlyList<Noctera.Core.WorkModes.RunningProcess> running, bool heatThrottling)
     {
-        var rhinoOpen = running.Any(r => AppCatalog.ByExe(r.ExeName)?.Name == "Rhino");
-        // Rhino opened or closed: make sure the plug-in is there. A Rhino still running an older one keeps it locked,
-        // so it is updated as soon as Rhino closes, ready for the next time it opens.
-        if (rhinoOpen != _rhinoOpen && !_demo) _ = Task.Run(AddPlugIn);
-        _rhinoOpen = rhinoOpen;
         if (!_demo && Settings.AutoSaveOpen && DateTime.Now - _lastScan > TimeSpan.FromSeconds(5)) ScanOpen(running);
         if (_demo || !Settings.CrashGuard) return;
         var (apps, system) = _sampler.Sample(running, heatThrottling);
@@ -131,27 +123,16 @@ public sealed class SnapshotService : IDisposable
             }
             else
             {
-                // Without the plug-in (it loads when Rhino next starts): the open models as last saved. Rhino's own
-                // AutoSave is never used, so a backup only ever holds what Noctera itself saved.
+                // Without the plug-in: the open models as last saved, and Rhino's own AutoSave, which holds unsaved work.
                 files.AddRange(OpenNow.Where(f => f.App.Equals("Rhino", StringComparison.OrdinalIgnoreCase)).Select(f => f.Path).OfType<string>().Where(File.Exists));
                 names.AddRange(files.Select(f => Path.GetFileName(f)));
+                if (CrashSampler.NewestAutosave(e.App) is { } autosave) { files.Add(autosave); names.Add("Rhino's AutoSave"); }
             }
             System.Diagnostics.Debug.WriteLine($"Crash guard: {e.Why}; backing up {files.Count} file(s)");
             if (names.Count == 0) continue;
             lock (_pending)
                 foreach (var f in files.Distinct(StringComparer.OrdinalIgnoreCase)) _crashPending[f] = (DateTime.Now, 0);
             LastGuard = $"{e.At:HH:mm} · {e.Why}: saved a backup of {string.Join(" and ", names)}.";
-            _timer.Dispatcher.BeginInvoke(() => Changed?.Invoke());
-        }
-    }
-
-    /// <summary>Adds the Rhino plug-in wherever it is missing; called at start and each time Rhino opens.</summary>
-    public void AddPlugIn()
-    {
-        if (_demo) return;
-        if (RhinoPlugIn.EnsureInstalled() is { Count: > 0 } added)
-        {
-            LastActivity = $"Added Noctera to Rhino {string.Join(" and ", added.Select(v => v.Split('.')[0]))}, so auto-save can save work you haven't saved.";
             _timer.Dispatcher.BeginInvoke(() => Changed?.Invoke());
         }
     }
@@ -184,7 +165,7 @@ public sealed class SnapshotService : IDisposable
 
     /// <summary>
     /// Queues each open or chosen file whose interval has come round. Unchanged files are skipped when copied.
-    /// The Rhino plug-in also copies the work on screen, unsaved work and models never saved included.
+    /// Models open in a Rhino with the plug-in are copied by the plug-in instead, unsaved work and models never saved included.
     /// </summary>
     private void QueueAutoSaves()
     {
@@ -195,8 +176,7 @@ public sealed class SnapshotService : IDisposable
         var opened = OpenNow.Select(f => f.Path).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var f in AutoSaveTargets())
         {
-            // Models in a Rhino with the plug-in are copied here too: after you press Save the plug-in has nothing new,
-            // but the saved file does (an unchanged file is skipped, so nothing is copied twice).
+            if (inRhino.Contains(f)) continue;
             if (_autoSaved.TryGetValue(f, out var last)) { if (!AutoSaveIntervals.IsDue(last, now, Settings.IntervalMinutes)) continue; }
             // A file just opened is copied straight away (unchanged files are skipped); one chosen by hand, one interval on.
             else if (!opened.Contains(f)) { _autoSaved[f] = now; continue; }
@@ -205,7 +185,7 @@ public sealed class SnapshotService : IDisposable
             lock (_pending) _pending[f] = (now, 0);
         }
 
-        if (_demo || plugIns.Count == 0) return;
+        if (plugIns.Count == 0) return;
         // One request each interval; the plug-in copies only models changed since their last copy.
         if (_autoSaved.TryGetValue(RhinoKey, out var asked) && !AutoSaveIntervals.IsDue(asked, now, Settings.IntervalMinutes)) return;
         _autoSaved[RhinoKey] = now;

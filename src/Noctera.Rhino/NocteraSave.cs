@@ -107,35 +107,6 @@ namespace NocteraSave
             _poll = new System.Threading.Timer(_ => { foreach (var f in SafeFiles(Requests, "*.txt")) Enqueue(f); }, null, 3000, 3000);
             WriteBeat();
             RhinoApp.WriteLine("Noctera Save is on: copies of your work go to Noctera (Create › Your projects).");
-            RhinoAutoSave();
-        }
-
-        /// <summary>
-        /// Noctera saves the work on its own timer, so Rhino's own AutoSave is turned off while Noctera is on this PC,
-        /// and turned back on, as it was, once Noctera is uninstalled (the plug-in stays in Rhino and sees it gone).
-        /// </summary>
-        private static void RhinoAutoSave()
-        {
-            try
-            {
-                var marker = Path.Combine(Folder, "rhino-autosave-was-on.txt");
-                var programs = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-                var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                var noctera = File.Exists(Path.Combine(programs, "Noctera", "Noctera.exe")) || File.Exists(Path.Combine(local, "Programs", "Noctera", "Noctera.exe"));
-                if (noctera && Rhino.ApplicationSettings.FileSettings.AutoSaveEnabled)
-                {
-                    File.WriteAllText(marker, "Rhino's AutoSave was on before Noctera turned it off.");
-                    Rhino.ApplicationSettings.FileSettings.AutoSaveEnabled = false;
-                    RhinoApp.WriteLine("Noctera Save: Rhino's AutoSave is off. Noctera saves your work on its own timer instead.");
-                }
-                else if (!noctera && File.Exists(marker))
-                {
-                    Rhino.ApplicationSettings.FileSettings.AutoSaveEnabled = true;
-                    File.Delete(marker);
-                    RhinoApp.WriteLine("Noctera Save: Noctera is no longer on this PC, so Rhino's AutoSave is back on.");
-                }
-            }
-            catch (Exception e) { RhinoApp.WriteLine("Noctera Save: could not change Rhino's AutoSave: " + e.Message); }
         }
 
         public static void Stop()

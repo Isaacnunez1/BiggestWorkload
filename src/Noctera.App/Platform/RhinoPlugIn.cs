@@ -11,7 +11,7 @@ namespace Noctera.App.Platform;
 /// </summary>
 public static class RhinoPlugIn
 {
-    public const string Version = "1.2.0";
+    public const string Version = "1.1.0";
     private static string Roaming => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
     /// <summary>The Rhino versions installed on this PC, e.g. "7.0", "8.0".</summary>
@@ -43,26 +43,6 @@ public static class RhinoPlugIn
     {
         var root = RhinoLink.PackageFolder(Roaming, rhinoVersion);
         return Directory.Exists(root) && Directory.GetDirectories(root).Any(d => Path.GetFileName(d) != Version);
-    }
-
-    /// <summary>
-    /// Adds the plug-in to every Rhino on the PC that doesn't have this version yet, with nothing to click: auto-save
-    /// needs it to save work you haven't saved. It loads the next time Rhino starts. A Rhino still running an older
-    /// version keeps it locked; that one is updated on a later try. Returns the versions added now.
-    /// </summary>
-    public static IReadOnlyList<string> EnsureInstalled()
-    {
-        if (!IsCarried) return [];
-        var done = new List<string>();
-        foreach (var v in RhinoVersions().Where(v => !IsInstalled(v)))
-        {
-            try { done.AddRange(Install([v])); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                System.Diagnostics.Debug.WriteLine($"Rhino plug-in for {v}: {e.Message}");
-            }
-        }
-        return done;
     }
 
     /// <summary>Writes the plug-in for each Rhino version given. Returns the versions it was installed for.</summary>

@@ -57,15 +57,11 @@ public static class OpenFiles
                 open.Add(new OpenFile(n, Newest(known.Where(k => SameName(k.Path, n))), w.App));
             }
             if (named.Count > 0) continue;
-            // No extension in the title: a part of it may still be the file's name, before or after the product's
-            // ("Pavilion facade - Rhino 8 - [Top]", "Rhino 9 Commercial - Pavilion facade - Perspective").
-            foreach (var part in WindowLabels.Candidates(w.Title, w.App))
-            {
-                var match = known.Where(k => Stem(k.Path).Equals(part, StringComparison.OrdinalIgnoreCase) && AppOwns(w.App, k.Path)).ToList();
-                if (Newest(match) is not { } p) continue;
-                open.Add(new OpenFile(FileName(p), p, w.App));
-                break;
-            }
+            // No extension in the title: the first part may still be the file's name ("Pavilion facade - Rhino 8 - [Top]").
+            var first = Separators.Split(w.Title)[0].Trim().Trim('*', '•', '●', ' ').Trim();
+            if (first.Length < 2) continue;
+            var match = known.Where(k => Stem(k.Path).Equals(first, StringComparison.OrdinalIgnoreCase) && AppOwns(w.App, k.Path)).ToList();
+            if (Newest(match) is { } p) open.Add(new OpenFile(FileName(p), p, w.App));
         }
         // One entry per file; a full path beats a bare name of the same file.
         return open

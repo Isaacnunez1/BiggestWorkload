@@ -85,7 +85,7 @@ public sealed class SnapshotsViewModel : ObservableObject
     public bool HasRhino => _rhinos.Count > 0;
     public bool CanAddToRhino => HasRhino && !_rhinoAdded && (_demo || RhinoPlugIn.IsCarried);
     private bool _rhinoOlder;
-    public string RhinoTitle => _rhinoAdded ? "Rhino plug-in" : _rhinoOlder ? "Update the Rhino plug-in" : "Add Noctera to Rhino";
+    public string RhinoTitle => _rhinoAdded ? "Rhino plug-in" : _rhinoOlder ? "Update the Rhino plug-in" : "Save unsaved Rhino work too";
     public string AddToRhinoText => _rhinoOlder ? "UPDATE" : "ADD TO RHINO";
     public string RhinoText { get; private set; } = "";
     public ICommand AddToRhinoCommand { get; }
@@ -104,14 +104,14 @@ public sealed class SnapshotsViewModel : ObservableObject
         _rhinoRunning = running.Count > 0;
         _rhinoAdded = _demo ? _service.DemoRhinoAdded : _rhinos.Count > 0 && _rhinos.All(RhinoPlugIn.IsInstalled);
         _rhinoOlder = !_demo && !_rhinoAdded && _rhinos.Any(RhinoPlugIn.HasOlder);
-        var heavy = "On your timer it saves every open model as it is on screen, unsaved work and new models included, and keeps a crash backup just before heavy commands like Booleans, Make2D and meshing. Rhino's own AutoSave is never used, and Noctera turns it off for you.";
+        var heavy = "It copies every open model, unsaved work and new models included, and saves a crash backup just before heavy commands like Booleans, Make2D and meshing.";
         RhinoText = !HasRhino ? ""
             : running.FirstOrDefault() is { } r ? $"Connected to Rhino {r.Rhino}. {heavy}"
-            : _rhinoAdded && System.Diagnostics.Process.GetProcessesByName("Rhino").Length > 0
-                ? "Added to Rhino. Close Rhino and open it again to finish: until then, work you haven't saved isn't copied, only the saved file when it changes."
-            : _rhinoAdded ? $"Added to Rhino {Versions(_rhinos)} by itself; it starts with Rhino. {heavy}"
+            : _rhinoAdded && System.Diagnostics.Process.GetProcessesByName("Rhino").Length > 0 ? "Added. Close Rhino and open it again to finish."
+            : _rhinoAdded ? $"Added to Rhino {Versions(_rhinos)}. It starts with Rhino. {heavy}"
+            : _rhinoOlder ? "A newer plug-in is ready: it copies models you haven't saved yet, even new ones, and numbers each copy. Click Update, then close Rhino and open it again."
             : !_demo && !RhinoPlugIn.IsCarried ? "This copy of Noctera was built without the Rhino plug-in."
-            : "Noctera couldn't add itself to Rhino yet (Rhino may be using an older version): close Rhino and it's added, or click Add to Rhino.";
+            : $"A small plug-in for Rhino {Versions(_rhinos)} lets Noctera copy work you haven't saved yet, even a new model that has no name, and save a crash backup just before heavy commands like Booleans and Make2D. Rhino's Package Manager can remove it.";
         foreach (var n in new[] { nameof(HasRhino), nameof(CanAddToRhino), nameof(RhinoTitle), nameof(RhinoText), nameof(AddToRhinoText) }) Raise(n);
     }
 

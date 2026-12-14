@@ -42,26 +42,11 @@ internal sealed class OpenFileScanner
         }, IntPtr.Zero);
 
         var known = Known().Concat(Dated(seen)).ToList();
-        var found = OpenFiles.Find(windows, known).ToList();
-        // A program started from a file (double-clicked in Explorer) names it in its command line: certain, title or not.
-        foreach (var (pid, app) in apps)
-            if (ProcessCommandLine.Get(pid) is { } line)
-                foreach (var f in OpenFiles.Named(line).Where(OpenFiles.IsFull))
-                    if (!found.Any(o => o.Path is not null && o.Path.Equals(f, StringComparison.OrdinalIgnoreCase)) && Exists(f))
-                    {
-                        found.RemoveAll(o => o.Path is null && o.Name.Equals(OpenFiles.FileName(f), StringComparison.OrdinalIgnoreCase));
-                        found.Add(new OpenFile(OpenFiles.FileName(f), f, app));
-                    }
+        var found = OpenFiles.Find(windows, known);
         // The plug-in's own list first; a title naming the same file adds nothing.
         return exact.Concat(found.Where(f => !exact.Any(e => Same(e, f))))
             .Where(f => f.Path is null || !f.Path.Contains(@"\Noctera\Snapshots\", StringComparison.OrdinalIgnoreCase))
             .ToList();
-    }
-
-    private static bool Exists(string path)
-    {
-        try { return File.Exists(path); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { return false; }
     }
 
     private static bool Same(OpenFile a, OpenFile b) =>
