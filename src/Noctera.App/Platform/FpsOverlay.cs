@@ -11,6 +11,9 @@ namespace Noctera.App.Platform;
 
 public enum OverlayCorner { TopLeft, TopRight, BottomLeft, BottomRight }
 
+/// <summary>How big the overlay is. Small fits a big monitor; Large stays readable on a laptop screen.</summary>
+public enum OverlaySize { Small, Medium, Large }
+
 /// <summary>
 /// The FPS overlay: a small badge in a corner of the screen while a game runs, showing the frame rate and the
 /// graphics card's temperature and load. It can't be clicked or focused, so it never gets in the game's way.
@@ -21,13 +24,16 @@ public sealed class FpsOverlay
     private readonly GameSessionService _sessions;
     private readonly Func<bool> _enabled;
     private readonly Func<OverlayCorner> _corner;
+    private readonly Func<OverlaySize> _size;
+    private Border? _badge;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private Window? _window;
     private TextBlock? _fps, _fpsUnit, _gpu, _note;
     private DateTime _previewUntil;
 
-    public FpsOverlay(GameSessionService sessions, Func<bool> enabled, Func<OverlayCorner> corner)
+    public FpsOverlay(GameSessionService sessions, Func<bool> enabled, Func<OverlayCorner> corner, Func<OverlaySize> size)
     {
+        _size = size;
         _sessions = sessions;
         _enabled = enabled;
         _corner = corner;
@@ -59,9 +65,18 @@ public sealed class FpsOverlay
         _fpsUnit!.Visibility = Visibility.Visible;
         _gpu!.Text = gpu is { TempC: { } t } ? $"GPU {t:0}°C" + (gpu.UsePercent is { } u ? $" · {u:0}%" : "") : Translator.T("Reading…");
 
+        var scale = Scale(_size());
+        if (_badge!.LayoutTransform is not ScaleTransform { ScaleX: var x } || x != scale)
+            _badge.LayoutTransform = new ScaleTransform(scale, scale);
         Place(_window);
         if (!_window.IsVisible) _window.Show();
     }
+
+    /// <summary>
+    /// Small is the size it has always had (the FPS figure about 22 points tall); Medium is a third bigger and
+    /// Large nearly twice, so a 14-inch laptop reads it at a glance.
+    /// </summary>
+    public static double Scale(OverlaySize size) => size switch { OverlaySize.Small => 0.75, OverlaySize.Large => 1.4, _ => 1.0 };
 
     private void Place(Window w)
     {
@@ -107,13 +122,11 @@ public sealed class FpsOverlay
             WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent,
             Topmost = true, ShowInTaskbar = false, ShowActivated = false, Focusable = false, ResizeMode = ResizeMode.NoResize,
             SizeToContent = SizeToContent.WidthAndHeight, Title = "Noctera FPS overlay",
-            Content = new Border
+            Content = _badge = new Border
             {
                 Background = new SolidColorBrush(Color.FromArgb(0xD9, 0x07, 0x07, 0x08)),
                 BorderBrush = new SolidColorBrush(Color.FromArgb(0x66, 0xC8, 0xB4, 0x8A)), BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(6), Padding = new Thickness(14, 8, 18, 10), Child = row,
-                // About three quarters of its first size: easy to read at a glance, less of the game covered.
-                LayoutTransform = new ScaleTransform(0.75, 0.75),
             },
         };
         w.SourceInitialized += (_, _) =>

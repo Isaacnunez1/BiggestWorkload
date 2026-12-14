@@ -621,6 +621,16 @@ Toggle-Box $root 'FPS overlay'
 Click-Button $root 'Overlay top right'
 Start-Sleep -Seconds 1
 Save-Shot $p 'fps-overlay-settings'
+# Three sizes: Large is nearly twice Small, for smaller screens.
+Click-Button $root 'Overlay small'
+Start-Sleep -Seconds 2
+$small = (Find-Window 'Noctera FPS overlay').Current.BoundingRectangle.Width
+Click-Button $root 'Overlay large'
+Start-Sleep -Seconds 2
+$large = (Find-Window 'Noctera FPS overlay').Current.BoundingRectangle.Width
+Write-Host "FPS overlay: small $small px wide, large $large px wide."
+if ($large -lt $small * 1.6) { throw "The large FPS overlay isn't much bigger than the small one ($small → $large)." }
+Click-Button $root 'Overlay medium'
 Toggle-Box $root 'FPS overlay'
 
 # Hallmark: a picture of the sample PC, copied for Discord.

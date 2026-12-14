@@ -1679,7 +1679,13 @@
   "{0} starts for every user of this PC, so Noctera needs administrator rights to change it. Install Noctera from noctera.net once: Windows asks for permission one time, and from then on Noctera changes these straight away.": "{0} se inicia para todos los usuarios de esta PC, así que Noctera necesita permisos de administrador para cambiarlo. Instala Noctera desde noctera.net una vez: Windows pide permiso una sola vez, y desde entonces Noctera los cambia al instante.",
   "Untitled (new model)": "Sin título (modelo nuevo)",
   "Untitled (new model) {0}": "Sin título (modelo nuevo) {0}",
-  "Work mode names each Rhino window by the file it has open, so with several files open you can see which one to focus. Rhino 9 titles, new models and Rhinos opened from a file are all named.": "El modo trabajo nombra cada ventana de Rhino por el archivo que tiene abierto, así que con varios archivos abiertos ves cuál enfocar. Los títulos de Rhino 9, los modelos nuevos y los Rhino abiertos desde un archivo llevan su nombre."
+  "Work mode names each Rhino window by the file it has open, so with several files open you can see which one to focus. Rhino 9 titles, new models and Rhinos opened from a file are all named.": "El modo trabajo nombra cada ventana de Rhino por el archivo que tiene abierto, así que con varios archivos abiertos ves cuál enfocar. Los títulos de Rhino 9, los modelos nuevos y los Rhino abiertos desde un archivo llevan su nombre.",
+  "SIZE": "TAMAÑO",
+  "SMALL": "PEQUEÑO",
+  "MEDIUM": "MEDIANO",
+  "LARGE": "GRANDE",
+  "Large is easiest to read on a laptop or smaller screen; Small covers the least of the game on a big monitor.": "Grande se lee mejor en un portátil o una pantalla más pequeña; Pequeño tapa menos el juego en un monitor grande.",
+  "The FPS overlay now comes in three sizes: Small, Medium and Large. Large is easy to read on a laptop or smaller screen. Choose it under Game reports, beside the corner.": "La superposición de FPS ahora tiene tres tamaños: Pequeño, Mediano y Grande. Grande se lee fácilmente en un portátil o una pantalla más pequeña. Elígelo en Informes de juego, junto a la esquina."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",

@@ -1,3 +1,4 @@
+• The FPS overlay now comes in three sizes: Small, Medium and Large. Large is easy to read on a laptop or smaller screen. Choose it under Game reports, beside the corner.
 • Work mode names each Rhino window by the file it has open, so with several files open you can see which one to focus. Rhino 9 titles, new models and Rhinos opened from a file are all named.
 • Noctera now has administrator rights without asking: Windows asks once, when you install, and never again. Start-up apps that start for every user, drivers and other PC-wide changes now just work. The Fixes item for an old NVIDIA driver installs the new one with one click, and laptops get NVIDIA's laptop driver.
 • Auto-save numbers its copies (Tower massing_001, Tower massing_002…) and, with the updated Rhino plug-in, copies new Rhino models you haven't saved yet. Rhino crash backups are now separate: when Rhino looks like it may crash, a numbered backup goes to its own Crash backups folder.

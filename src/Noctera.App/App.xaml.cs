@@ -111,7 +111,8 @@ public partial class App : Application
         if (!background) _window.Show();
         _ = _main.Suggestions.FlushAsync(); // anything written while offline
         var overlay = new FpsOverlay(services.Sessions, () => settings.Current.FpsOverlay,
-            () => Enum.TryParse<OverlayCorner>(settings.Current.OverlayCorner, out var c) ? c : OverlayCorner.TopLeft);
+            () => Enum.TryParse<OverlayCorner>(settings.Current.OverlayCorner, out var c) ? c : OverlayCorner.TopLeft,
+            () => Enum.TryParse<OverlaySize>(settings.Current.OverlaySize, out var z) ? z : OverlaySize.Medium);
         _main.Reports.PreviewOverlay = overlay.Preview;
         _ = FirstLookAsync(background);
         services.Watcher.OnBackground = running =>

@@ -22,6 +22,12 @@ public sealed class GameReportsViewModel : ObservableObject
             RaiseCorners();
             PreviewOverlay?.Invoke();
         });
+        SizeCommand = new RelayCommand(p =>
+        {
+            _settings.Save(_settings.Current with { OverlaySize = p as string ?? "Medium" });
+            Raise(nameof(IsSmall)); Raise(nameof(IsMedium)); Raise(nameof(IsLarge));
+            PreviewOverlay?.Invoke();
+        });
         service.Changed += _ => Application.Current?.Dispatcher.BeginInvoke(Refresh);
         TurnOnCommand = new RelayCommand(_ => Change(on: true));
         TurnOffCommand = new RelayCommand(_ => Change(on: false));
@@ -31,6 +37,10 @@ public sealed class GameReportsViewModel : ObservableObject
     /// <summary>Shows the overlay for a few seconds; set by the app.</summary>
     public Action? PreviewOverlay { get; set; }
     public System.Windows.Input.ICommand CornerCommand { get; }
+    public System.Windows.Input.ICommand SizeCommand { get; }
+    public bool IsSmall => _settings.Current.OverlaySize == "Small";
+    public bool IsMedium => _settings.Current.OverlaySize is not ("Small" or "Large");
+    public bool IsLarge => _settings.Current.OverlaySize == "Large";
 
     public bool OverlayOn
     {
