@@ -1599,7 +1599,6 @@
   "GAME REPORTS": "INFORMES DE JUEGOS",
   "GAME SETTINGS": "AJUSTES DE JUEGOS",
   "Choose the files you're working on, and Noctera copies them on a timer and the moment an app looks like it may crash.": "Elige los archivos en los que trabajas y Noctera los copia cada cierto tiempo y en cuanto una app parece que va a cerrarse.",
-  "Copied every {0} while they change. Crash guard {1}.": "Se copian cada {0} mientras cambian. Protección ante cierres {1}.",
   "on": "activada",
   "off": "desactivada",
   "Rhino plug-in connected.": "Plug-in de Rhino conectado.",
@@ -1618,7 +1617,16 @@
   "{0} of {1} ready. Still to check: {2}.": "{0} de {1} listos. Falta revisar: {2}.",
   "All four checks pass. Your PC is set for games.": "Las cuatro revisiones están bien. Tu PC está lista para jugar.",
   "All four checks pass. Your PC is set for your work.": "Las cuatro revisiones están bien. Tu PC está lista para tu trabajo.",
-  "{0} of {1} ready. Next: {2} — {3}.": "{0} de {1} listos. Siguiente: {2} — {3}."
+  "{0} of {1} ready. Next: {2} — {3}.": "{0} de {1} listos. Siguiente: {2} — {3}.",
+  "Crash guard is on.": "La protección ante cierres está activada.",
+  "Crash guard is off.": "La protección ante cierres está desactivada.",
+  "The Rhino plug-in is connected.": "El complemento de Rhino está conectado.",
+  "Copied {0} minutes ago": "Copiado hace {0} minutos",
+  "Copied {0} hours ago": "Copiado hace {0} horas",
+  "Copied a minute ago": "Copiado hace un minuto",
+  "Copied an hour ago": "Copiado hace una hora",
+  "Copied just now": "Copiado ahora mismo",
+  "Copied every {0} while they change.": "Se copian cada {0} mientras cambian."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",

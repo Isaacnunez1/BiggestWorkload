@@ -113,8 +113,8 @@ public sealed class WorldHomeViewModel : ObservableObject
     public string ProjectsText => _services.Snapshots.Settings switch
     {
         { AutoSaveFiles.Count: 0 } => "Choose the files you're working on, and Noctera copies them on a timer and the moment an app looks like it may crash.",
-        var s => $"Copied every {SnapshotsViewModel.IntervalText(Core.Snapshots.AutoSaveIntervals.Normalize(s.IntervalMinutes))} while they change. Crash guard {(s.CrashGuard ? "on" : "off")}."
-                 + (_services.Snapshots.RhinoRunning().Count > 0 ? " Rhino plug-in connected." : ""),
+        var s => $"Copied every {SnapshotsViewModel.IntervalText(Core.Snapshots.AutoSaveIntervals.Normalize(s.IntervalMinutes))} while they change. " + (s.CrashGuard ? "Crash guard is on." : "Crash guard is off.")
+                 + (_services.Snapshots.RhinoRunning().Count > 0 ? " The Rhino plug-in is connected." : ""),
     };
     public string CopiesValue => Overview.Week is { Copies: > 0 } w ? w.Copies.ToString() : "–";
     public string FreedValue => Overview.Week is { BytesFreed: > 0 } w ? Format.Bytes(w.BytesFreed) : "–";

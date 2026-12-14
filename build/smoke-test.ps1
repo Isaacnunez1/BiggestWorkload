@@ -669,7 +669,7 @@ function Site-Tour([string] $suffix) {
     Switch-To $root 'Creative'; Start-Sleep -Seconds 1
     Go-Home $root; Start-Sleep -Seconds 3
     Save-Fresh $p "site-atelier$suffix"
-    if ($suffix -eq '-es') { Expect-Contains $root 'Siguiente: Controlador Studio' }
+    if ($suffix -eq '-es') { Expect-Contains $root 'Siguiente: Controlador Studio'; Expect-Contains $root 'Copiado hace'; Expect-Contains $root 'complemento de Rhino' }
     Go $root 'Create' 'Your projects'; Start-Sleep -Seconds 2
     Show-Element $root 'Crash guard switch'; Start-Sleep -Seconds 1
     Save-Fresh $p "site-auto-save$suffix"
