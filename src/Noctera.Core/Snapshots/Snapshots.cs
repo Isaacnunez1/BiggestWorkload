@@ -185,6 +185,24 @@ public sealed class SnapshotStore(string root)
         return SnapshotOutcome.Taken;
     }
 
+    /// <summary>
+    /// Moves a copy made elsewhere (by the Rhino plug-in, with work not yet saved) in as a version of <paramref name="source"/>.
+    /// The file is moved, not copied; the original is never touched.
+    /// </summary>
+    public SnapshotOutcome Adopt(string source, string copy, DateTime now)
+    {
+        if (!File.Exists(copy)) return SnapshotOutcome.Missing;
+        var folder = FolderFor(source);
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "source.txt"), source);
+        var extension = Path.GetExtension(source) is { Length: > 0 } e ? e.ToLowerInvariant() : Path.GetExtension(copy).ToLowerInvariant();
+        var target = Path.Combine(folder, now.ToString(TimeFormat, CultureInfo.InvariantCulture) + extension);
+        for (var i = 1; File.Exists(target); i++)
+            target = Path.Combine(folder, now.AddSeconds(i).ToString(TimeFormat, CultureInfo.InvariantCulture) + extension);
+        File.Move(copy, target);
+        return SnapshotOutcome.Taken;
+    }
+
     public IReadOnlyList<SnapshotFile> List()
     {
         if (!Directory.Exists(Root)) return [];

@@ -42,6 +42,22 @@ public sealed class SnapshotService : IDisposable
     }
 
     public SnapshotSettings Settings { get; private set; }
+    /// <summary>Where Noctera and the Rhino plug-in leave each other requests and copies.</summary>
+    public static string RhinoFolder => RhinoLink.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+
+    /// <summary>The Rhinos running with the plug-in loaded. The demo shows one.</summary>
+    public bool DemoRhinoAdded { get; set; }
+
+    public IReadOnlyList<RhinoLink.PlugIn> RhinoRunning() => _demo
+        ? !DemoRhinoAdded ? [] : [new RhinoLink.PlugIn(7101, "8.26", "net7", [@"C:\Users\you\Documents\Rhino projects\Pavilion facade.3dm"])]
+        : RhinoLink.Running(RhinoFolder, IsAlive);
+
+    private static bool IsAlive(int pid)
+    {
+        try { using var p = System.Diagnostics.Process.GetProcessById(pid); return !p.HasExited; }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { return false; }
+    }
+
     public SnapshotStore Store => new(_demo ? _demoRoot : Settings.Root ?? SnapshotStore.DefaultRoot);
     public string? LastActivity { get; private set; }
     /// <summary>The crash guard's last copy, e.g. "14:32 · Rhino stopped responding: copied Pavilion facade.3dm".</summary>
@@ -253,9 +269,15 @@ public sealed class SnapshotService : IDisposable
         {
             var files = Settings.AutoSaveFiles.Where(File.Exists).ToList();
             var names = files.Select(f => Path.GetFileName(f)).ToList();
+            // With the plug-in in Rhino, the open model itself, unsaved work included, is copied as soon as Rhino can.
+            if (e.App.Equals("Rhino", StringComparison.OrdinalIgnoreCase) && RhinoRunning().Count > 0)
+            {
+                try { RhinoLink.WriteRequest(RhinoFolder, e.Why, [], DateTime.Now); names.Add("the open Rhino model"); }
+                catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
+            }
             if (CrashSampler.NewestAutosave(e.App) is { } autosave) { files.Add(autosave); names.Add($"{e.App}'s AutoSave"); }
             System.Diagnostics.Debug.WriteLine($"Crash guard: {e.Why}; copying {files.Count} file(s)");
-            if (files.Count == 0) continue;
+            if (names.Count == 0) continue;
             lock (_pending)
                 foreach (var f in files)
                 {
@@ -267,22 +289,51 @@ public sealed class SnapshotService : IDisposable
         }
     }
 
-    /// <summary>Queues each chosen file whose interval has come round. Unchanged files are skipped when copied.</summary>
+    /// <summary>
+    /// Queues each chosen file whose interval has come round. Unchanged files are skipped when copied.
+    /// A model open in Rhino with the plug-in is also copied from Rhino itself, unsaved work included.
+    /// </summary>
     private void QueueAutoSaves()
     {
         var now = DateTime.Now;
+        var due = new List<string>();
         foreach (var f in Settings.AutoSaveFiles)
         {
             if (_autoSaved.TryGetValue(f, out var last) && !AutoSaveIntervals.IsDue(last, now, Settings.IntervalMinutes)) continue;
             if (!_autoSaved.ContainsKey(f)) { _autoSaved[f] = now; continue; } // the first copy comes one interval after choosing
             _autoSaved[f] = now;
             if (!File.Exists(f)) continue;
+            due.Add(f);
             lock (_pending)
             {
                 _pending[f] = (now, 0);
                 _keepNow.Add(f);
             }
         }
+        if (due.Count == 0 || !due.Any(f => f.EndsWith(".3dm", StringComparison.OrdinalIgnoreCase))) return;
+        var open = RhinoRunning().SelectMany(r => r.Docs).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var inRhino = due.Where(open.Contains).ToList();
+        if (inRhino.Count == 0) return;
+        try { RhinoLink.WriteRequest(RhinoFolder, $"Every {(Settings.IntervalMinutes == 60 ? "hour" : $"{Settings.IntervalMinutes} minutes")}", inRhino, now); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>Moves copies the Rhino plug-in made into the snapshot store.</summary>
+    private bool AdoptRhinoCopies(SnapshotStore store)
+    {
+        var took = false;
+        foreach (var c in RhinoLink.Waiting(RhinoFolder))
+        {
+            try
+            {
+                store.Adopt(RhinoLink.SourceFor(c, store.Root), c.File, c.At);
+                File.Delete(Path.ChangeExtension(c.File, ".txt"));
+                took = true;
+                LastActivity = $"Kept {c.Name} from Rhino at {c.At:HH:mm}" + (c.Reason.Length > 0 ? $" ({c.Reason})." : ".");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // still being written or moved: next time
+        }
+        return took;
     }
 
     private async Task WorkAsync()
@@ -296,7 +347,7 @@ public sealed class SnapshotService : IDisposable
             List<string> due;
             lock (_pending) due = _pending.Where(p => p.Value.Due <= DateTime.Now).Select(p => p.Key).ToList();
             var store = Store;
-            var took = false;
+            var took = !_demo && await Task.Run(() => AdoptRhinoCopies(store));
             foreach (var path in due)
             {
                 bool keep;

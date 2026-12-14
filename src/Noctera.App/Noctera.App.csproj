@@ -42,6 +42,14 @@
     <EmbeddedResource Include="WhatsNew.txt" LogicalName="Noctera.App.WhatsNew.txt" />
     <EmbeddedResource Include="Localization\es.json" LogicalName="Noctera.App.Localization.es.json" />
   </ItemGroup>
+  <!-- The Rhino plug-in (src/Noctera.Rhino), built first by CI: carried inside Noctera.exe and installed into Rhino on request. -->
+  <PropertyGroup>
+    <RhinoPlugInOut>$(MSBuildThisFileDirectory)..\Noctera.Rhino\bin\Release\</RhinoPlugInOut>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(RhinoPlugInOut)net48\NocteraSave.rhp" LogicalName="Noctera.Rhino.net48.rhp" Condition="Exists('$(RhinoPlugInOut)net48\NocteraSave.rhp')" />
+    <EmbeddedResource Include="$(RhinoPlugInOut)net7.0-windows\NocteraSave.rhp" LogicalName="Noctera.Rhino.net7.rhp" Condition="Exists('$(RhinoPlugInOut)net7.0-windows\NocteraSave.rhp')" />
+  </ItemGroup>
   <!-- The day this copy was built, shown as "Updated 13 December" instead of a version number. -->
   <ItemGroup>
     <AssemblyMetadata Include="BuildDate" Value="$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd'))" />

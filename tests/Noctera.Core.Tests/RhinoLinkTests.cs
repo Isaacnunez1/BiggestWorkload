@@ -1,0 +1,53 @@
+using Noctera.Core.Snapshots;
+using Xunit;
+
+namespace Noctera.Core.Tests;
+
+public class RhinoLinkTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "noctera-rhino-" + Guid.NewGuid().ToString("N"));
+    public void Dispose() { if (Directory.Exists(_dir)) Directory.Delete(_dir, true); }
+
+    [Fact]
+    public void A_request_is_written_whole_and_reads_back()
+    {
+        var path = RhinoLink.WriteRequest(_dir, "Rhino stopped responding", [@"C:\p\Pavilion.3dm", @"D:\x\Site.3dm"], new DateTime(2026, 12, 14, 15, 0, 0));
+        Assert.False(File.Exists(path + ".part"));
+        var l = RhinoLink.Parse(File.ReadAllText(path));
+        Assert.Equal("Rhino stopped responding", Assert.Single(l["reason"]));
+        Assert.Equal([@"C:\p\Pavilion.3dm", @"D:\x\Site.3dm"], l["only"]);
+    }
+
+    [Fact]
+    public void Running_plugins_are_listed_and_ones_whose_Rhino_closed_are_cleared()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(Path.Combine(_dir, "plugin-100.txt"), "pid: 100\nrhino: 8.26\nruntime: net7\ndoc: C:\\p\\Pavilion.3dm\n");
+        File.WriteAllText(Path.Combine(_dir, "plugin-200.txt"), "pid: 200\nrhino: 7.36\nruntime: net48\n");
+        var p = Assert.Single(RhinoLink.Running(_dir, pid => pid == 100));
+        Assert.Equal("8.26", p.Rhino);
+        Assert.Equal(@"C:\p\Pavilion.3dm", Assert.Single(p.Docs));
+        Assert.False(File.Exists(Path.Combine(_dir, "plugin-200.txt")));
+    }
+
+    [Fact]
+    public void A_finished_copy_is_adopted_into_the_store_and_an_untitled_model_gets_a_place()
+    {
+        var copies = RhinoLink.Copies(_dir);
+        Directory.CreateDirectory(copies);
+        File.WriteAllBytes(Path.Combine(copies, "a.3dm"), [1, 2, 3]);
+        File.WriteAllBytes(Path.Combine(copies, "b.3dm"), [4]); // still being written: no note yet
+        File.WriteAllText(Path.Combine(copies, "a.txt"), RhinoLink.Format([("source", @"C:\p\Pavilion.3dm"), ("name", "Pavilion.3dm"), ("reason", "Before BooleanUnion"), ("at", "2026-12-14T15:00:00Z")]));
+        var c = Assert.Single(RhinoLink.Waiting(_dir));
+        Assert.Equal("Before BooleanUnion", c.Reason);
+
+        var store = new SnapshotStore(Path.Combine(_dir, "store"));
+        Assert.Equal(SnapshotOutcome.Taken, store.Adopt(RhinoLink.SourceFor(c, store.Root), c.File, c.At));
+        Assert.False(File.Exists(c.File));
+        var f = Assert.Single(store.List());
+        Assert.Equal(@"C:\p\Pavilion.3dm", f.Source);
+
+        var untitled = c with { Source = "", Name = "Untitled.3dm" };
+        Assert.EndsWith(Path.Combine("Rhino (not saved yet)", "Untitled.3dm"), RhinoLink.SourceFor(untitled, store.Root));
+    }
+}

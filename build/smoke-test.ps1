@@ -335,6 +335,13 @@ Start-Sleep -Milliseconds 500
 Expect-Text $root 'Two files are copied every 5 minutes while they change.'
 Show-Element $root 'Crash guard switch'
 Save-Shot $p 'auto-save'
+# The Rhino plug-in: offered for the demo's Rhino 7 and 8, then connected.
+Expect-Text $root 'Save unsaved Rhino work too'
+Click-Button $root 'Add Noctera to Rhino'
+Start-Sleep -Milliseconds 500
+Expect-Contains $root 'Connected to Rhino 8.26'
+Show-Element $root 'Crash guard switch'
+Save-Shot $p 'auto-save-rhino'
 Select-Item $root 'Every 10 minutes'
 
 # Start-up apps: turning one off is a restore point; all-users ones explain they need Task Manager.

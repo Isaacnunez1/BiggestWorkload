@@ -28,6 +28,9 @@ jobs:
       - name: Test
         run: dotnet test tests/Noctera.Core.Tests --configuration Release
 
+      - name: Build the Rhino plug-in (Rhino 7, 8 and 9; carried inside Noctera.exe)
+        run: dotnet build src/Noctera.Rhino --configuration Release -p:Version=1.0.0
+
       - name: Package Noctera.exe
         run: >
           dotnet publish src/Noctera.App/Noctera.App.csproj --configuration Release --runtime win-x64

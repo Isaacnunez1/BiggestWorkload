@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Noctera Save, the Rhino plug-in. One source, two builds:
+      net48  for Rhino 7, and for Rhino 8 or 9 when set to the .NET Framework runtime
+      net7.0 for Rhino 8 and 9 on their default .NET runtime (Rhino 9's .NET 8 runs it too)
+    Each is built against the oldest RhinoCommon of its line, so it loads in every later release.
+    Noctera.App embeds both and installs the right one(s) into Rhino's package folders.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net7.0-windows</TargetFrameworks>
+    <AssemblyName>NocteraSave</AssemblyName>
+    <RootNamespace>NocteraSave</RootNamespace>
+    <TargetExt>.rhp</TargetExt>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <Version>1.0.0</Version>
+    <Company>Noctera</Company>
+    <Product>Noctera Save</Product>
+    <Description>Keeps copies of your Rhino models, unsaved work included, for Noctera's auto-save and crash guard.</Description>
+    <NoWarn>$(NoWarn);NU1701;NETSDK1138</NoWarn>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="RhinoCommon" Version="7.0.20314.3001" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net7.0-windows'">
+    <PackageReference Include="RhinoCommon" Version="8.0.23304.9001" ExcludeAssets="runtime" />
+  </ItemGroup>
+</Project>

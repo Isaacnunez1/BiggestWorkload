@@ -1,0 +1,271 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Rhino;
+using Rhino.Commands;
+using Rhino.FileIO;
+using Rhino.PlugIns;
+
+[assembly: System.Runtime.InteropServices.Guid("5b7e1c2a-93d4-4f6e-8a21-0c6d9e4b7f31")]
+[assembly: PlugInDescription(DescriptionType.Organization, "Noctera")]
+[assembly: PlugInDescription(DescriptionType.WebSite, "https://isaacnunez1.github.io/Noctera/")]
+
+namespace NocteraSave
+{
+    /// <summary>
+    /// Noctera Save: writes a copy of the open model, unsaved work included, when Noctera asks (on the auto-save timer,
+    /// or when its crash guard sees trouble) and on its own just before commands that often crash Rhino.
+    /// Copies go to Noctera's folder; your .3dm, its name and its "modified" state are never touched.
+    /// </summary>
+    public sealed class NocteraSavePlugIn : PlugIn
+    {
+        public NocteraSavePlugIn() { Instance = this; }
+        public static NocteraSavePlugIn Instance { get; private set; }
+        public override PlugInLoadTime LoadTime => PlugInLoadTime.AtStartup;
+
+        protected override LoadReturnCode OnLoad(ref string errorMessage)
+        {
+            try { Saver.Start(); }
+            catch (Exception e) { errorMessage = "Noctera Save could not start: " + e.Message; return LoadReturnCode.ErrorShowDialog; }
+            return LoadReturnCode.Success;
+        }
+
+        protected override void OnShutdown() => Saver.Stop();
+    }
+
+    /// <summary>NocteraCopy: keeps a copy of the open model right now, to check the plug-in works.</summary>
+    public sealed class NocteraCopyCommand : Command
+    {
+        public override string EnglishName => "NocteraCopy";
+
+        protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+        {
+            var ok = Saver.WriteCopy(doc, "You asked (NocteraCopy)");
+            return ok ? Result.Success : Result.Failure;
+        }
+    }
+
+    internal static class Saver
+    {
+        // Commands that most often hang or crash Rhino on big models: a copy is kept just before each starts.
+        private static readonly HashSet<string> Heavy = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "BooleanUnion", "BooleanDifference", "BooleanIntersection", "BooleanSplit", "BooleanTwoObjects", "CreateSolid",
+            "MeshBooleanUnion", "MeshBooleanDifference", "MeshBooleanIntersection", "MeshBooleanSplit",
+            "Make2D", "Mesh", "QuadRemesh", "ReduceMesh", "ShrinkWrap", "Render", "Contour", "FilletEdge", "ChamferEdge",
+            "Shell", "OffsetSrf", "Flow", "FlowAlongSrf", "Twist", "Bend", "Taper", "Import", "Insert", "Unroll", "Squish",
+        };
+        private static readonly TimeSpan BeforeHeavyGap = TimeSpan.FromMinutes(3);
+        private static readonly TimeSpan HeartbeatGap = TimeSpan.FromSeconds(20);
+
+        private static readonly HashSet<uint> Dirty = new HashSet<uint>();
+        private static readonly Dictionary<uint, DateTime> LastCopy = new Dictionary<uint, DateTime>();
+        private static readonly Queue<string> Pending = new Queue<string>();
+        private static FileSystemWatcher _watcher;
+        private static System.Threading.Timer _poll;
+        private static DateTime _lastBeat = DateTime.MinValue;
+        private static string _folder;
+
+        private static string Folder => _folder ?? (_folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Noctera", "Rhino"));
+        private static string Requests => Path.Combine(Folder, "requests");
+        private static string Copies => Path.Combine(Folder, "copies");
+        private static string Beat => Path.Combine(Folder, $"plugin-{System.Diagnostics.Process.GetCurrentProcess().Id}.txt");
+        private static string Runtime =>
+#if NET48
+            "net48";
+#else
+            "net7";
+#endif
+
+        public static void Start()
+        {
+            Directory.CreateDirectory(Requests);
+            Directory.CreateDirectory(Copies);
+
+            RhinoDoc.AddRhinoObject += (s, e) => MarkDirty(e.TheObject?.Document);
+            RhinoDoc.DeleteRhinoObject += (s, e) => MarkDirty(e.TheObject?.Document);
+            RhinoDoc.UndeleteRhinoObject += (s, e) => MarkDirty(e.TheObject?.Document);
+            RhinoDoc.ReplaceRhinoObject += (s, e) => MarkDirty(e.Document);
+            RhinoDoc.ModifyObjectAttributes += (s, e) => MarkDirty(e.Document);
+            RhinoDoc.LayerTableEvent += (s, e) => MarkDirty(e.Document);
+            RhinoDoc.EndSaveDocument += (s, e) => { if (!e.ExportSelected && e.Document != null) lock (Dirty) Dirty.Remove(e.Document.RuntimeSerialNumber); };
+            RhinoDoc.CloseDocument += (s, e) => { if (e.Document != null) lock (Dirty) { Dirty.Remove(e.Document.RuntimeSerialNumber); LastCopy.Remove(e.Document.RuntimeSerialNumber); } };
+            RhinoDoc.EndOpenDocument += (s, e) => _lastBeat = DateTime.MinValue;
+            Command.BeginCommand += BeforeCommand;
+            RhinoApp.Idle += OnIdle;
+
+            // Requests from Noctera: a watcher for speed, and a poll every few seconds in case the watcher misses one.
+            _watcher = new FileSystemWatcher(Requests, "*.txt") { EnableRaisingEvents = true };
+            _watcher.Created += (s, e) => Enqueue(e.FullPath);
+            _watcher.Renamed += (s, e) => Enqueue(e.FullPath);
+            _poll = new System.Threading.Timer(_ => { foreach (var f in SafeFiles(Requests, "*.txt")) Enqueue(f); }, null, 3000, 3000);
+            WriteBeat();
+            RhinoApp.WriteLine("Noctera Save is on: copies of your work go to Noctera (Create › Your projects).");
+        }
+
+        public static void Stop()
+        {
+            _poll?.Dispose();
+            _watcher?.Dispose();
+            try { File.Delete(Beat); } catch (Exception) { }
+        }
+
+        private static void MarkDirty(RhinoDoc doc)
+        {
+            if (doc == null) return;
+            lock (Dirty) Dirty.Add(doc.RuntimeSerialNumber);
+        }
+
+        private static bool IsDirty(RhinoDoc doc)
+        {
+            lock (Dirty) return Dirty.Contains(doc.RuntimeSerialNumber);
+        }
+
+        private static void BeforeCommand(object sender, CommandEventArgs e)
+        {
+            var name = e.CommandEnglishName;
+            if (name == null || !Heavy.Contains(name)) return;
+            var doc = RhinoDoc.ActiveDoc;
+            if (doc == null || !IsDirty(doc)) return;
+            if (LastCopy.TryGetValue(doc.RuntimeSerialNumber, out var last) && DateTime.UtcNow - last < BeforeHeavyGap) return;
+            WriteCopy(doc, "Before " + name);
+        }
+
+        private static void Enqueue(string path)
+        {
+            bool first;
+            lock (Pending)
+            {
+                if (Pending.Contains(path)) return;
+                first = Pending.Count == 0;
+                Pending.Enqueue(path);
+            }
+            // Rhino's models may only be touched on its own thread: the copy is made there as soon as Rhino is free.
+            if (first) RhinoApp.InvokeOnUiThread(new Action(HandleRequests));
+        }
+
+        private static void HandleRequests()
+        {
+            while (true)
+            {
+                string path;
+                lock (Pending)
+                {
+                    if (Pending.Count == 0) return;
+                    path = Pending.Dequeue();
+                }
+                string text;
+                try
+                {
+                    if (!File.Exists(path)) continue;
+                    text = File.ReadAllText(path);
+                    File.Delete(path);
+                }
+                catch (IOException) { continue; }
+                catch (UnauthorizedAccessException) { continue; }
+
+                var reason = "Noctera asked";
+                var only = new List<string>();
+                foreach (var line in text.Split('\n'))
+                {
+                    var i = line.IndexOf(": ", StringComparison.Ordinal);
+                    if (i < 0) continue;
+                    var key = line.Substring(0, i).Trim().ToLowerInvariant();
+                    var value = line.Substring(i + 2).Trim();
+                    if (key == "reason") reason = value;
+                    else if (key == "only") only.Add(value);
+                }
+                foreach (var doc in OpenDocs())
+                {
+                    if (only.Count > 0 && !only.Any(o => string.Equals(o, doc.Path, StringComparison.OrdinalIgnoreCase))) continue;
+                    if (!IsDirty(doc)) continue; // nothing new since the last save or copy
+                    WriteCopy(doc, reason);
+                }
+            }
+        }
+
+        private static IEnumerable<RhinoDoc> OpenDocs()
+        {
+            RhinoDoc[] docs = null;
+            try { docs = RhinoDoc.OpenDocuments(); } catch (Exception) { }
+            if (docs != null && docs.Length > 0) return docs;
+            return RhinoDoc.ActiveDoc != null ? new[] { RhinoDoc.ActiveDoc } : new RhinoDoc[0];
+        }
+
+        /// <summary>
+        /// Writes the whole model as it is now to Noctera's folder. Like Export, it leaves the model's own file,
+        /// name and modified state as they were. The note beside the copy is written last, so Noctera never takes a half-written copy.
+        /// </summary>
+        public static bool WriteCopy(RhinoDoc doc, string reason)
+        {
+            if (doc == null) return false;
+            try
+            {
+                Directory.CreateDirectory(Copies);
+                var id = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+                var file = Path.Combine(Copies, id + ".3dm");
+                var options = new FileWriteOptions { SuppressDialogBoxes = true, SuppressAllInput = true, IncludeHistory = true, IncludePreviewImage = true };
+                if (!doc.WriteFile(file, options))
+                {
+                    RhinoApp.WriteLine("Noctera Save could not write a copy of this model.");
+                    return false;
+                }
+                var name = string.IsNullOrEmpty(doc.Name) ? "Untitled.3dm" : doc.Name;
+                var note = new StringBuilder()
+                    .Append("source: ").Append(doc.Path ?? "").Append('\n')
+                    .Append("name: ").Append(name).Append('\n')
+                    .Append("reason: ").Append(reason.Replace('\n', ' ')).Append('\n')
+                    .Append("at: ").Append(DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture)).Append('\n')
+                    .Append("rhino: ").Append(RhinoApp.Version.ToString()).Append('\n');
+                File.WriteAllText(Path.Combine(Copies, id + ".part"), note.ToString());
+                File.Move(Path.Combine(Copies, id + ".part"), Path.Combine(Copies, id + ".txt"));
+                lock (Dirty)
+                {
+                    Dirty.Remove(doc.RuntimeSerialNumber);
+                    LastCopy[doc.RuntimeSerialNumber] = DateTime.UtcNow;
+                }
+                RhinoApp.WriteLine($"Noctera kept a copy of {name} ({reason}).");
+                return true;
+            }
+            catch (Exception e)
+            {
+                RhinoApp.WriteLine("Noctera Save could not write a copy: " + e.Message);
+                return false;
+            }
+        }
+
+        private static void OnIdle(object sender, EventArgs e)
+        {
+            if (DateTime.UtcNow - _lastBeat < HeartbeatGap) return;
+            WriteBeat();
+        }
+
+        /// <summary>Tells Noctera this Rhino has the plug-in, and which models are open.</summary>
+        private static void WriteBeat()
+        {
+            _lastBeat = DateTime.UtcNow;
+            try
+            {
+                var sb = new StringBuilder()
+                    .Append("pid: ").Append(System.Diagnostics.Process.GetCurrentProcess().Id.ToString(CultureInfo.InvariantCulture)).Append('\n')
+                    .Append("rhino: ").Append(RhinoApp.Version.ToString()).Append('\n')
+                    .Append("runtime: ").Append(Runtime).Append('\n');
+                foreach (var doc in OpenDocs())
+                    if (!string.IsNullOrEmpty(doc.Path)) sb.Append("doc: ").Append(doc.Path).Append('\n');
+                File.WriteAllText(Beat + ".part", sb.ToString());
+                if (File.Exists(Beat)) File.Delete(Beat);
+                File.Move(Beat + ".part", Beat);
+            }
+            catch (Exception) { }
+        }
+
+        private static string[] SafeFiles(string folder, string pattern)
+        {
+            try { return Directory.GetFiles(folder, pattern); }
+            catch (Exception) { return new string[0]; }
+        }
+    }
+}

@@ -27,6 +27,7 @@ public sealed class SnapshotsViewModel : ObservableObject
         LessSpaceCommand = new RelayCommand(() => StepBudget(-1), () => S.BudgetGb > Budgets[0]);
         OpenRootCommand = new RelayCommand(() => Open(_service.Store.Root), () => !_demo);
         AddFilesCommand = new RelayCommand(AddFiles);
+        AddToRhinoCommand = new RelayCommand(AddToRhino);
         Intervals = AutoSaveIntervals.Minutes.Select(m => new IntervalItem(m, this)).ToList();
         Refresh();
     }
@@ -87,6 +88,53 @@ public sealed class SnapshotsViewModel : ObservableObject
     public string GuardText => _service.LastGuard is { } g ? "Last copy: " + g : "Nothing unusual so far.";
     public ICommand AddFilesCommand { get; }
 
+    // The Rhino plug-in: copies unsaved work, and keeps a copy before heavy commands.
+    private IReadOnlyList<string> _rhinos = [];
+    private bool _rhinoAdded;
+    public bool HasRhino => _rhinos.Count > 0;
+    public bool CanAddToRhino => HasRhino && !_rhinoAdded && (_demo || RhinoPlugIn.IsCarried);
+    public string RhinoTitle => _rhinoAdded ? "Rhino plug-in" : "Save unsaved Rhino work too";
+    public string RhinoText { get; private set; } = "";
+    public ICommand AddToRhinoCommand { get; }
+
+    /// <summary>"7", "7 and 8", "7, 8 and 9".</summary>
+    private static string Versions(IEnumerable<string> v)
+    {
+        var l = v.Select(x => x.Split('.')[0]).ToList();
+        return l.Count <= 2 ? string.Join(" and ", l) : string.Join(", ", l.Take(l.Count - 1)) + " and " + l[^1];
+    }
+
+    private void RefreshRhino()
+    {
+        _rhinos = _demo ? ["7.0", "8.0"] : RhinoPlugIn.RhinoVersions();
+        var running = _service.RhinoRunning();
+        _rhinoAdded = _demo ? _service.DemoRhinoAdded : _rhinos.Count > 0 && _rhinos.All(RhinoPlugIn.IsInstalled);
+        var heavy = "Noctera also copies the open model, unsaved work included, and keeps a copy just before heavy commands like Booleans, Make2D and meshing.";
+        RhinoText = !HasRhino ? ""
+            : running.FirstOrDefault() is { } r ? $"Connected to Rhino {r.Rhino}. {heavy}"
+            : _rhinoAdded && System.Diagnostics.Process.GetProcessesByName("Rhino").Length > 0 ? "Added. Close Rhino and open it again to finish."
+            : _rhinoAdded ? $"Added to Rhino {Versions(_rhinos)}. It starts with Rhino. {heavy}"
+            : !_demo && !RhinoPlugIn.IsCarried ? "This copy of Noctera was built without the Rhino plug-in."
+            : $"A small plug-in for Rhino {Versions(_rhinos)} lets Noctera copy work you haven't saved yet, and keep a copy just before heavy commands like Booleans and Make2D. Rhino's Package Manager can remove it.";
+        foreach (var n in new[] { nameof(HasRhino), nameof(CanAddToRhino), nameof(RhinoTitle), nameof(RhinoText) }) Raise(n);
+    }
+
+    private void AddToRhino()
+    {
+        if (_demo) { _service.DemoRhinoAdded = true; RefreshRhino(); Message = "Demo mode: the plug-in is not really added to Rhino."; return; }
+        try
+        {
+            var done = RhinoPlugIn.Install(_rhinos);
+            Error = null;
+            Message = $"Added to Rhino {Versions(done)}. Open Rhino (or close and open it again): the command line says \"Noctera Save is on\". Type NocteraCopy in Rhino to test it.";
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Error = "Could not add the plug-in to Rhino: " + e.Message;
+        }
+        RefreshRhino();
+    }
+
     public static string IntervalText(int minutes) => minutes == 60 ? "hour" : $"{minutes} minutes";
 
     public void Open()
@@ -113,6 +161,7 @@ public sealed class SnapshotsViewModel : ObservableObject
         AutoFiles.Clear();
         foreach (var f in S.AutoSaveFiles) AutoFiles.Add(new FolderItem(f, "REMOVE", () => _service.Update(S with { AutoSaveFiles = S.AutoSaveFiles.Where(x => x != f).ToList() })));
         foreach (var i in Intervals) i.Refresh();
+        RefreshRhino();
 
         var files = _service.Store.List();
         Files.Clear();
