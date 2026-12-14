@@ -164,6 +164,9 @@ section.block { padding: 140px 0 0; }
 .caption { text-align: center; margin-top: 30px; color: var(--body); font: italic 400 23px/1.4 var(--serif); }
 
 /* Hallmark */
+.worlds { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+.world h3 { margin: 26px 0 10px; }
+.world p { max-width: 34em; }
 .card-row { display: grid; grid-template-columns: 5fr 7fr; gap: 72px; align-items: center; }
 .card-row .lead { margin: 26px 0 34px; }
 .card-row ul { list-style: none; margin: 0 0 40px; padding: 0; }
@@ -230,7 +233,7 @@ footer a:hover { color: var(--gold-light); }
   .principles .wrap { grid-template-columns: 1fr 1fr; }
   .principle:nth-child(3) { border-left: 0; }
   .principle:nth-child(n+3) { border-top: 1px solid var(--hair); }
-  .head, .card-row { grid-template-columns: 1fr; gap: 28px; }
+  .head, .card-row, .worlds { grid-template-columns: 1fr; gap: 28px; }
   .features { grid-template-columns: 1fr 1fr; }
   .steps { grid-template-columns: 1fr; }
   .step + .step { border-left: 0; border-top: 1px solid var(--hair); }
@@ -282,7 +285,7 @@ footer a:hover { color: var(--gold-light); }
   <section class="hero wrap">
     <span class="eyebrow rise" data-i="hero.eyebrow">For creators who also game · Windows 10 &amp; 11</span>
     <h1 class="rise"><span data-i="hero.title1">Your machine,</span><br><em data-i="hero.title2">refined.</em></h1>
-    <p class="lead rise" data-i="hero.lead">Noctera finds what holds your PC back, explains it in plain words, and fixes it with a restore point before every change. Faster renders, smoother games, and nothing changed without asking.</p>
+    <p class="lead rise" data-i="hero.lead">Noctera finds what holds your PC back, explains it in plain words, and fixes it with a restore point before every change. Two worlds in one app: the Arena for your games, the Studio for your work. Nothing changes without asking.</p>
     <div class="cta rise">
       <a class="btn btn-gold" href="https://github.com/Isaacnunez1/Noctera/releases/latest" data-download>
         <svg><use href="#win"/></svg><span data-i="cta.download">Download for Windows</span>
@@ -291,7 +294,7 @@ footer a:hover { color: var(--gold-light); }
     </div>
     <p class="meta rise"><span data-i="meta.free">Free</span> · <span id="ver">Latest version</span> · <span id="size">about 50 MB</span> · <span data-i="meta.updates">updates itself</span></p>
     <div class="frame hero-shot rise">
-      <img src="assets/shots/home.webp" data-img="shots/home" width="1080" height="788" alt="Noctera's Home page: the PC's parts, the fixes it found, and proof of what changed." data-alt="alt.home">
+      <img src="assets/shots/home.webp" data-img="shots/home" width="1080" height="788" alt="Noctera's Lobby: whether the PC is ready to play, the last game, and the fixes for games." data-alt="alt.home">
     </div>
   </section>
 
@@ -299,7 +302,7 @@ footer a:hover { color: var(--gold-light); }
     <div class="wrap">
       <div class="principle rise">
         <svg viewBox="0 0 24 24" fill="none" stroke="#C8B48A" stroke-width="1.3"><path d="M12,3 L4,6 L4,12 C4,17 7.5,20 12,21 C16.5,20 20,17 20,12 L20,6 Z M9,12 L11,14 L15,10"/></svg>
-        <div><b data-i="p1.t">A restore point first</b><span data-i="p1.d">Every change can be undone from Backups.</span></div>
+        <div><b data-i="p1.t">A restore point first</b><span data-i="p1.d">Every change can be undone from Tune-up › History.</span></div>
       </div>
       <div class="principle rise">
         <svg viewBox="0 0 24 24" fill="none" stroke="#C8B48A" stroke-width="1.3"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
@@ -316,27 +319,49 @@ footer a:hover { color: var(--gold-light); }
     </div>
   </div>
 
+  <section class="block wrap" id="worlds">
+    <div class="head">
+      <div>
+        <span class="eyebrow rise" data-i="w.eyebrow">Two worlds</span>
+        <h2 class="rise"><span data-i="w.title1">One for play,</span> <em data-i="w.title2">one for work.</em></h2>
+      </div>
+      <p class="lead rise" data-i="w.lead">Each world has its own home, its own tools and its own Tune-up. Step from one to the other at the foot of the sidebar.</p>
+    </div>
+    <div class="worlds">
+      <div class="world rise">
+        <div class="frame"><img src="assets/shots/home.webp" data-img="shots/home" width="1080" height="788" loading="lazy" alt="The Lobby, the Arena's home: ready to play, the last game and the fixes for games." data-alt="alt.lobby"></div>
+        <h3><span data-i="w1.t1">The Arena ·</span> <em data-i="w1.t2">the Lobby</em></h3>
+        <p data-i="w1.d">Whether your PC is ready to play: Game mode, the Game Ready driver, heat and ping. Your last game, the frames you gained, and only the fixes that matter for games.</p>
+      </div>
+      <div class="world rise">
+        <div class="frame"><img src="assets/shots/atelier.webp" data-img="shots/atelier" width="1080" height="788" loading="lazy" alt="The Atelier, the Studio's home: ready to create, your projects and the fixes for your work." data-alt="alt.atelier"></div>
+        <h3><span data-i="w2.t1">The Studio ·</span> <em data-i="w2.t2">the Atelier</em></h3>
+        <p data-i="w2.d">Whether your PC is ready to create: Work mode, the Studio driver, heat and drive space. The projects Noctera keeps safe, and only the fixes that matter for your work.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="block wrap" id="features">
     <div class="head">
       <div>
         <span class="eyebrow rise" data-i="f.eyebrow">What it does</span>
         <h2 class="rise"><span data-i="f.title1">Everything,</span> <em data-i="f.title2">in its place.</em></h2>
       </div>
-      <p class="lead rise" data-i="f.lead">One quiet app for the whole machine: the setup, the space, the heat, the games and your projects. Each part explains itself before it touches anything.</p>
+      <p class="lead rise" data-i="f.lead">One quiet app for the whole machine: the setup, the space, the heat, the games and your projects. Each tool lives in the world it belongs to, and explains itself before it touches anything.</p>
     </div>
     <div class="features">
       <article class="feature rise"><span class="num">i.</span><h3 data-i="f1.t">Fixes for this PC</h3><p data-i="f1.d">The setup mistakes that cost the most: a 165 Hz screen held at 60, memory below its rated speed, an old graphics driver. Each explained, most fixed in one click.</p></article>
       <article class="feature rise"><span class="num">ii.</span><h3 data-i="f2.t">Clean up</h3><p data-i="f2.d">Caches and leftovers from Windows, Adobe, Blender and your games, plus exact duplicate copies of your own files. It shows exactly what goes first, and always keeps one copy.</p></article>
-      <article class="feature rise"><span class="num">iii.</span><h3 data-i="f3.t">Work mode</h3><p data-i="f3.d">When a game or creative app opens, it goes first: the fastest power plan, background apps stepped aside. Everything returns when it closes.</p></article>
+      <article class="feature rise"><span class="num">iii.</span><h3 data-i="f3.t">Game mode and Work mode</h3><p data-i="f3.d">When a game opens, Game mode puts it first; when Rhino, Blender or Premiere opens, Work mode does the same for your work. The fastest power plan, background apps stepped aside, and everything back when it closes. Both open at once? Noctera asks which goes first.</p></article>
       <article class="feature rise"><span class="num">iv.</span><h3 data-i="f4.t">Game reports</h3><p data-i="f4.d">After every game: did your PC keep up, and what held it back. An optional corner overlay shows live FPS and graphics temperature while you play.</p></article>
       <article class="feature rise"><span class="num">v.</span><h3 data-i="f5.t">Heat check</h3><p data-i="f5.d">Watches temperatures in the background and tells you once if your PC starts slowing itself down from heat, with what to do about it.</p></article>
-      <article class="feature rise"><span class="num">vi.</span><h3 data-i="f6.t">Project snapshots</h3><p data-i="f6.d">Each time you save a project, Noctera keeps a copy. If a file breaks or a save goes wrong, go back in two clicks.</p></article>
+      <article class="feature rise"><span class="num">vi.</span><h3><span data-i="f6.t">Auto-save and crash guard</span><span class="tag" data-i="tag.new">NEW</span></h3><p data-i="f6.d">Choose the files you're working on and Noctera copies them every few minutes, and the moment an app looks like it may crash: frozen, running out of memory or overheating. A plug-in for Rhino 7, 8 and 9 copies work you haven't saved yet.</p></article>
       <article class="feature rise"><span class="num">vii.</span><h3 data-i="f7.t">Quiet Windows</h3><p data-i="f7.d">Turn off ads in Start, web results in search, tips, Copilot and background extras. One switch each, and every one can be turned back on.</p></article>
       <article class="feature rise"><span class="num">viii.</span><h3 data-i="f8.t">Start-up apps</h3><p data-i="f8.d">See what starts with Windows and how much memory each takes. Steam, Discord and Spotify can wait until you open them; the essentials stay.</p></article>
       <article class="feature rise"><span class="num">ix.</span><h3 data-i="f9.t">Before and after</h3><p data-i="f9.d">Proof, not promises: start-up time, memory speed and a real render, measured before Noctera and again after.</p></article>
-      <article class="feature rise"><span class="num">x.</span><h3><span data-i="f10.t">Ping and Wi-Fi</span><span class="tag" data-i="tag.new">NEW</span></h3><p data-i="f10.d">Your ping to the router, the internet and game servers in each region, and which link is the weak one. Then the Wi-Fi fixes: the right band, a quieter channel, no power saving mid-match.</p></article>
-      <article class="feature rise"><span class="num">xi.</span><h3><span data-i="f11.t">Driver updates</span><span class="tag" data-i="tag.new">NEW</span></h3><p data-i="f11.d">The driver updates Windows has for your PC, graphics first, installed in one click with a restore point made before anything changes.</p></article>
-      <article class="feature rise"><span class="num">xii.</span><h3><span data-i="f12.t">FPS history</span><span class="tag" data-i="tag.new">NEW</span></h3><p data-i="f12.d">Every game's frame rate, session after session, marked where Noctera changed its settings, so you can see whether it helped.</p></article>
+      <article class="feature rise"><span class="num">x.</span><h3 data-i="f10.t">Ping and Wi-Fi</h3><p data-i="f10.d">Your ping to the router, the internet and game servers in each region, and which link is the weak one. Then the Wi-Fi fixes: the right band, a quieter channel, no power saving mid-match.</p></article>
+      <article class="feature rise"><span class="num">xi.</span><h3 data-i="f11.t">Driver updates</h3><p data-i="f11.d">The driver updates Windows has for your PC, installed in one click with a restore point first. On NVIDIA, the Arena keeps the Game Ready driver and the Studio the Studio driver.</p></article>
+      <article class="feature rise"><span class="num">xii.</span><h3 data-i="f12.t">FPS history</h3><p data-i="f12.d">Every game's frame rate, session after session, marked where Noctera changed its settings, so you can see whether it helped.</p></article>
     </div>
   </section>
 
@@ -349,11 +374,12 @@ footer a:hover { color: var(--gold-light); }
     </div>
     <div class="tabs rise" role="tablist" aria-label="Screens">
       <button role="tab" aria-selected="true" data-shot="fixes" data-i="g0.t" data-cap="g0.c">Fixes</button>
+      <button role="tab" aria-selected="false" data-shot="auto-save" data-i="g8.t" data-cap="g8.c">Auto-save</button>
       <button role="tab" aria-selected="false" data-shot="work-mode" data-i="g1.t" data-cap="g1.c">Work mode</button>
       <button role="tab" aria-selected="false" data-shot="quiet-windows" data-i="g2.t" data-cap="g2.c">Quiet Windows</button>
       <button role="tab" aria-selected="false" data-shot="game-reports" data-i="g3.t" data-cap="g3.c">Game reports</button>
       <button role="tab" aria-selected="false" data-shot="heat-check" data-i="g4.t" data-cap="g4.c">Heat check</button>
-      <button role="tab" aria-selected="false" data-shot="snapshots" data-i="g5.t" data-cap="g5.c">Snapshots</button>
+      <button role="tab" aria-selected="false" data-shot="snapshots" data-i="g5.t" data-cap="g5.c">Project copies</button>
       <button role="tab" aria-selected="false" data-shot="game-settings" data-i="g6.t" data-cap="g6.c">Game settings</button>
       <button role="tab" aria-selected="false" data-shot="startup-apps" data-i="g7.t" data-cap="g7.c">Start-up apps</button>
     </div>
@@ -423,11 +449,11 @@ footer a:hover { color: var(--gold-light); }
     </div>
     <div class="faq rise">
       <details><summary data-i="q1.q">Is it free?</summary><p data-i="q1.a">Yes. Every part of Noctera is free to use.</p></details>
-      <details><summary data-i="q2.q">Will it change things without asking?</summary><p data-i="q2.a">No. Noctera shows what it found and why it matters, and changes something only when you press the button. Weekly tune-up and Work mode act on their own only once you turn them on.</p></details>
-      <details><summary data-i="q3.q">What if I don't like a change?</summary><p data-i="q3.a">Open Backups › Undo changes. Every change Noctera makes is saved as a restore point first, and one click puts it back exactly as it was.</p></details>
+      <details><summary data-i="q2.q">Will it change things without asking?</summary><p data-i="q2.a">No. Noctera shows what it found and why it matters, and changes something only when you press the button. Weekly tune-up, Game mode, Work mode and auto-save act on their own only once you turn them on.</p></details>
+      <details><summary data-i="q3.q">What if I don't like a change?</summary><p data-i="q3.a">Open Tune-up › History › Undo changes. Every change Noctera makes is saved as a restore point first, and one click puts it back exactly as it was.</p></details>
       <details><summary data-i="q4.q">Does it send my data anywhere?</summary><p data-i="q4.a">No. Noctera works on your PC. It only goes online to check for a new version, and to send a suggestion when you write one yourself.</p></details>
       <details><summary data-i="q5.q">Which PCs does it work on?</summary><p data-i="q5.a">Windows 10 and Windows 11, desktops and laptops. It knows NVIDIA, AMD and Intel graphics, and the creative apps and games people use most.</p></details>
-      <details><summary data-i="q6.q">How do I uninstall it?</summary><p data-i="q6.a">Like any program: Windows Settings › Apps › Installed apps › Noctera › Uninstall. Undo any changes you want back first, in Backups › Undo changes.</p></details>
+      <details><summary data-i="q6.q">How do I uninstall it?</summary><p data-i="q6.a">Like any program: Windows Settings › Apps › Installed apps › Noctera › Uninstall. Undo any changes you want back first, in Tune-up › History › Undo changes.</p></details>
     </div>
   </section>
 
@@ -458,26 +484,32 @@ footer a:hover { color: var(--gold-light); }
     "nav.features": "Funciones", "nav.gallery": "Por dentro", "nav.install": "Instalar", "nav.faq": "Preguntas", "nav.download": "Descargar",
     "hero.eyebrow": "Para creadores que también juegan · Windows 10 y 11",
     "hero.title1": "Tu equipo,", "hero.title2": "afinado.",
-    "hero.lead": "Noctera encuentra lo que frena tu PC, te lo explica con palabras sencillas y lo arregla guardando un punto de restauración antes de cada cambio. Renders más rápidos, juegos más fluidos y nada cambia sin preguntarte.",
+    "hero.lead": "Noctera encuentra lo que frena tu PC, te lo explica con palabras sencillas y lo arregla guardando un punto de restauración antes de cada cambio. Dos mundos en una app: la Arena para tus juegos y el Estudio para tu trabajo. Nada cambia sin preguntarte.",
     "cta.download": "Descargar para Windows", "cta.see": "Ver qué hace",
     "meta.free": "Gratis", "meta.updates": "se actualiza solo", "meta.win": "Windows 10 y 11",
-    "p1.t": "Primero, un punto de restauración", "p1.d": "Cada cambio se puede deshacer desde Respaldos.",
+    "p1.t": "Primero, un punto de restauración", "p1.d": "Cada cambio se puede deshacer desde Puesta a punto › Historial.",
     "p2.t": "Nada por su cuenta", "p2.d": "Te explica y tú eliges. Sin tecnicismos.",
     "p3.t": "Honesto por diseño", "p3.d": "Sin anuncios, sin puntuaciones falsas, sin sustos.",
     "p4.t": "Gratis y siempre al día", "p4.d": "Se actualiza solo. En English y Español.",
     "f.eyebrow": "Qué hace", "f.title1": "Todo,", "f.title2": "en su sitio.",
-    "f.lead": "Una sola app tranquila para toda la máquina: la configuración, el espacio, la temperatura, los juegos y tus proyectos. Cada parte se explica antes de tocar nada.",
+    "f.lead": "Una sola app tranquila para toda la máquina: la configuración, el espacio, la temperatura, los juegos y tus proyectos. Cada herramienta vive en el mundo al que pertenece y se explica antes de tocar nada.",
+    "w.eyebrow": "Dos mundos", "w.title1": "Uno para jugar,", "w.title2": "otro para trabajar.",
+    "w.lead": "Cada mundo tiene su propio inicio, sus propias herramientas y su propia Puesta a punto. Pasa de uno a otro desde el pie de la barra lateral.",
+    "w1.t1": "La Arena ·", "w1.t2": "el Vestíbulo",
+    "w1.d": "Si tu PC está lista para jugar: Modo juego, el controlador Game Ready, la temperatura y el ping. Tu último juego, los FPS que ganaste y solo las correcciones que importan para jugar.",
+    "w2.t1": "El Estudio ·", "w2.t2": "el Atelier",
+    "w2.d": "Si tu PC está lista para crear: Modo trabajo, el controlador Studio, la temperatura y el espacio en disco. Los proyectos que Noctera mantiene a salvo y solo las correcciones que importan para tu trabajo.",
     "f1.t": "Correcciones", "f1.d": "Los errores de configuración que más cuestan: una pantalla de 165 Hz a 60, memoria por debajo de su velocidad, un controlador gráfico viejo. Cada uno explicado y casi todos con un clic.",
     "f2.t": "Limpieza", "f2.d": "Cachés y restos de Windows, Adobe, Blender y tus juegos, además de copias duplicadas exactas de tus propios archivos. Te muestra exactamente qué se borra antes, y siempre guarda una copia.",
-    "f3.t": "Modo trabajo", "f3.d": "Cuando abres un juego o una app creativa, va primero: el plan de energía más rápido y las apps de fondo a un lado. Todo vuelve al cerrar.",
+    "f3.t": "Modo juego y Modo trabajo", "f3.d": "Cuando abres un juego, el Modo juego lo pone primero; cuando abres Rhino, Blender o Premiere, el Modo trabajo hace lo mismo con tu trabajo. El plan de energía más rápido, las apps de fondo a un lado y todo de vuelta al cerrar. ¿Los dos abiertos a la vez? Noctera te pregunta cuál va primero.",
     "f4.t": "Informes de juego", "f4.d": "Después de cada partida: si tu PC aguantó y qué lo frenó. Un contador opcional en una esquina muestra los FPS y la temperatura de la tarjeta gráfica mientras juegas.",
     "f5.t": "Control de calor", "f5.d": "Vigila las temperaturas en segundo plano y te avisa una vez si tu PC empieza a frenarse por calor, con qué hacer.",
-    "f6.t": "Copias de proyectos", "f6.d": "Cada vez que guardas un proyecto, Noctera guarda una copia. Si un archivo se daña, vuelves atrás en dos clics.",
+    "f6.t": "Autoguardado y protección ante cierres", "f6.d": "Elige los archivos en los que trabajas y Noctera los copia cada pocos minutos, y en cuanto una app parece a punto de cerrarse: congelada, sin memoria o con demasiado calor. Un complemento para Rhino 7, 8 y 9 copia incluso lo que aún no guardaste.",
     "f7.t": "Windows tranquilo", "f7.d": "Apaga los anuncios de Inicio, los resultados web en la búsqueda, los consejos, Copilot y extras de fondo. Un interruptor para cada uno, y todos se pueden volver a encender.",
     "f8.t": "Apps de inicio", "f8.d": "Mira qué arranca con Windows y cuánta memoria usa cada cosa. Steam, Discord y Spotify pueden esperar a que los abras; lo esencial se queda.",
     "f9.t": "Antes y después", "f9.d": "Pruebas, no promesas: tiempo de arranque, velocidad de memoria y un render real, medidos antes de Noctera y otra vez después.",
     "f10.t": "Ping y Wi-Fi", "f10.d": "Tu ping al router, a internet y a los servidores de juego de cada región, y cuál es el eslabón débil. Luego los arreglos del Wi-Fi: la banda correcta, un canal más tranquilo, sin ahorro de energía a mitad de partida.",
-    "f11.t": "Actualizar controladores", "f11.d": "Las actualizaciones de controladores que Windows tiene para tu PC, la gráfica primero, instaladas con un clic y con un punto de restauración antes de cambiar nada.",
+    "f11.t": "Actualizar controladores", "f11.d": "Las actualizaciones de controladores que Windows tiene para tu PC, instaladas con un clic y con un punto de restauración primero. En NVIDIA, la Arena mantiene el controlador Game Ready y el Estudio el controlador Studio.",
     "f12.t": "Historial de FPS", "f12.d": "Los FPS de cada juego, partida tras partida, marcando dónde Noctera cambió sus ajustes, para que veas si sirvió.",
     "tag.new": "NUEVO",
     "g.eyebrow": "Noctera por dentro", "g.title1": "Oscuro, tranquilo", "g.title2": "y claro.",
@@ -486,7 +518,8 @@ footer a:hover { color: var(--gold-light); }
     "g2.t": "Windows tranquilo", "g2.c": "Sin anuncios ni avisos. Un interruptor para cada cosa.",
     "g3.t": "Informes de juego", "g3.c": "Cómo le fue a tu PC en cada partida, y un contador de FPS opcional.",
     "g4.t": "Control de calor", "g4.c": "Te avisa cuando el calor frena tu PC, y qué hacer.",
-    "g5.t": "Copias", "g5.c": "Cada vez que guardas, una copia a salvo.",
+    "g5.t": "Copias de proyectos", "g5.c": "Cada vez que guardas, una copia a salvo.",
+    "g8.t": "Autoguardado", "g8.c": "Tus archivos copiados con un horario, y en cuanto una app parece a punto de cerrarse.",
     "g6.t": "Ajustes de juego", "g6.c": "Los ajustes de cada juego, hechos a medida para tu PC.",
     "g7.t": "Apps de inicio", "g7.c": "Menos apps al arrancar, un inicio más rápido.",
     "c.eyebrow": "Hallmark · Resumen semanal", "c.title1": "Presúmelo", "c.title2": "con estilo.",
@@ -503,14 +536,16 @@ footer a:hover { color: var(--gold-light); }
     "s3.t": "Deja que mire", "s3.d": "Noctera se abre, revisa tu PC y te muestra lo que encontró. Nada cambia hasta que tú elijas.",
     "q.eyebrow": "Preguntas", "q.title1": "Preguntas", "q.title2": "y respuestas.",
     "q1.q": "¿Es gratis?", "q1.a": "Sí. Todo Noctera es gratis.",
-    "q2.q": "¿Cambia cosas sin preguntar?", "q2.a": "No. Noctera te muestra lo que encontró y por qué importa, y solo cambia algo cuando pulsas el botón. El mantenimiento semanal y el Modo trabajo actúan solos únicamente si tú los activas.",
-    "q3.q": "¿Y si no me gusta un cambio?", "q3.a": "Abre Respaldos › Deshacer cambios. Antes de cada cambio Noctera guarda un punto de restauración, y un clic lo deja exactamente como estaba.",
+    "q2.q": "¿Cambia cosas sin preguntar?", "q2.a": "No. Noctera te muestra lo que encontró y por qué importa, y solo cambia algo cuando pulsas el botón. El mantenimiento semanal, el Modo juego, el Modo trabajo y el autoguardado actúan solos únicamente si tú los activas.",
+    "q3.q": "¿Y si no me gusta un cambio?", "q3.a": "Abre Puesta a punto › Historial › Deshacer cambios. Antes de cada cambio Noctera guarda un punto de restauración, y un clic lo deja exactamente como estaba.",
     "q4.q": "¿Envía mis datos a algún sitio?", "q4.a": "No. Noctera trabaja en tu PC. Solo se conecta para buscar una versión nueva y para enviar una sugerencia cuando tú la escribes.",
     "q5.q": "¿En qué PCs funciona?", "q5.a": "Windows 10 y Windows 11, de escritorio y laptops. Reconoce las tarjetas gráficas NVIDIA, AMD e Intel, y las apps creativas y juegos más usados.",
-    "q6.q": "¿Cómo lo desinstalo?", "q6.a": "Como cualquier programa: Configuración de Windows › Aplicaciones › Aplicaciones instaladas › Noctera › Desinstalar. Antes, deshaz los cambios que quieras recuperar en Respaldos › Deshacer cambios.",
+    "q6.q": "¿Cómo lo desinstalo?", "q6.a": "Como cualquier programa: Configuración de Windows › Aplicaciones › Aplicaciones instaladas › Noctera › Desinstalar. Antes, deshaz los cambios que quieras recuperar en Puesta a punto › Historial › Deshacer cambios.",
     "z.title1": "Afina tu equipo", "z.title2": "esta noche.",
     "ft.releases": "Todas las versiones",
-    "alt.home": "La página de Inicio de Noctera: las piezas de la PC, las correcciones que encontró y la prueba de lo que cambió.",
+    "alt.home": "El Vestíbulo de Noctera: si la PC está lista para jugar, el último juego y las correcciones para juegos.",
+    "alt.lobby": "El Vestíbulo, el inicio de la Arena: listo para jugar, el último juego y las correcciones para juegos.",
+    "alt.atelier": "El Atelier, el inicio del Estudio: listo para crear, tus proyectos y las correcciones para tu trabajo.",
     "alt.week": "Un resumen semanal: 47 min de juego, sobre todo Roblox, 10.7 GB liberados, 13 cambios.",
     "alt.card": "Un Hallmark: GeForce RTX 4070, Ryzen 7 7800X3D, 32 GB DDR5, en oro sobre mármol negro."
   };
@@ -564,6 +599,7 @@ footer a:hover { color: var(--gold-light); }
     "g5.c": "Every time you save, a copy kept safe.",
     "g6.c": "Each game's own settings, matched to your PC.",
     "g7.c": "Fewer apps at sign-in, a faster start.",
+    "g8.c": "Your files copied on a timer, and the moment an app looks like it may crash.",
   };
   tabs.forEach(t => t.dataset.enCap = EN_CAPS[t.dataset.cap]);
   tabs.slice(1).forEach(t => { const i = new Image(); i.src = pic("shots/" + t.dataset.shot); });

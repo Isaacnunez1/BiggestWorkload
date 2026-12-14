@@ -58,7 +58,12 @@ function Save-Fresh([System.Diagnostics.Process] $p, [string] $name) {
     Start-Sleep -Milliseconds 500
     [Win]::ShowWindow($h, 9) | Out-Null
     [Win]::SetForegroundWindow($h) | Out-Null
-    Start-Sleep -Milliseconds 1200
+    Start-Sleep -Milliseconds 1500
+    # And a last nudge once it's back, in case the restore was still drawing.
+    [Win]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, $w + 1, $ht, 0x16) | Out-Null
+    Start-Sleep -Milliseconds 300
+    [Win]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, $w, $ht, 0x16) | Out-Null
+    Start-Sleep -Milliseconds 1000
     Save-Window $h $name
 }
 
