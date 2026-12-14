@@ -719,7 +719,7 @@ function Site-Tour([string] $suffix) {
     Start-Sleep -Seconds 2
     Save-Fresh $p "site-game-reports$suffix"
     Toggle-Box $root 'FPS overlay'
-    foreach ($kind in @(@('Hallmark', 'Share Hallmark', 'pc-card'))) {
+    foreach ($kind in @(,@('Hallmark', 'Share Hallmark', 'pc-card'))) {
         Go-Home $root; Start-Sleep -Seconds 1
         Click-Button $root $kind[1]
         $w = Find-Window $kind[0]
