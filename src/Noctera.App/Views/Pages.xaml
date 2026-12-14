@@ -61,8 +61,9 @@
                 <TextBlock Text="{Binding Numeral}" FontFamily="{StaticResource Serif}" FontStyle="Italic" FontSize="20"
                            Foreground="{StaticResource Gold}" Margin="0,-3,0,0" />
                 <StackPanel Grid.Column="1" Margin="0,0,18,0">
-                    <WrapPanel>
-                        <TextBlock Text="{Binding Title}" FontWeight="Medium" Foreground="{StaticResource TextBright}" Margin="0,0,10,0" />
+                    <StackPanel>
+                        <!-- Wraps a long title instead of cutting it off at the button. -->
+                        <TextBlock Text="{Binding Title}" FontWeight="Medium" Foreground="{StaticResource TextBright}" TextWrapping="Wrap" Margin="0,0,0,2" />
                         <TextBlock Text="{Binding ImpactText}" FontSize="10" VerticalAlignment="Center">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -75,7 +76,7 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                    </WrapPanel>
+                    </StackPanel>
                     <TextBlock Text="{Binding Explanation}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
                     <TextBlock Text="{Binding DoneText}" FontSize="12" Foreground="{StaticResource Sage}" Margin="0,6,0,0"
                                Visibility="{Binding IsDone, Converter={StaticResource Visible}}" />
