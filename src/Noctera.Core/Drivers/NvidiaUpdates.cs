@@ -24,6 +24,13 @@ public sealed record NvidiaRelease(string Version, string Name, string Url, stri
 public static class NvidiaCatalog
 {
     public const string LookupUrl = "https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=3";
+    /// <summary>The catalog's series, by number: "GeForce RTX 20 Series (Notebooks)" tells a laptop series from a desktop one.</summary>
+    public const string SeriesUrl = "https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=2";
+
+    /// <summary>The series numbers whose names say they are for laptops ("… (Notebooks)").</summary>
+    public static IReadOnlySet<int> NotebookSeries(string seriesXml) =>
+        ParseLookup(seriesXml).Where(s => s.Name.Contains("notebook", StringComparison.OrdinalIgnoreCase) || s.Name.Contains("laptop", StringComparison.OrdinalIgnoreCase))
+            .Select(s => s.ProductId).ToHashSet();
 
     /// <summary>Windows 11 is 135 in NVIDIA's catalog, Windows 10 (64-bit) 57.</summary>
     public static int OsId(int windowsBuild) => windowsBuild >= 22000 ? 135 : 57;
@@ -55,23 +62,29 @@ public static class NvidiaCatalog
         Regex.Replace(Regex.Replace(name, @"[™®()]|\bNVIDIA\b", " ", RegexOptions.IgnoreCase), @"\s+", " ").Trim().ToLowerInvariant();
 
     /// <summary>
-    /// The catalog entry for the card Windows names. The same name can sit in a desktop and a notebook series:
-    /// Windows calls a laptop's card "… Laptop GPU", which the notebook entries also say, so the name settles it.
+    /// The catalog entry for the card Windows names. The same name can sit in a desktop and a notebook series, and laptops
+    /// don't always say so: newer ones call the card "… Laptop GPU", older ones just "GeForce RTX 2070". So a laptop
+    /// (from the name, or the PC's own case type) takes the notebook entry, and a desktop the desktop one.
     /// </summary>
-    public static NvidiaProduct? Match(IReadOnlyList<NvidiaProduct> catalog, string windowsName)
+    /// <param name="isLaptop">This PC is a laptop (Windows' chassis type), whatever the card's name says.</param>
+    /// <param name="notebookSeries">Series numbers that are for laptops, when known (<see cref="NotebookSeries"/>).</param>
+    public static NvidiaProduct? Match(IReadOnlyList<NvidiaProduct> catalog, string windowsName, bool isLaptop = false, IReadOnlySet<int>? notebookSeries = null)
     {
         var want = Normalize(windowsName);
-        var laptop = want.Contains("laptop") || want.Contains("mobile") || want.Contains("max-q");
-        var exact = catalog.Where(p => Normalize(p.Name) == want).ToList();
-        if (exact.Count > 0) return exact[0];
+        var laptop = isLaptop || want.Contains("laptop") || want.Contains("mobile") || want.Contains("max-q");
+        bool Notebook(NvidiaProduct p) =>
+            notebookSeries?.Contains(p.SeriesId) == true || Normalize(p.Name).Contains("laptop") || Normalize(p.Name).Contains("notebook");
+        NvidiaProduct? Pick(List<NvidiaProduct> found) =>
+            found.Count == 0 ? null : found.FirstOrDefault(p => Notebook(p) == laptop) ?? found[0];
+
+        if (Pick(catalog.Where(p => Normalize(p.Name) == want).ToList()) is { } exact && Notebook(exact) == laptop) return exact;
         // "GeForce RTX 3060 Laptop GPU" may be listed as "GeForce RTX 3060 Laptop GPU" or under a notebook series as "GeForce RTX 3060".
-        var bare = Regex.Replace(want, @"\b(laptop gpu|laptop|mobile|with max-q design|max-q)\b", "").Trim();
-        bare = Regex.Replace(bare, @"\s+", " ");
-        var candidates = catalog.Where(p => Regex.Replace(Regex.Replace(Normalize(p.Name), @"\b(laptop gpu|laptop|notebook)\b", ""), @"\s+", " ").Trim() == bare).ToList();
-        if (candidates.Count == 0) return null;
-        var notebookish = candidates.Where(p => Normalize(p.Name).Contains("laptop") || Normalize(p.Name).Contains("notebook")).ToList();
-        return laptop ? notebookish.FirstOrDefault() ?? candidates[0] : candidates.Except(notebookish).FirstOrDefault() ?? candidates[0];
+        return Pick(catalog.Where(p => Bare(p.Name) == Bare(windowsName)).ToList());
     }
+
+    /// <summary>The card's name without laptop words: "geforce rtx 2070" for "NVIDIA GeForce RTX 2070 with Max-Q Design".</summary>
+    private static string Bare(string name) =>
+        Regex.Replace(Regex.Replace(Normalize(name), @"\b(laptop gpu|laptop|notebook|mobile|with max-q design|max-q design|max-q)\b", ""), @"\s+", " ").Trim();
 
     /// <summary>The newest driver in the driver service's answer, or null when it has none for this card.</summary>
     public static NvidiaRelease? ParseDriver(string json, bool studio)

@@ -25,7 +25,8 @@ public sealed record NvidiaInstallResult(bool Ok, string Message, string? NowIns
 /// </summary>
 public interface INvidiaDrivers
 {
-    Task<NvidiaCheck> CheckAsync(string gpuName, string? installed, bool studio, CancellationToken ct = default);
+    /// <param name="isLaptop">This PC is a laptop: its card takes NVIDIA's notebook driver even when its name doesn't say "Laptop".</param>
+    Task<NvidiaCheck> CheckAsync(string gpuName, string? installed, bool studio, bool isLaptop = false, CancellationToken ct = default);
     /// <param name="stage">What the installation is doing, with the time so far, every few seconds while NVIDIA's installer runs.</param>
     Task<NvidiaInstallResult> InstallAsync(NvidiaRelease release, IProgress<double>? progress, IProgress<string>? stage = null, CancellationToken ct = default);
 }
@@ -35,6 +36,7 @@ public sealed class WindowsNvidiaDrivers : INvidiaDrivers
     private static readonly HttpClient Http = CreateClient();
     private static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Noctera");
     private static string CatalogFile => Path.Combine(Folder, "nvidia-catalog.xml");
+    private static string SeriesFile => Path.Combine(Folder, "nvidia-series.xml");
 
     private static HttpClient CreateClient()
     {
@@ -43,30 +45,44 @@ public sealed class WindowsNvidiaDrivers : INvidiaDrivers
         return h;
     }
 
-    private static async Task<IReadOnlyList<NvidiaProduct>> CatalogAsync(bool fresh, CancellationToken ct)
+    private static async Task<IReadOnlyList<NvidiaProduct>> CatalogAsync(bool fresh, CancellationToken ct) =>
+        NvidiaCatalog.ParseLookup(await CachedAsync(NvidiaCatalog.LookupUrl, CatalogFile, fresh, ct));
+
+    /// <summary>Which series are for laptops. Without it (NVIDIA didn't answer), names alone decide.</summary>
+    private static async Task<IReadOnlySet<int>?> NotebookSeriesAsync(bool fresh, CancellationToken ct)
     {
-        // NVIDIA adds cards a few times a year: a copy a week old is fine, unless the card isn't in it.
-        if (!fresh && File.Exists(CatalogFile) && DateTime.UtcNow - File.GetLastWriteTimeUtc(CatalogFile) < TimeSpan.FromDays(7))
-        {
-            try { return NvidiaCatalog.ParseLookup(await File.ReadAllTextAsync(CatalogFile, ct)); }
-            catch (System.Xml.XmlException) { }
-        }
-        var xml = await Http.GetStringAsync(NvidiaCatalog.LookupUrl, ct);
-        var list = NvidiaCatalog.ParseLookup(xml);
-        if (list.Count > 0)
-        {
-            Directory.CreateDirectory(Folder);
-            await File.WriteAllTextAsync(CatalogFile, xml, ct);
-        }
-        return list;
+        try { return NvidiaCatalog.NotebookSeries(await CachedAsync(NvidiaCatalog.SeriesUrl, SeriesFile, fresh, ct)); }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Xml.XmlException or IOException) { return null; }
     }
 
-    public async Task<NvidiaCheck> CheckAsync(string gpuName, string? installed, bool studio, CancellationToken ct = default)
+    /// <summary>
+    /// One of NVIDIA's lists, kept a week: NVIDIA adds cards a few times a year, so a copy a week old is fine,
+    /// unless the card isn't in it (then <paramref name="fresh"/>).
+    /// </summary>
+    private static async Task<string> CachedAsync(string url, string file, bool fresh, CancellationToken ct)
+    {
+        if (!fresh && File.Exists(file) && DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < TimeSpan.FromDays(7))
+        {
+            var cached = await File.ReadAllTextAsync(file, ct);
+            try { if (NvidiaCatalog.ParseLookup(cached).Count > 0) return cached; }
+            catch (System.Xml.XmlException) { }
+        }
+        var xml = await Http.GetStringAsync(url, ct);
+        if (NvidiaCatalog.ParseLookup(xml).Count > 0)
+        {
+            Directory.CreateDirectory(Folder);
+            await File.WriteAllTextAsync(file, xml, ct);
+        }
+        return xml;
+    }
+
+    public async Task<NvidiaCheck> CheckAsync(string gpuName, string? installed, bool studio, bool isLaptop = false, CancellationToken ct = default)
     {
         try
         {
-            var product = NvidiaCatalog.Match(await CatalogAsync(false, ct), gpuName)
-                          ?? NvidiaCatalog.Match(await CatalogAsync(true, ct), gpuName);
+            var notebooks = await NotebookSeriesAsync(false, ct);
+            var product = NvidiaCatalog.Match(await CatalogAsync(false, ct), gpuName, isLaptop, notebooks)
+                          ?? NvidiaCatalog.Match(await CatalogAsync(true, ct), gpuName, isLaptop, await NotebookSeriesAsync(true, ct) ?? notebooks);
             if (product is null) return new(installed, null, $"NVIDIA's catalog doesn't list a card called {gpuName}.");
             var json = await Http.GetStringAsync(NvidiaCatalog.DriverUrl(product, NvidiaCatalog.OsId(Environment.OSVersion.Version.Build), studio), ct);
             var latest = NvidiaCatalog.ParseDriver(json, studio);
@@ -274,17 +290,20 @@ public sealed class WindowsNvidiaDrivers : INvidiaDrivers
     {
         var name = WindowsDriverUpdates.Arg(args, "--nvidia-check") ?? "GeForce RTX 4070";
         var resultFile = WindowsDriverUpdates.Arg(args, "--result");
+        // "--laptop": the card is in a laptop, so the answer must be NVIDIA's notebook driver.
+        var laptop = args.Any(a => a.Equals("--laptop", StringComparison.OrdinalIgnoreCase));
         var lines = new List<string>();
         foreach (var studio in new[] { false, true })
         {
-            var c = await new WindowsNvidiaDrivers().CheckAsync(name, "100.00", studio);
-            lines.Add($"{name} {(studio ? "Studio" : "Game Ready")}: " + (c.Latest is { } l ? $"{l.Title} · {l.Released} · {l.Size} · {l.Url} · trusted={NvidiaCatalog.IsTrustedDownload(l.Url)}" : "none: " + c.Problem));
+            var c = await new WindowsNvidiaDrivers().CheckAsync(name, "100.00", studio, laptop);
+            var right = c.Latest is not { } x || x.Url.Contains("notebook", StringComparison.OrdinalIgnoreCase) == laptop;
+            lines.Add($"{name}{(laptop ? " (laptop)" : "")} {(studio ? "Studio" : "Game Ready")}: " + (c.Latest is { } l ? $"{l.Title} · {l.Released} · {l.Size} · {l.Url} · trusted={NvidiaCatalog.IsTrustedDownload(l.Url) && right}" : "none: " + c.Problem));
         }
         // "--download": fetch the Game Ready installer and check NVIDIA's signature the way an install does.
         var signed = true;
         if (args.Any(a => a.Equals("--download", StringComparison.OrdinalIgnoreCase)))
         {
-            var c = await new WindowsNvidiaDrivers().CheckAsync(name, "100.00", false);
+            var c = await new WindowsNvidiaDrivers().CheckAsync(name, "100.00", false, laptop);
             if (c.Latest is { } l && NvidiaCatalog.IsTrustedDownload(l.Url))
             {
                 var file = Path.Combine(Path.GetTempPath(), Path.GetFileName(new Uri(l.Url).AbsolutePath));
@@ -364,7 +383,7 @@ public sealed class DemoNvidiaDrivers : INvidiaDrivers
 {
     private string? _installed;
 
-    public async Task<NvidiaCheck> CheckAsync(string gpuName, string? installed, bool studio, CancellationToken ct = default)
+    public async Task<NvidiaCheck> CheckAsync(string gpuName, string? installed, bool studio, bool isLaptop = false, CancellationToken ct = default)
     {
         await Task.Delay(800, ct);
         var latest = new NvidiaRelease(studio ? "572.70" : "572.83", studio ? "NVIDIA Studio Driver" : "GeForce Game Ready Driver",

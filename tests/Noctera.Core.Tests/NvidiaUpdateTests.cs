@@ -14,6 +14,8 @@ public class NvidiaUpdateTests
             <LookupValue ParentID="129" RequiresProduct="True"><Name>GeForce RTX 4070 Laptop GPU</Name><Value>1007</Value></LookupValue>
             <LookupValue ParentID="120" RequiresProduct="True"><Name>NVIDIA GeForce RTX 3060</Name><Value>933</Value></LookupValue>
             <LookupValue ParentID="123" RequiresProduct="True"><Name>GeForce RTX 3060</Name><Value>942</Value></LookupValue>
+            <LookupValue ParentID="107" RequiresProduct="True"><Name>GeForce RTX 2070</Name><Value>877</Value></LookupValue>
+            <LookupValue ParentID="105" RequiresProduct="True"><Name>GeForce RTX 2070</Name><Value>903</Value></LookupValue>
             <LookupValue ParentID="x"><Name>Broken</Name><Value>1</Value></LookupValue>
           </LookupValues>
         </LookupValueSearch>
@@ -23,12 +25,35 @@ public class NvidiaUpdateTests
     public void Windows_card_names_find_the_right_catalog_entry()
     {
         var catalog = NvidiaCatalog.ParseLookup(Lookup);
-        Assert.Equal(5, catalog.Count);
+        Assert.Equal(7, catalog.Count);
         Assert.Equal(1015, NvidiaCatalog.Match(catalog, "NVIDIA GeForce RTX 4070")!.ProductId);
         Assert.Equal(1041, NvidiaCatalog.Match(catalog, "NVIDIA GeForce RTX 4070 SUPER")!.ProductId);
         Assert.Equal(1007, NvidiaCatalog.Match(catalog, "NVIDIA GeForce RTX 4070 Laptop GPU")!.ProductId);
         Assert.Equal(933, NvidiaCatalog.Match(catalog, "NVIDIA GeForce RTX 3060")!.ProductId);
         Assert.Null(NvidiaCatalog.Match(catalog, "NVIDIA GeForce RTX 9999"));
+    }
+
+    private const string Series = """
+        <?xml version="1.0" encoding="utf-8"?>
+        <LookupValueSearch><LookupValues>
+          <LookupValue ParentID="1"><Name>GeForce RTX 20 Series (Notebooks)</Name><Value>105</Value></LookupValue>
+          <LookupValue ParentID="1"><Name>GeForce RTX 20 Series</Name><Value>107</Value></LookupValue>
+          <LookupValue ParentID="1"><Name>GeForce RTX 40 Series (Notebooks)</Name><Value>129</Value></LookupValue>
+        </LookupValues></LookupValueSearch>
+        """;
+
+    [Fact]
+    public void A_laptop_gets_the_notebook_driver_even_when_its_card_name_doesnt_say_laptop()
+    {
+        var catalog = NvidiaCatalog.ParseLookup(Lookup);
+        var notebooks = NvidiaCatalog.NotebookSeries(Series);
+        Assert.Equal([105, 129], notebooks.Order());
+        // An older gaming laptop (an MSI Raider with an RTX 2070): Windows says just "GeForce RTX 2070".
+        Assert.Equal(903, NvidiaCatalog.Match(catalog, "NVIDIA GeForce RTX 2070", isLaptop: true, notebookSeries: notebooks)!.ProductId);
+        Assert.Equal(903, NvidiaCatalog.Match(catalog, "NVIDIA GeForce RTX 2070 with Max-Q Design", notebookSeries: notebooks)!.ProductId);
+        Assert.Equal(877, NvidiaCatalog.Match(catalog, "NVIDIA GeForce RTX 2070", notebookSeries: notebooks)!.ProductId);
+        Assert.Equal(1007, NvidiaCatalog.Match(catalog, "NVIDIA GeForce RTX 4070", isLaptop: true, notebookSeries: notebooks)!.ProductId);
+        Assert.Equal(1015, NvidiaCatalog.Match(catalog, "NVIDIA GeForce RTX 4070", notebookSeries: notebooks)!.ProductId);
     }
 
     [Fact]

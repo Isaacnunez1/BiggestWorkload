@@ -262,6 +262,13 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Goes to a section ("speed") or straight to a page inside one ("cleanup").</summary>
     public void Navigate(string key)
     {
+        // A Fixes item's Update for an NVIDIA driver: the Drivers page, installing straight away.
+        if (key is "update-nvidia" or "update-nvidia-studio")
+        {
+            Navigate("drivers");
+            _ = Drivers.UpdateNowAsync(key == "update-nvidia-studio" ? true : null);
+            return;
+        }
         // Links written before the two worlds, and the side-neutral ones: Home, Your PC, this side's mode.
         key = key switch
         {

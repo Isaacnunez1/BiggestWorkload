@@ -517,8 +517,13 @@ Start-Sleep -Seconds 1
 Go $root 'Your PC' 'Drivers'
 Start-Sleep -Seconds 3
 Expect-Contains $root 'New: GeForce Game Ready Driver 572.83'
-Click-Button $root 'Update NVIDIA driver'
-Start-Sleep -Seconds 4
+# The Fixes item for the old driver installs it too, on the Drivers page, never sending you to NVIDIA's website.
+Go $root 'Your PC' 'Fixes'
+Start-Sleep -Seconds 1
+Expect-Contains $root 'Graphics driver 560.94 is'
+Click-Button $root 'UPDATE'
+Start-Sleep -Seconds 5
+Expect-Contains $root 'NVIDIA driver 572.83 is installed'
 Save-Shot $p 'drivers-nvidia-updated'
 # Game Ready and Studio follow the side. The newest Studio (572.70) is older than the Game Ready just installed (572.83),
 # so the Creative side offers a switch, made with a clean install, then the Gaming side offers the way back.

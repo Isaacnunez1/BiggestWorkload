@@ -120,7 +120,7 @@
         { "fact": "gpu.driverAgeDays", "op": "lte", "value": 180 }
       ],
       "title": "NVIDIA driver {gpu.release} is {gpu.driverAgeDays} days old",
-      "explanation": "NVIDIA makes two drivers for the {gpu.name}. Game Ready comes out with each big game; Studio comes out less often and is tested with Rhino, ZBrush, Blender, Adobe and other creative apps, so it is the steadier choice for work. Games run fine on it too. On NVIDIA's page choose Studio Driver as the download type.",
+      "explanation": "NVIDIA makes two drivers for the {gpu.name}. Game Ready comes out with each big game; Studio comes out less often and is tested with Rhino, ZBrush, Blender, Adobe and other creative apps, so it is the steadier choice for work. Games run fine on it too. One click installs it for you.",
       "fix": { "kind": "open", "label": "Get Studio driver", "action": "gpu-driver-download" }
     },
     {

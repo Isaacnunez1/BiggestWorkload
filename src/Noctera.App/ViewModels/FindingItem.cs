@@ -67,6 +67,10 @@ public sealed class FindingItem : ObservableObject
                     window.ShowDialog();
                 }
                 break;
+            // An old NVIDIA driver: installed from here with one click (on the Drivers page, where its progress shows), never a web page.
+            case FixKind.Open when Finding.Fix.Action == "gpu-driver-download" && Finding.Facts.GetValueOrDefault("gpu.vendor") as string == "Nvidia":
+                _navigate(Finding.RuleId == "gpu-studio-driver" ? "update-nvidia-studio" : "update-nvidia");
+                break;
             case FixKind.Open when Launcher.CanOpen(Finding):
                 if (_services.IsDemo) Error = "Demo mode: this would open the right page or setting.";
                 else Launcher.Open(Finding);

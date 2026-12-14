@@ -186,7 +186,7 @@ public sealed class DriversViewModel : ObservableObject
                 _recheck = false;
                 studio = NvidiaStudio;
                 NvidiaStatus = $"Asking NVIDIA for the newest {(studio ? "Studio" : "Game Ready")} driver for this card…";
-                _check = await _nvidia.CheckAsync(g.Name, Installed, studio);
+                _check = await _nvidia.CheckAsync(g.Name, Installed, studio, _profile()?.System.IsLaptop == true);
             } while (_recheck || studio != NvidiaStudio);
             var kind = studio ? "Studio" : "Game Ready";
             var other = studio ? "Game Ready" : "Studio";
@@ -215,6 +215,24 @@ public sealed class DriversViewModel : ObservableObject
         }
     }
     private bool _recheck;
+
+    /// <summary>
+    /// The Update button on a Fixes item: asks NVIDIA (if it hasn't yet, or for the other kind) and installs the newest
+    /// driver straight away, here on the Drivers page where its progress shows. Studio's own item asks for Studio.
+    /// </summary>
+    public async Task UpdateNowAsync(bool? studio = null)
+    {
+        if (!IsNvidia || _installing) return;
+        while (_nvidiaBusy) await Task.Delay(250);
+        if (studio is { } s && s != NvidiaStudio)
+        {
+            _settings.Save(_settings.Current with { NvidiaStudio = s });
+            _check = null;
+            foreach (var n in new[] { nameof(NvidiaStudio), nameof(StudioText) }) Raise(n);
+        }
+        if (_check?.Latest is null || _check.Latest.Studio != NvidiaStudio) await CheckNvidiaAsync();
+        if (Step != NvidiaStep.UpToDate) await UpdateNvidiaAsync();
+    }
 
     private async Task UpdateNvidiaAsync()
     {
