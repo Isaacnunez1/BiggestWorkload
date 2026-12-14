@@ -63,3 +63,5 @@ if ((Get-ItemProperty $run -Name Noctera -ErrorAction SilentlyContinue)) { throw
 if ($LASTEXITCODE -eq 0) { throw "Uninstall left the administrator task." }
 Write-Host "Uninstalled cleanly."
 Write-Host "Installer test passed."
+# The last check expects schtasks to fail, which would otherwise be this script's exit code.
+exit 0
