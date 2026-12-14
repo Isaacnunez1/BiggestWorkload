@@ -8,8 +8,10 @@ using Noctera.Core.Sensors;
 namespace Noctera.App.ViewModels;
 
 /// <summary>One line of "Ready to play" / "Ready to create": a check, where it stands, and where to fix it.</summary>
-public sealed class ReadyItem(string label, string key, Action<string> navigate) : ObservableObject
+public sealed class ReadyItem(string label, string key, Action<string> navigate, bool neutral = false) : ObservableObject
 {
+    /// <summary>A check that only informs (ping): not having it doesn't make the PC less ready.</summary>
+    public bool Neutral { get; } = neutral;
     private bool? _good;
     private string _status = "";
     public string Label { get; } = label;
@@ -56,7 +58,7 @@ public sealed class WorldHomeViewModel : ObservableObject
             new ReadyItem(gaming ? "Game mode" : "Work mode", "mode", navigate),
             new ReadyItem(gaming ? "Game Ready driver" : "Studio driver", "drivers", navigate),
             new ReadyItem("Temperature", "heat", navigate),
-            gaming ? new ReadyItem("Ping", "ping", navigate) : new ReadyItem("Drive space", "storage", navigate),
+            gaming ? new ReadyItem("Ping", "ping", navigate, neutral: true) : new ReadyItem("Drive space", "storage", navigate),
         ];
         GoCommand = new RelayCommand(p => navigate(p as string ?? "home"));
         overview.Findings.CollectionChanged += (_, _) => RefreshFixes();
@@ -81,12 +83,16 @@ public sealed class WorldHomeViewModel : ObservableObject
             var known = Ready.Where(r => r.Good is not null).ToList();
             var todo = Ready.Where(r => r.IsBad).ToList();
             if (known.Count == 0) return IsGaming ? "Checking your PC for games…" : "Checking your PC for your work…";
-            return todo.Count == 0
-                ? $"{Ready.Count(r => r.IsGood)} of {Ready.Count} ready" + (IsGaming ? ". Good games." : ". Good work.")
-                : $"{Ready.Count(r => r.IsGood)} of {Ready.Count} ready. Next: {todo[0].Label.ToLowerInvariant()}, {todo[0].Status.ToLowerInvariant()}.";
+            var ready = $"{Ready.Count(r => r.IsGood)} of {Ready.Count} ready";
+            if (todo.Count > 0) return $"{ready}. Next: {todo[0].Label.ToLowerInvariant()}, {todo[0].Status.ToLowerInvariant()}.";
+            if (AllReady) return IsGaming ? "All four checks pass. Your PC is set for games." : "All four checks pass. Your PC is set for your work.";
+            var unchecked_ = Ready.Where(r => r.Good is null && !r.Neutral).Select(r => r.Label.ToLowerInvariant()).ToList();
+            return unchecked_.Count == 0 ? $"{ready}." : $"{ready}. Still to check: {string.Join(", ", unchecked_)}.";
         }
     }
-    private bool AllReady => Ready.All(r => r.Good != false) && Ready.Any(r => r.IsGood);
+    // Ready only when every check has passed; one not run yet (a driver not scanned) still reads "Almost".
+    // A neutral check (ping, which says nothing good or bad on its own) doesn't hold it back.
+    private bool AllReady => Ready.All(r => r.IsGood || (r.Neutral && r.Good is null));
 
     public IReadOnlyList<ReadyItem> Ready { get; }
     public string ReadyTitle => IsGaming ? "READY TO PLAY" : "READY TO CREATE";

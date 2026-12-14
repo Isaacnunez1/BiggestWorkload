@@ -21,6 +21,13 @@ public sealed class NotConverter : IValueConverter
     public object ConvertBack(object value, Type t, object p, CultureInfo c) => value is not true;
 }
 
+/// <summary>A list position (0, 1, 2…) as a numeral (i, ii, iii…), for lists that number their own items.</summary>
+public sealed class PositionNumeralConverter : IValueConverter
+{
+    public object Convert(object value, Type t, object p, CultureInfo c) => value is int i ? Noctera.App.ViewModels.Format.Numeral(i + 1) : "";
+    public object ConvertBack(object value, Type t, object p, CultureInfo c) => throw new NotSupportedException();
+}
+
 /// <summary>True when both bound values are equal. Used to light up the current page in the sidebar.</summary>
 public sealed class EqualsConverter : IMultiValueConverter
 {

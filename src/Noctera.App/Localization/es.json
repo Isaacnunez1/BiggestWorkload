@@ -1613,7 +1613,11 @@
   "YOUR MACHINE": "TU MÁQUINA",
   "Today": "Hoy",
   "Yesterday": "Ayer",
-  "• The Lobby and the Atelier: each world's home now leads with that world. The Lobby shows whether you're ready to play, your last game and the FPS you gained; the Atelier whether you're ready to create and your auto-saved projects. Each lists only its own fixes.": "• El Vestíbulo y el Atelier: el inicio de cada mundo empieza ahora por ese mundo. El Vestíbulo muestra si estás listo para jugar, tu último juego y los FPS ganados; el Atelier, si estás listo para crear y tus proyectos con autoguardado. Cada uno muestra solo sus correcciones."
+  "• The Lobby and the Atelier: each world's home now leads with that world. The Lobby shows whether you're ready to play, your last game and the FPS you gained; the Atelier whether you're ready to create and your auto-saved projects. Each lists only its own fixes.": "• El Vestíbulo y el Atelier: el inicio de cada mundo empieza ahora por ese mundo. El Vestíbulo muestra si estás listo para jugar, tu último juego y los FPS ganados; el Atelier, si estás listo para crear y tus proyectos con autoguardado. Cada uno muestra solo sus correcciones.",
+  "{0} of {1} ready.": "{0} de {1} listos.",
+  "{0} of {1} ready. Still to check: {2}.": "{0} de {1} listos. Falta revisar: {2}.",
+  "All four checks pass. Your PC is set for games.": "Las cuatro revisiones están bien. Tu PC está lista para jugar.",
+  "All four checks pass. Your PC is set for your work.": "Las cuatro revisiones están bien. Tu PC está lista para tu trabajo."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",

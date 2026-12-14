@@ -31,6 +31,7 @@
     <theme:InverseVisibilityConverter x:Key="Hidden" />
     <theme:EqualsConverter x:Key="Equals" />
     <theme:NotConverter x:Key="Not" />
+    <theme:PositionNumeralConverter x:Key="PositionNumeral" />
 
     <!-- Type -->
     <Style x:Key="Display" TargetType="TextBlock">

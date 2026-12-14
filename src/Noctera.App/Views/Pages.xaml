@@ -58,8 +58,20 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Numeral}" FontFamily="{StaticResource Serif}" FontStyle="Italic" FontSize="20"
-                           Foreground="{DynamicResource Gold}" Margin="0,-3,0,0" />
+                <!-- A list that shows only some fixes (a world's home) numbers them itself, from i. -->
+                <TextBlock FontFamily="{StaticResource Serif}" FontStyle="Italic" FontSize="20"
+                           Foreground="{DynamicResource Gold}" Margin="0,-3,0,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="{Binding Numeral}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="Renumber">
+                                    <Setter Property="Text" Value="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter, AncestorLevel=1}, Converter={StaticResource PositionNumeral}}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <StackPanel Grid.Column="1" Margin="0,0,18,0">
                     <StackPanel>
                         <!-- Wraps a long title instead of cutting it off at the button. -->
@@ -602,7 +614,7 @@
                 <Border Style="{StaticResource Card}" VerticalAlignment="Top">
                     <StackPanel>
                         <TextBlock Text="{Binding FixesTitle}" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource TextBright}" Margin="0,0,0,8" />
-                        <ItemsControl ItemsSource="{Binding Fixes}" ItemTemplate="{StaticResource FindingTemplate}" Visibility="{Binding HasFixes, Converter={StaticResource Visible}}" />
+                        <ItemsControl ItemsSource="{Binding Fixes}" ItemTemplate="{StaticResource FindingTemplate}" Tag="Renumber" AlternationCount="1000" Visibility="{Binding HasFixes, Converter={StaticResource Visible}}" />
                         <TextBlock Text="Nothing to fix here. Every refinement for this world is made." Style="{StaticResource BodyText}"
                                    Visibility="{Binding HasFixes, Converter={StaticResource Hidden}}" />
                     </StackPanel>
