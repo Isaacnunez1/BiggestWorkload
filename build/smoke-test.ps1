@@ -396,6 +396,9 @@ if (-not $saved) { throw "The PC Card was not saved." }
 Copy-Item $saved.FullName (Join-Path $Out 'pc-card-image.png')
 Click-Button $card 'Close PC Card'
 Start-Sleep -Seconds 1
+# Scrolled so the This week numbers show: the demo's 8 h 47 min of play must not run into the next number.
+Show-Element $root 'Share weekly recap'
+Start-Sleep -Milliseconds 500
 Save-Shot $p 'home-this-week'
 
 # Weekly recap: the same kind of picture, for the last seven days.
