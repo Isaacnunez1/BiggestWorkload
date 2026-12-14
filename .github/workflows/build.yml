@@ -134,9 +134,16 @@ jobs:
         shell: pwsh
         run: |
           # The site in site/ goes to the gh-pages branch, which GitHub Pages serves.
-          # Its download buttons find the newest installer through GitHub's releases, so it never needs a version bump.
+          # Its download buttons point at download/Noctera-Setup.exe, replaced with the newest installer on every push.
           $out = Join-Path $env:RUNNER_TEMP "pages"
           Copy-Item site $out -Recurse
+          # The installer and its version go up with the page, so downloads come from the site's own address.
+          # (A CNAME file in site/ gives the page its own domain; GitHub Pages reads it from the branch.)
+          $setup = "installer-out/Noctera-Setup-$env:VERSION.exe"
+          New-Item (Join-Path $out "download") -ItemType Directory | Out-Null
+          Copy-Item $setup (Join-Path $out "download/Noctera-Setup.exe")
+          $mb = [math]::Round((Get-Item $setup).Length / 1MB)
+          @{ version = $env:VERSION; mb = $mb } | ConvertTo-Json -Compress | Set-Content (Join-Path $out "version.json") -Encoding utf8NoBOM
           New-Item (Join-Path $out ".nojekyll") -ItemType File | Out-Null
           Push-Location $out
           git init -q -b gh-pages

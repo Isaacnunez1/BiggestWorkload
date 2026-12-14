@@ -276,7 +276,7 @@ footer a:hover { color: var(--gold-light); }
         <button type="button" data-lang="en" aria-pressed="true">EN</button>
         <button type="button" data-lang="es" aria-pressed="false">ES</button>
       </div>
-      <a class="btn btn-gold" href="https://github.com/Isaacnunez1/Noctera/releases/latest" data-download data-i="nav.download">Download</a>
+      <a class="btn btn-gold" href="download/Noctera-Setup.exe" data-download download data-i="nav.download">Download</a>
     </nav>
   </div>
 </header>
@@ -287,7 +287,7 @@ footer a:hover { color: var(--gold-light); }
     <h1 class="rise"><span data-i="hero.title1">Your machine,</span><br><em data-i="hero.title2">refined.</em></h1>
     <p class="lead rise" data-i="hero.lead">Noctera finds what holds your PC back, explains it in plain words, and fixes it with a restore point before every change. Two worlds in one app: the Arena for your games, the Studio for your work. Nothing changes without asking.</p>
     <div class="cta rise">
-      <a class="btn btn-gold" href="https://github.com/Isaacnunez1/Noctera/releases/latest" data-download>
+      <a class="btn btn-gold" href="download/Noctera-Setup.exe" data-download download>
         <svg><use href="#win"/></svg><span data-i="cta.download">Download for Windows</span>
       </a>
       <a class="btn btn-line" href="#features" data-i="cta.see">See what it does</a>
@@ -400,7 +400,7 @@ footer a:hover { color: var(--gold-light); }
           <li><b>ii.</b><span data-i="c.l2">Your best game and its frame rate, from Game reports.</span></li>
           <li><b>iii.</b><span data-i="c.l3">Every Sunday, a recap of your week: hours played, space freed, changes made.</span></li>
         </ul>
-        <a class="btn btn-gold rise" href="https://github.com/Isaacnunez1/Noctera/releases/latest" data-download><svg><use href="#win"/></svg><span data-i="cta.download">Download for Windows</span></a>
+        <a class="btn btn-gold rise" href="download/Noctera-Setup.exe" data-download download><svg><use href="#win"/></svg><span data-i="cta.download">Download for Windows</span></a>
       </div>
       <div class="card-stack rise">
         <img class="back" src="assets/weekly-recap.webp" data-img="weekly-recap" width="1600" height="900" alt="A weekly recap: 47 min of play, mostly Roblox, 10.7 GB freed, 13 changes." data-alt="alt.week">
@@ -461,7 +461,7 @@ footer a:hover { color: var(--gold-light); }
     <svg width="44" height="44" class="rise" style="margin:0 auto"><use href="#mark"/></svg>
     <h2 class="rise"><span data-i="z.title1">Refine your machine</span> <em data-i="z.title2">tonight.</em></h2>
     <div class="cta rise">
-      <a class="btn btn-gold" href="https://github.com/Isaacnunez1/Noctera/releases/latest" data-download><svg><use href="#win"/></svg><span data-i="cta.download">Download for Windows</span></a>
+      <a class="btn btn-gold" href="download/Noctera-Setup.exe" data-download download><svg><use href="#win"/></svg><span data-i="cta.download">Download for Windows</span></a>
     </div>
     <p class="meta rise"><span data-i="meta.free">Free</span> · <span data-i="meta.win">Windows 10 &amp; 11</span></p>
   </section>
@@ -471,7 +471,6 @@ footer a:hover { color: var(--gold-light); }
   <div class="wrap">
     <a class="brand" href="#top" aria-label="Noctera"><svg><use href="#mark"/></svg><span>NOCTERA</span></a>
     <nav>
-      <a href="https://github.com/Isaacnunez1/Noctera/releases" data-i="ft.releases">All versions</a>
       <a href="#faq" data-i="nav.faq">Questions</a>
     </nav>
     <span>© 2026 Noctera</span>
@@ -542,7 +541,6 @@ footer a:hover { color: var(--gold-light); }
     "q5.q": "¿En qué PCs funciona?", "q5.a": "Windows 10 y Windows 11, de escritorio y laptops. Reconoce las tarjetas gráficas NVIDIA, AMD e Intel, y las apps creativas y juegos más usados.",
     "q6.q": "¿Cómo lo desinstalo?", "q6.a": "Como cualquier programa: Configuración de Windows › Aplicaciones › Aplicaciones instaladas › Noctera › Desinstalar. Antes, deshaz los cambios que quieras recuperar en Puesta a punto › Historial › Deshacer cambios.",
     "z.title1": "Afina tu equipo", "z.title2": "esta noche.",
-    "ft.releases": "Todas las versiones",
     "alt.home": "El Vestíbulo de Noctera: si la PC está lista para jugar, el último juego y las correcciones para juegos.",
     "alt.lobby": "El Vestíbulo, el inicio de la Arena: listo para jugar, el último juego y las correcciones para juegos.",
     "alt.atelier": "El Atelier, el inicio del Estudio: listo para crear, tus proyectos y las correcciones para tu trabajo.",
@@ -604,23 +602,17 @@ footer a:hover { color: var(--gold-light); }
   tabs.forEach(t => t.dataset.enCap = EN_CAPS[t.dataset.cap]);
   tabs.slice(1).forEach(t => { const i = new Image(); i.src = pic("shots/" + t.dataset.shot); });
 
-  // The newest installer, straight from GitHub's releases.
+  // The newest installer sits beside this page (download/), with its version and size in version.json.
   let release = null;
   function showVersion() {
     if (!release) return;
     document.getElementById("ver").textContent = (lang === "es" ? "versión " : "version ") + release.version;
     document.getElementById("size").textContent = release.mb + " MB";
   }
-  fetch("https://api.github.com/repos/Isaacnunez1/Noctera/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+  fetch("version.json", { cache: "no-store" })
     .then(r => r.ok ? r.json() : Promise.reject(r.status))
-    .then(rel => {
-      const asset = (rel.assets || []).find(a => /^Noctera-Setup.*\.exe$/i.test(a.name));
-      if (!asset) return;
-      document.querySelectorAll("[data-download]").forEach(a => a.href = asset.browser_download_url);
-      release = { version: rel.tag_name.replace(/^v/, ""), mb: Math.round(asset.size / 1048576) };
-      showVersion();
-    })
-    .catch(() => {}); // the buttons already point at the releases page
+    .then(v => { release = { version: v.version, mb: v.mb }; showVersion(); })
+    .catch(() => {}); // the page reads fine without it: "Latest version · about 50 MB"
 
   // Quiet arrivals as you scroll.
   const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => {
