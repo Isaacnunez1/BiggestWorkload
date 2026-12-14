@@ -138,8 +138,8 @@ public sealed class DriversViewModel : ObservableObject
     }
 
     public string StudioText => NvidiaStudio
-        ? "Studio drivers: tested for Blender, Adobe, Rhino and other creative apps, released a little after Game Ready. Games run the same. The Creative side uses these."
-        : "Game Ready drivers: out first, with fixes for new games. The Gaming side uses these. Turn on Studio if creative apps matter more to you.";
+        ? "Studio drivers: tested for Blender, Adobe, Rhino and other creative apps, released a little after Game Ready. Games run the same. The Studio uses these."
+        : "Game Ready drivers: out first, with fixes for new games. The Arena uses these. Turn on Studio if creative apps matter more to you.";
 
     private void NvidiaBusy(bool busy)
     {
