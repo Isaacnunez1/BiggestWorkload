@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using Noctera.App.Platform;
 using Noctera.Core.Hardware;
+using Noctera.Core.Snapshots;
 using Noctera.Core.WorkModes;
 
 namespace Noctera.App.ViewModels;
@@ -17,6 +18,7 @@ public sealed class WorkModesViewModel : ObservableObject
     private readonly Func<HardwareProfile?> _profile;
     private readonly bool _demo;
     private readonly IWindowInfo _windows;
+    private readonly SnapshotService _snapshots;
     private readonly SettingsViewModel _settings;
     private readonly Dictionary<int, (TimeSpan Cpu, DateTime At)> _lastCpu = [];
 
@@ -27,6 +29,7 @@ public sealed class WorkModesViewModel : ObservableObject
         _profile = profile;
         _demo = services.IsDemo;
         _windows = services.Windows;
+        _snapshots = services.Snapshots;
         _settings = settings;
         _controller.Changed += () => Application.Current?.Dispatcher.BeginInvoke(Refresh);
         services.Watcher.Changed += _ => UpdateActivity(); // every few seconds: how busy each window is
@@ -78,7 +81,7 @@ public sealed class WorkModesViewModel : ObservableObject
         {
             Windows.Clear();
             foreach (var p in procs.OrderBy(p => p.Pid))
-                Windows.Add(new FocusItem(p.Pid, Clean(_windows.Title(p.Pid), s!.Trigger, p.Pid), Focus, Release));
+                Windows.Add(new FocusItem(p.Pid, "", Focus, Release));
         }
         foreach (var w in Windows) w.IsFocused = s?.FocusPid == w.Pid;
         UpdateActivity();
@@ -86,18 +89,30 @@ public sealed class WorkModesViewModel : ObservableObject
         Raise(nameof(FocusIntro));
     }
 
-    /// <summary>"Chair.3dm (36 MB) - Rhino 8 Commercial - Top" → "Chair.3dm (36 MB)".</summary>
-    private static string Clean(string? title, string app, int pid)
+    /// <summary>
+    /// Names each window by the file it has open, so several Rhinos read "Chair.3dm", "Site model.3dm" and not the same
+    /// product name over and over. The Rhino plug-in knows each copy's files; otherwise the window's title is read.
+    /// Done again every few seconds, since opening or saving a file under a new name changes it.
+    /// </summary>
+    private void Name()
     {
-        if (string.IsNullOrWhiteSpace(title)) return $"{app} window {pid}";
-        var cut = title.IndexOf(" - ", StringComparison.Ordinal);
-        var name = cut > 0 ? title[..cut] : title;
-        return name.Length > 70 ? name[..67] + "…" : name;
+        if (Mine is not { } s) return;
+        var docs = new Dictionary<int, IReadOnlyList<string>>();
+        try
+        {
+            foreach (var r in _snapshots.RhinoRunning())
+                docs[r.Pid] = [.. r.Docs, .. r.New];
+        }
+        catch (System.IO.IOException) { }
+        catch (UnauthorizedAccessException) { }
+        var labels = WindowLabels.All(Windows.Select(w => (_windows.Title(w.Pid), docs.GetValueOrDefault(w.Pid), _windows.CommandLine(w.Pid))).ToList(), s.Trigger);
+        for (var i = 0; i < Windows.Count; i++) Windows[i].Title = labels[i];
     }
 
     private void UpdateActivity()
     {
         if (Windows.Count < 2) return;
+        Name();
         var now = DateTime.UtcNow;
         foreach (var w in Windows)
         {
@@ -218,17 +233,19 @@ public sealed class FocusItem : ObservableObject
     private bool _isFocused;
     private bool _isBusy;
     private string _activity = "Measuring…";
+    private string _title;
 
     public FocusItem(int pid, string title, Action<int> focus, Action release)
     {
         Pid = pid;
-        Title = title;
+        _title = title;
         FocusCommand = new RelayCommand(() => focus(Pid));
         ReleaseCommand = new RelayCommand(release);
     }
 
     public int Pid { get; }
-    public string Title { get; }
+    /// <summary>The file this window has open, or a numbered name when it can't be told.</summary>
+    public string Title { get => _title; set { if (Set(ref _title, value)) Raise(nameof(FocusName)); } }
     public string FocusName => "Focus " + Title;
     public ICommand FocusCommand { get; }
     public ICommand ReleaseCommand { get; }

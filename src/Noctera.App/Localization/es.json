@@ -152,7 +152,7 @@
   "Open {0}": "Abrir {0}",
   "Copied to {0}": "Copiado en {0}",
   "{0} has {1} windows open. Focus one and it gets the fastest cores; the others wait in Windows' efficiency mode until you release it or close that file.": "{0} tiene {1} ventanas abiertas. Enfoca una y obtiene los núcleos más rápidos; las demás esperan en el modo de eficiencia de Windows hasta que la sueltes o cierres ese archivo.",
-  "{0} window {1}": "{0} ventana {1}",
+  "{0} window {1}": "Ventana {1} de {0}",
   "Closing…": "Cerrando…",
   "Idle": "Inactivo",
   "Working · about 1 core": "Trabajando · cerca de 1 núcleo",
@@ -1676,7 +1676,10 @@
   "Installed, with administrator rights, so Noctera never has to ask. Uninstall from Settings › Apps like any other app.": "Instalado, con permisos de administrador, así que Noctera nunca tiene que preguntar. Desinstálalo desde Configuración › Aplicaciones como cualquier otra app.",
   "Installed. Uninstall from Settings › Apps like any other app.": "Instalado. Desinstálalo desde Configuración › Aplicaciones como cualquier otra app.",
   "{0} starts for every user of this PC, and this Windows account can't change that: it isn't an administrator. Turn it off in Task Manager › Startup apps, signed in as an administrator.": "{0} se inicia para todos los usuarios de esta PC, y esta cuenta de Windows no puede cambiarlo: no es administradora. Desactívalo en el Administrador de tareas › Aplicaciones de arranque, con una cuenta de administrador.",
-  "{0} starts for every user of this PC, so Noctera needs administrator rights to change it. Install Noctera from noctera.net once: Windows asks for permission one time, and from then on Noctera changes these straight away.": "{0} se inicia para todos los usuarios de esta PC, así que Noctera necesita permisos de administrador para cambiarlo. Instala Noctera desde noctera.net una vez: Windows pide permiso una sola vez, y desde entonces Noctera los cambia al instante."
+  "{0} starts for every user of this PC, so Noctera needs administrator rights to change it. Install Noctera from noctera.net once: Windows asks for permission one time, and from then on Noctera changes these straight away.": "{0} se inicia para todos los usuarios de esta PC, así que Noctera necesita permisos de administrador para cambiarlo. Instala Noctera desde noctera.net una vez: Windows pide permiso una sola vez, y desde entonces Noctera los cambia al instante.",
+  "Untitled (new model)": "Sin título (modelo nuevo)",
+  "Untitled (new model) {0}": "Sin título (modelo nuevo) {0}",
+  "Work mode names each Rhino window by the file it has open, so with several files open you can see which one to focus. Rhino 9 titles, new models and Rhinos opened from a file are all named.": "El modo trabajo nombra cada ventana de Rhino por el archivo que tiene abierto, así que con varios archivos abiertos ves cuál enfocar. Los títulos de Rhino 9, los modelos nuevos y los Rhino abiertos desde un archivo llevan su nombre."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",

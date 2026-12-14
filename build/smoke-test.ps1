@@ -389,7 +389,10 @@ Start-Sleep -Seconds 2
 Click-Button $root 'Rhino first'
 Start-Sleep -Seconds 2
 # The sample PC has three Rhino files open: focus the big one.
-Click-Button $root 'Focus Pavilion facade.3dm (1.2 GB)'
+# Each Rhino window is named by its file, not by the product.
+Expect-Contains $root 'Chair study.3dm'
+Expect-Contains $root 'Site model.3dm'
+Click-Button $root 'Focus Pavilion facade.3dm'
 Start-Sleep -Seconds 4
 Save-Shot $p 'work-modes-focused'
 Go-Home $root

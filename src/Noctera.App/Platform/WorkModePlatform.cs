@@ -177,6 +177,8 @@ internal sealed class DemoWorkModeSystem : IWorkModeSystem
 public interface IWindowInfo
 {
     string? Title(int pid);
+    /// <summary>How the program was started, with the file it opened if it was started from one.</summary>
+    string? CommandLine(int pid);
     /// <summary>Total processor time the program has used so far, or null if it has exited.</summary>
     TimeSpan? CpuTime(int pid);
 }
@@ -205,6 +207,24 @@ internal sealed class WindowsWindowInfo : IWindowInfo
         return best;
     }
 
+    // Asking Windows is slow-ish and a program's command line never changes, so each is read once.
+    private readonly Dictionary<int, string?> _commandLines = [];
+
+    public string? CommandLine(int pid)
+    {
+        lock (_commandLines)
+            if (_commandLines.TryGetValue(pid, out var known)) return known;
+        string? line = null;
+        try
+        {
+            using var s = new System.Management.ManagementObjectSearcher($"SELECT CommandLine FROM Win32_Process WHERE ProcessId = {pid}");
+            foreach (var o in s.Get()) using (o) line = o["CommandLine"] as string;
+        }
+        catch (Exception e) when (e is System.Management.ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException) { }
+        lock (_commandLines) _commandLines[pid] = line;
+        return line;
+    }
+
     public TimeSpan? CpuTime(int pid)
     {
         try { using var p = Process.GetProcessById(pid); return p.TotalProcessorTime; }
@@ -222,6 +242,7 @@ internal sealed class DemoWindowInfo : IWindowInfo
     };
     private readonly DateTime _start = DateTime.UtcNow;
     public string? Title(int pid) => Windows.TryGetValue(pid, out var w) ? w.Title : null;
+    public string? CommandLine(int pid) => null;
     public TimeSpan? CpuTime(int pid) => Windows.TryGetValue(pid, out var w) ? (DateTime.UtcNow - _start) * w.Cores : null;
 }
 
