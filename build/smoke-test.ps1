@@ -646,22 +646,6 @@ if (-not $saved) { throw "The Hallmark was not saved." }
 Copy-Item $saved.FullName (Join-Path $Out 'pc-card-image.png')
 Click-Button $card 'Close Hallmark'
 Start-Sleep -Seconds 1
-# Scrolled so the This week numbers show: the demo's 8 h 47 min of play must not run into the next number.
-Show-Element $root 'Share weekly recap'
-Start-Sleep -Milliseconds 500
-Save-Shot $p 'home-this-week'
-
-# Weekly recap: the same kind of picture, for the last seven days.
-Click-Button $root 'Share weekly recap'
-$week = Find-Window 'Weekly recap'
-Start-Sleep -Seconds 1
-Save-Window ([IntPtr] $week.Current.NativeWindowHandle) 'weekly-recap'
-Click-Button $week 'Save Weekly recap'
-Start-Sleep -Seconds 1
-$saved = Get-ChildItem (Join-Path $env:TEMP "Noctera-demo-$($p.Id)\Pictures") -Filter 'Weekly recap*.png' -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $saved) { throw "The weekly recap was not saved." }
-Copy-Item $saved.FullName (Join-Path $Out 'weekly-recap-image.png')
-Click-Button $week 'Close Weekly recap'
 # Home from the top, for the download page.
 Click-Button $root 'Tune-up'
 Start-Sleep -Seconds 1
@@ -735,7 +719,7 @@ function Site-Tour([string] $suffix) {
     Start-Sleep -Seconds 2
     Save-Fresh $p "site-game-reports$suffix"
     Toggle-Box $root 'FPS overlay'
-    foreach ($kind in @(@('Hallmark', 'Share Hallmark', 'pc-card'), @('Weekly recap', 'Share weekly recap', 'weekly-recap'))) {
+    foreach ($kind in @(@('Hallmark', 'Share Hallmark', 'pc-card'))) {
         Go-Home $root; Start-Sleep -Seconds 1
         Click-Button $root $kind[1]
         $w = Find-Window $kind[0]

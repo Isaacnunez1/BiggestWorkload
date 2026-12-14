@@ -119,7 +119,16 @@ public sealed class WorldHomeViewModel : ObservableObject
                  + (_services.Snapshots.RhinoRunning().Count > 0 ? " The Rhino plug-in is connected." : ""),
     };
     public string CopiesValue => Overview.Week is { Copies: > 0 } w ? w.Copies.ToString() : "–";
-    public string FreedValue => Overview.Week is { BytesFreed: > 0 } w ? Format.Bytes(w.BytesFreed) : "–";
+    /// <summary>When auto-save last kept a copy: today's time, or the day. Shows it is working.</summary>
+    public string LastCopyValue
+    {
+        get
+        {
+            var newest = _services.Snapshots.Store.List().Concat(_services.Snapshots.CrashStore.List())
+                .Select(f => f.Versions[0].TakenAt).DefaultIfEmpty(DateTime.MinValue).Max();
+            return newest == DateTime.MinValue ? "–" : newest.Date == DateTime.Today ? newest.ToString("HH:mm") : newest.ToString("d MMM");
+        }
+    }
 
     // Fixes for this world only.
     public ObservableCollection<FindingItem> Fixes { get; } = [];
@@ -180,6 +189,6 @@ public sealed class WorldHomeViewModel : ObservableObject
     private void RaiseAll()
     {
         foreach (var n in new[] { nameof(Headline), nameof(Subline), nameof(LastGameTitle), nameof(LastGameText), nameof(GainValue), nameof(GainText),
-                     nameof(PlayValue), nameof(HasProjects), nameof(ProjectsText), nameof(CopiesValue), nameof(FreedValue) }) Raise(n);
+                     nameof(PlayValue), nameof(HasProjects), nameof(ProjectsText), nameof(CopiesValue), nameof(LastCopyValue) }) Raise(n);
     }
 }

@@ -42,7 +42,7 @@ public sealed record ProofMetric(string Id, string Name, string Unit, bool Highe
         "GB/s" => $"{v:0.0} GB/s",
         "Hz" => $"{v:0} Hz",
         "apps" => v == 1 ? "1 app" : $"{v:0} apps",
-        "GB" => $"{v:0} GB",
+        "GB" => v >= 1000 ? $"{v / 1024:0.00} TB" : $"{v:0} GB",
         _ => v >= 100 ? $"{v:0} s" : $"{v:0.0} s",
     };
 }

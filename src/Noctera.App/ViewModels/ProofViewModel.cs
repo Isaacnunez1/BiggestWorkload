@@ -193,7 +193,7 @@ public sealed class ProofViewModel : ObservableObject
             0 => "No readings yet. Take one now, make your changes, then take another: the difference is the proof.",
             1 => "Baseline taken. Make your changes (the Doctor's fixes, Clean up, a restart), then take another reading.",
             _ when better == 0 && worse == 0 => "No real change since the first reading. Differences under 3% are normal from run to run.",
-            _ => $"{Format.Count(better)} better{(worse > 0 ? $", {Format.Count(worse).ToLowerInvariant()} slower" : "")} since the first reading on {first!.TakenAt:d MMMM}.",
+            _ => $"{Format.Count(better)} better{(worse > 0 ? $", {Format.Count(worse).ToLowerInvariant()} slower" : "")} since the first reading on {first!.TakenAt:d MMMM}." + Biggest(changes),
         };
 
         Raise(nameof(HasReadings));
@@ -205,6 +205,16 @@ public sealed class ProofViewModel : ObservableObject
         Raise(nameof(MemoryShort));
         Raise(nameof(RenderShort));
         Raise(nameof(CardText));
+    }
+
+    /// <summary>The headline's second sentence: start-up apps cut, if they were, else the biggest gain in percent.</summary>
+    private static string Biggest(IReadOnlyList<ProofChange> changes)
+    {
+        if (changes.FirstOrDefault(c => c.Metric.Id == ProofMetric.StartupApps && c.Trend == ProofTrend.Better) is { } apps)
+            return $" Start-up apps went from {apps.Before:0} to {apps.After:0}.";
+        if (changes.Where(c => c.Trend == ProofTrend.Better).OrderByDescending(c => c.PercentBetter).FirstOrDefault() is { } best)
+            return $" Biggest gain: {best.Metric.Name}, {best.Metric.FormatValue(best.Before)} → {best.Metric.FormatValue(best.After)}.";
+        return "";
     }
 }
 
@@ -223,6 +233,14 @@ public sealed class ProofCompareRow(ProofChange change, ProofReading latest)
     public GridLength AfterRest => new(Math.Max(1 - change.After / Max, 0.0001), GridUnitType.Star);
     public bool IsBetter => change.Trend == ProofTrend.Better;
     public bool IsWorse => change.Trend == ProofTrend.Worse;
+    /// <summary>"10 fewer apps at start-up (12 → 2)": a drop in start-up apps is the change people feel most, so it is spelled out.</summary>
+    public static string Fewer(ProofChange c)
+    {
+        var d = Math.Abs(c.After - c.Before);
+        var word = c.After < c.Before ? "fewer" : "more";
+        return $"{d:0} {word} {(d == 1 ? "app" : "apps")} at start-up ({c.Before:0} → {c.After:0})";
+    }
+
     public string ChangeText
     {
         get
@@ -232,7 +250,8 @@ public sealed class ProofCompareRow(ProofChange change, ProofReading latest)
             var m = change.Metric;
             return m.Unit switch
             {
-                "Hz" or "apps" or "GB" => $"{(change.After > change.Before ? "+" : "−")}{m.FormatValue(Math.Abs(change.After - change.Before))}",
+                "apps" => Fewer(change),
+                "Hz" or "GB" => $"{(change.After > change.Before ? "+" : "−")}{m.FormatValue(Math.Abs(change.After - change.Before))}",
                 _ when m.HigherIsBetter => $"{pct:0}% {(change.PercentBetter > 0 ? "faster" : "slower")}",
                 _ => $"{pct:0}% {(change.PercentBetter > 0 ? "quicker" : "slower")}",
             };
@@ -271,6 +290,7 @@ public sealed class ProofMetricItem(ProofMetric metric, ProofReading? latest, Pr
             var pct = Math.Abs(change.PercentBetter);
             var word = metric.HigherIsBetter ? (change.PercentBetter > 0 ? "faster" : "slower")
                 : (change.PercentBetter > 0 ? "quicker" : "slower");
+            if (change.Trend != ProofTrend.Same && metric.Unit == "apps") return ProofCompareRow.Fewer(change);
             return change.Trend == ProofTrend.Same ? "No real change" : $"{pct:0}% {word}";
         }
     }

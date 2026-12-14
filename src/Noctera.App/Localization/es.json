@@ -1705,7 +1705,15 @@
   "Create is simpler: the Recover tab is gone, and Your projects is now called Auto-save. Auto-save copies and crash backups are all there.": "Crear es más sencillo: la pestaña Recuperar ya no está y Tus proyectos ahora se llama Autoguardado. Las copias de autoguardado y las copias de seguridad están todas ahí.",
   "Work mode, auto-save": "Modo trabajo, autoguardado",
   "Turn on Create › Auto-save in Noctera for the folders you work in, pointed at another drive.": "Activa Crear › Autoguardado en Noctera para las carpetas en las que trabajas, apuntando a otra unidad.",
-  "Auto-save": "Autoguardado"
+  "Auto-save": "Autoguardado",
+  "Tidier homes and clearer proof: the This week card is gone from the home; the Atelier shows when auto-save last kept a copy instead of space freed; Before and after spells out start-up apps cut (\"10 fewer apps at start-up (12 → 2)\") and leads with it; free space of 1000 GB or more shows in TB.": "Inicios más ordenados y pruebas más claras: la tarjeta Esta semana ya no está en el inicio; el Atelier muestra cuándo el autoguardado guardó la última copia en lugar del espacio liberado; Antes y después detalla las apps de inicio eliminadas (\"10 apps menos al inicio (12 → 2)\") y lo destaca primero; el espacio libre de 1000 GB o más se muestra en TB.",
+  "LAST COPY": "ÚLTIMA COPIA",
+  "{0} fewer apps at start-up ({1} → {2})": "{0} apps menos al inicio ({1} → {2})",
+  "{0} more apps at start-up ({1} → {2})": "{0} apps más al inicio ({1} → {2})",
+  "{0} fewer app at start-up ({1} → {2})": "{0} app menos al inicio ({1} → {2})",
+  "{0} more app at start-up ({1} → {2})": "{0} app más al inicio ({1} → {2})",
+  "Start-up apps went from {0} to {1}.": "Las apps de inicio pasaron de {0} a {1}.",
+  "Biggest gain: {0}, {1} → {2}.": "Mayor mejora: {0}, {1} → {2}."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",
