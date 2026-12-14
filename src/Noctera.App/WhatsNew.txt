@@ -1,3 +1,4 @@
+• Auto-save says what it's doing with each open file: "No changes since Pavilion_001 at 15:42" when nothing has changed, so a file left open never looks stuck.
 • Auto-save finds the files open in Rhino 9 again, and a file opened by double-clicking it. When a window shows only a file's name, Noctera looks for it on the desktop and in Documents, Downloads and OneDrive.
 • Auto-save and crash backup folders now hold only the numbered copies: Noctera's own notes moved to a hidden folder.
 • The FPS overlay now comes in three sizes: Small, Medium and Large. Large is easy to read on a laptop or smaller screen. Choose it under Game reports, beside the corner.

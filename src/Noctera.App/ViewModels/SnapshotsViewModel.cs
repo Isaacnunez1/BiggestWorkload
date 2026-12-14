@@ -157,7 +157,7 @@ public sealed class SnapshotsViewModel : ObservableObject
             var byPlugIn = o.App == "Rhino" && (_rhinoRunning || _demo);
             var status = o.Path is null ? "Save it once and Noctera finds where it is."
                 : skipped ? "Skipped. Not copied while it's open."
-                : kept.TryGetValue(o.Path, out var k) && k.Versions.Count > 0 ? $"Copied {Format.Ago(k.Versions[0].TakenAt)}"
+                : kept.TryGetValue(o.Path, out var k) && k.Versions.Count > 0 ? Watching(o.Path, k.Versions[0], byPlugIn)
                 : byPlugIn ? "Copied once you change it"
                 : "First copy in a moment";
             OpenFiles.Add(new OpenFileItem(o, status, skipped, IsNotSaved(o.Path), () => Skip(o, !skipped)));
@@ -173,6 +173,23 @@ public sealed class SnapshotsViewModel : ObservableObject
         foreach (var n in new[] { nameof(HasFiles), nameof(HasCrashFiles), nameof(RootText), nameof(BudgetText), nameof(Summary),
                      nameof(HasAutoFiles), nameof(AutoSaveOpen), nameof(ShowOpenFiles), nameof(ShowNothingOpen), nameof(IntervalMinutes), nameof(CrashGuard), nameof(AutoSummary), nameof(GuardText) }) Raise(n);
         CommandManager.InvalidateRequerySuggested();
+    }
+
+    /// <summary>
+    /// What auto-save is doing with an open file it has copied: waiting for a change, or about to copy one. A file left
+    /// open without changes keeps its last copy, so the row says so rather than looking stuck.
+    /// </summary>
+    private string Watching(string path, SnapshotVersion last, bool byPlugIn)
+    {
+        var name = Path.GetFileName(last.Path);
+        DateTime written;
+        try { written = File.GetLastWriteTime(path); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return $"Last copy {name} at {last.TakenAt:HH:mm}"; }
+        if (!_demo && written > last.TakenAt)
+            return $"Saved since {name}: copied again within {IntervalText(S.IntervalMinutes)}.";
+        return byPlugIn
+            ? $"No changes since {name} at {last.TakenAt:HH:mm}. The next change is copied on your timer."
+            : $"No changes since {name} at {last.TakenAt:HH:mm}. Copied again after you save it.";
     }
 
     /// <summary>Removes every copy of one file (to the Recycle Bin). The original is not touched.</summary>

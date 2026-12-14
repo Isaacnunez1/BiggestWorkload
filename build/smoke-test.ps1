@@ -408,6 +408,8 @@ Expect-Text $root 'Pavilion facade_006.3dm'
 Expect-Text $root 'Pavilion facade_001.3dm'
 Expect-Text $root 'Untitled.3dm'
 Expect-Contains $root 'new model, not saved yet'
+# A file left open without changes says so, instead of looking stuck.
+Expect-Contains $root 'No changes since'
 Expect-Text $root 'CRASH BACKUP'
 Click-Button $root 'Show crash backups of Pavilion facade.3dm'
 Start-Sleep -Milliseconds 500

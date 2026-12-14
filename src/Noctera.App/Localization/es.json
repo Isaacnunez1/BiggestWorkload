@@ -1689,7 +1689,12 @@
   "Auto-save works with Rhino 9 and finds the model you opened by double-clicking it. Without the Rhino plug-in, each new Rhino AutoSave is kept as the next numbered copy, so work you haven't saved is copied too; with the plug-in, a model you saved is copied as well.": "El autoguardado funciona con Rhino 9 y encuentra el modelo que abriste con doble clic. Sin el complemento de Rhino, cada nuevo AutoSave de Rhino se guarda como la siguiente copia numerada, así que también se copia el trabajo que no has guardado; con el complemento, también se copia un modelo que guardaste.",
   "Kept {0} from Rhino's AutoSave at {1}.": "Se guardó {0} desde el AutoSave de Rhino a las {1}.",
   "Auto-save and crash backup folders now hold only the numbered copies: Noctera's own notes moved to a hidden folder.": "Las carpetas de autoguardado y de copias de seguridad ahora solo contienen las copias numeradas: las notas propias de Noctera pasaron a una carpeta oculta.",
-  "Auto-save finds the files open in Rhino 9 again, and a file opened by double-clicking it. When a window shows only a file's name, Noctera looks for it on the desktop and in Documents, Downloads and OneDrive.": "El autoguardado vuelve a encontrar los archivos abiertos en Rhino 9 y los que abriste con doble clic. Cuando una ventana muestra solo el nombre de un archivo, Noctera lo busca en el escritorio y en Documentos, Descargas y OneDrive."
+  "Auto-save finds the files open in Rhino 9 again, and a file opened by double-clicking it. When a window shows only a file's name, Noctera looks for it on the desktop and in Documents, Downloads and OneDrive.": "El autoguardado vuelve a encontrar los archivos abiertos en Rhino 9 y los que abriste con doble clic. Cuando una ventana muestra solo el nombre de un archivo, Noctera lo busca en el escritorio y en Documentos, Descargas y OneDrive.",
+  "Auto-save says what it's doing with each open file: \"No changes since Pavilion_001 at 15:42\" when nothing has changed, so a file left open never looks stuck.": "El autoguardado indica qué hace con cada archivo abierto: \"Sin cambios desde Pavilion_001 a las 15:42\" cuando nada ha cambiado, así que un archivo abierto nunca parece atascado.",
+  "No changes since {0} at {1}. The next change is copied on your timer.": "Sin cambios desde {0} a las {1}. El próximo cambio se copia según tu temporizador.",
+  "No changes since {0} at {1}. Copied again after you save it.": "Sin cambios desde {0} a las {1}. Se copia de nuevo después de que lo guardes.",
+  "Saved since {0}: copied again within {1}.": "Guardado desde {0}: se copia de nuevo en menos de {1}.",
+  "Last copy {0} at {1}": "Última copia {0} a las {1}"
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",
