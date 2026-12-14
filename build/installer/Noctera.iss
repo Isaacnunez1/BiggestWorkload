@@ -1,6 +1,7 @@
 ; Noctera installer (Inno Setup 6). Built by CI:
 ;   iscc /DAppVersion=0.1.N /DSourceDir=..\..\publish build\installer\Noctera.iss
-; Installs for the current Windows user only, so it never asks for administrator rights.
+; Asks Windows for administrator rights once, here, and installs to Program Files. It then registers a task that
+; opens Noctera with administrator rights, so Noctera itself never has to ask (see Platform\Elevation.cs).
 
 #ifndef AppVersion
   #define AppVersion "0.1.0"
@@ -15,11 +16,13 @@ AppName=Noctera
 AppVersion={#AppVersion}
 AppVerName=Noctera {#AppVersion}
 AppPublisher=Noctera
-AppPublisherURL=https://github.com/Isaacnunez1/Noctera
-AppUpdatesURL=https://github.com/Isaacnunez1/Noctera/releases
+AppPublisherURL=https://noctera.net/
+AppUpdatesURL=https://noctera.net/
 VersionInfoVersion={#AppVersion}
-PrivilegesRequired=lowest
-DefaultDirName={localappdata}\Programs\Noctera
+PrivilegesRequired=admin
+; Shortcuts and the start-with-Windows entry are for the account installing it, which is who uses Noctera.
+UsedUserAreasWarning=no
+DefaultDirName={autopf}\Noctera
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
@@ -45,7 +48,7 @@ RestartApplications=no
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
-WelcomeLabel2=This will install Noctera {#AppVersion} for your Windows account.%n%nIt does not need administrator rights, and changes nothing on your PC until you ask.
+WelcomeLabel2=This will install Noctera {#AppVersion}.%n%nWindows asks once, now, for permission. After that Noctera never asks again, and changes nothing on your PC until you ask.
 
 [Tasks]
 Name: "desktopicon"; Description: "Add a desktop shortcut"; Flags: unchecked
@@ -68,9 +71,14 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
   ValueData: """{app}\Noctera.exe"" --background"; Tasks: startup; Flags: uninsdeletevalue
 
 [Run]
+; The task that opens Noctera with administrator rights, without asking each time.
+Filename: "{app}\Noctera.exe"; Parameters: "--register-elevation"; Flags: runhidden waituntilterminated
 ; Interactive install: offer to open it. Quiet update from inside Noctera: open it again on its own.
 Filename: "{app}\Noctera.exe"; Description: "Open Noctera"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\Noctera.exe"; Parameters: "{code:ReopenArgs}"; Flags: nowait; Check: WizardSilent
+
+[UninstallRun]
+Filename: "{app}\Noctera.exe"; Parameters: "--unregister-elevation"; Flags: runhidden waituntilterminated; RunOnceId: "NocteraTask"
 
 [Code]
 // An automatic update started while Noctera was in the tray reopens it there ("/REOPEN=background").
@@ -89,9 +97,23 @@ begin
     Exec(Exe, '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 
+// Before Noctera ran with administrator rights it was installed for one account, under AppData\Local\Programs.
+// That copy is closed and removed quietly (its uninstaller keeps the user's data), so only the new one is left.
+procedure RemoveOldPerUserCopy();
+var
+  Dir: String;
+  Code: Integer;
+begin
+  Dir := ExpandConstant('{localappdata}\Programs\Noctera');
+  if not FileExists(Dir + '\unins000.exe') then exit;
+  QuitRunningNoctera(Dir + '\Noctera.exe');
+  Exec(Dir + '\unins000.exe', '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   QuitRunningNoctera(ExpandConstant('{app}\Noctera.exe'));
+  RemoveOldPerUserCopy();
   Result := '';
 end;
 

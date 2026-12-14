@@ -15,9 +15,17 @@ internal static class Install
 
     public static string ExePath => Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Noctera.exe");
 
-    /// <summary>True when this copy was put there by the installer (per-user, under AppData\Local\Programs).</summary>
-    public static bool IsInstalled => ExePath.StartsWith(
+    /// <summary>
+    /// True when this copy was put there by the installer: Program Files\Noctera, or AppData\Local\Programs\Noctera
+    /// for copies installed before Noctera ran with administrator rights.
+    /// </summary>
+    public static bool IsInstalled => IsInProgramFiles || ExePath.StartsWith(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Noctera") + Path.DirectorySeparatorChar,
+        StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>In Program Files, which only administrators can change: the only copy the administrator task starts.</summary>
+    public static bool IsInProgramFiles => ExePath.StartsWith(
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Noctera") + Path.DirectorySeparatorChar,
         StringComparison.OrdinalIgnoreCase);
 
     public static bool StartsWithWindows
@@ -62,12 +70,25 @@ internal sealed class SingleInstance : IDisposable
     /// <summary>The single instance, or null after telling the one already running to show itself.</summary>
     public static SingleInstance? Claim(Action onShow, Action onQuit)
     {
-        var mutex = new Mutex(false, MutexName);
+        Mutex mutex;
+        EventWaitHandle show, quit;
+        // A copy running with administrator rights can't be reached from one without them: leave it be.
+        try { mutex = new Mutex(false, MutexName); }
+        catch (UnauthorizedAccessException) { return null; }
         bool first;
         try { first = mutex.WaitOne(0); }
         catch (AbandonedMutexException) { first = true; } // the last copy was ended abruptly
-        var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
-        var quit = new EventWaitHandle(false, EventResetMode.AutoReset, QuitEventName);
+        try
+        {
+            show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+            quit = new EventWaitHandle(false, EventResetMode.AutoReset, QuitEventName);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            if (first) mutex.ReleaseMutex();
+            mutex.Dispose();
+            return null;
+        }
         if (first) return new SingleInstance(mutex, show, quit, onShow, onQuit);
         show.Set();
         show.Dispose();
@@ -82,11 +103,15 @@ internal sealed class SingleInstance : IDisposable
     /// </summary>
     public static void QuitRunning()
     {
-        if (!EventWaitHandle.TryOpenExisting(QuitEventName, out var quit)) return;
-        using (quit) quit.Set();
-        using var mutex = new Mutex(false, MutexName);
-        try { if (mutex.WaitOne(TimeSpan.FromSeconds(20))) mutex.ReleaseMutex(); }
-        catch (AbandonedMutexException) { }
+        try
+        {
+            if (!EventWaitHandle.TryOpenExisting(QuitEventName, out var quit)) return;
+            using (quit) quit.Set();
+            using var mutex = new Mutex(false, MutexName);
+            try { if (mutex.WaitOne(TimeSpan.FromSeconds(20))) mutex.ReleaseMutex(); }
+            catch (AbandonedMutexException) { }
+        }
+        catch (UnauthorizedAccessException) { } // a copy with administrator rights: the installer, itself one, reaches it
     }
 
     public void Dispose()

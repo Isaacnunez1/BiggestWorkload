@@ -30,32 +30,40 @@ public partial class App : Application
     {
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandled;
+        var args = Elevation.Args(e.Args);
+
+        // The installer and uninstaller, as administrator: the task that opens Noctera with administrator rights.
+        if (args.Any(a => a.Equals("--register-elevation", StringComparison.OrdinalIgnoreCase))) { Shutdown(Elevation.Register()); return; }
+        if (args.Any(a => a.Equals("--unregister-elevation", StringComparison.OrdinalIgnoreCase))) { Shutdown(Elevation.Unregister()); return; }
 
         // The administrator copy that installs chosen drivers, started by Tune-up › Health › Drivers: no window, just the work.
         // The administrator copy that installs an NVIDIA driver downloaded by Tune-up › Health › Drivers.
-        if (e.Args.Any(a => a.Equals("--install-nvidia", StringComparison.OrdinalIgnoreCase)))
+        if (args.Any(a => a.Equals("--install-nvidia", StringComparison.OrdinalIgnoreCase)))
         {
-            Shutdown(WindowsNvidiaDrivers.RunInstaller(e.Args));
+            Shutdown(WindowsNvidiaDrivers.RunInstaller(args));
             return;
         }
         // CI: asks NVIDIA's driver service for real and writes what it said.
-        if (e.Args.Any(a => a.Equals("--nvidia-check", StringComparison.OrdinalIgnoreCase)))
+        if (args.Any(a => a.Equals("--nvidia-check", StringComparison.OrdinalIgnoreCase)))
         {
-            Shutdown(WindowsNvidiaDrivers.RunCheck(e.Args));
+            Shutdown(WindowsNvidiaDrivers.RunCheck(args));
             return;
         }
-        if (e.Args.Any(a => a.Equals("--install-drivers", StringComparison.OrdinalIgnoreCase)))
+        if (args.Any(a => a.Equals("--install-drivers", StringComparison.OrdinalIgnoreCase)))
         {
-            Shutdown(WindowsDriverUpdates.RunInstaller(e.Args));
+            Shutdown(WindowsDriverUpdates.RunInstaller(args));
             return;
         }
 
         // "Noctera.exe --demo" shows a sample PC and changes nothing on this one.
-        var demo = e.Args.Any(a => a.Equals("--demo", StringComparison.OrdinalIgnoreCase));
+        var demo = args.Any(a => a.Equals("--demo", StringComparison.OrdinalIgnoreCase));
         // "--background" is how Windows starts it at sign-in: straight to the tray.
-        var background = e.Args.Any(a => a.Equals("--background", StringComparison.OrdinalIgnoreCase));
+        var background = args.Any(a => a.Equals("--background", StringComparison.OrdinalIgnoreCase));
 
-        if (e.Args.Any(a => a.Equals("--quit", StringComparison.OrdinalIgnoreCase)))
+        // Opened without administrator rights (Start menu, sign-in): the installed copy opens again with them, no prompt.
+        if (!demo && Elevation.Relaunch(args)) { Shutdown(); return; }
+
+        if (args.Any(a => a.Equals("--quit", StringComparison.OrdinalIgnoreCase)))
         {
             SingleInstance.QuitRunning();
             Shutdown();

@@ -103,7 +103,9 @@ public sealed class StartupItem : ObservableObject
             }
             catch (UnauthorizedAccessException)
             {
-                _page.Error = $"{Name} starts for every user of this PC, so Windows needs administrator rights to change it. Turn it off in Task Manager › Startup apps.";
+                _page.Error = Platform.Install.IsInProgramFiles
+                    ? $"{Name} starts for every user of this PC, and this Windows account can't change that: it isn't an administrator. Turn it off in Task Manager › Startup apps, signed in as an administrator."
+                    : $"{Name} starts for every user of this PC, so Noctera needs administrator rights to change it. Install Noctera from noctera.net once: Windows asks for permission one time, and from then on Noctera changes these straight away.";
             }
             catch (Exception e)
             {

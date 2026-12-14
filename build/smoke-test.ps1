@@ -446,12 +446,13 @@ Show-Element $root 'Crash guard switch'
 Save-Shot $p 'auto-save-rhino'
 Select-Item $root 'Every 10 minutes'
 
-# Start-up apps: turning one off is a restore point; all-users ones explain they need Task Manager.
+# Start-up apps: turning one off is a restore point; all-users ones too, now that Noctera has administrator rights.
 Go $root 'Your PC' 'Start-up apps'
 Start-Sleep -Seconds 1
 Toggle-Box $root 'Start Steam with Windows'
 Toggle-Box $root 'Start Adobe Creative Cloud with Windows'
 Start-Sleep -Seconds 1
+Expect-Hidden $root 'Turn it off in Task Manager'
 Save-Shot $p 'startup-apps'
 
 # Game settings: the demo Roblox file is matched to the sample PC.

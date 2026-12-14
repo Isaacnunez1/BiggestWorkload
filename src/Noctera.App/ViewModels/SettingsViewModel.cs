@@ -37,7 +37,9 @@ public sealed class SettingsViewModel : ObservableObject
     public string VersionText => AppInfo.VersionText;
     public string VersionTooltip => $"Version {AppInfo.Version.ToString(3)}";
     public string InstallText => _demo ? "Demo mode." : Install.IsInstalled
-        ? "Installed for this Windows user. Uninstall from Settings › Apps like any other app."
+        ? Elevation.IsElevated
+            ? "Installed, with administrator rights, so Noctera never has to ask. Uninstall from Settings › Apps like any other app."
+            : "Installed. Uninstall from Settings › Apps like any other app."
         : "Running without installing. Install it to get a Start menu entry and updates in one click.";
 
     public bool StartWithWindows

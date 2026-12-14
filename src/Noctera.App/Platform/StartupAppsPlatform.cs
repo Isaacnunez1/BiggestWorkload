@@ -156,7 +156,6 @@ internal sealed class SampleStartupApps : IStartupApps
 
     public void WriteApproval(string key, string value, byte[]? bytes)
     {
-        if (key.StartsWith("HKLM")) throw new UnauthorizedAccessException("Needs administrator rights.");
         _approval[key + "|" + value] = bytes;
     }
 
