@@ -48,6 +48,20 @@ jobs:
           if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Intel') { throw "PresentMon is not validly signed by Intel." }
           Copy-Item build/third-party/PresentMon-LICENSE.txt publish/
 
+      - name: Check the suggestions form is still open (reads it; sends nothing)
+        shell: pwsh
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          $src = Get-Content src/Noctera.App/Platform/SuggestionSender.cs -Raw
+          $form = [regex]::Match($src, 'FormId = "([^"]+)"').Groups[1].Value
+          $entry = [regex]::Match($src, 'TextEntry = "([^"]+)"').Groups[1].Value
+          $r = Invoke-WebRequest "https://docs.google.com/forms/d/e/$form/viewform" -UseBasicParsing -MaximumRedirection 5
+          $open = $r.Content -notmatch 'no longer accepting responses'
+          $field = $r.Content -match [regex]::Escape($entry)
+          Write-Host "Suggestions form: HTTP $($r.StatusCode) · accepting answers=$open · question entry.$entry present=$field"
+          if (-not ($open -and $field)) { Write-Host "::warning::The suggestions form is closed or its question changed: suggestions won't arrive." }
+
       - name: Ask NVIDIA's driver service for real (catalog match, newest driver, download and signature)
         shell: pwsh
         continue-on-error: true
