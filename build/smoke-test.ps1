@@ -40,7 +40,7 @@ function Save-Window([IntPtr] $hwnd, [string] $name) {
 
 function Save-Shot([System.Diagnostics.Process] $p, [string] $name) { Save-Window $p.MainWindowHandle $name }
 
-# A window of Noctera's other than the main one (the PC Card), found by its title.
+# A window of Noctera's other than the main one (the Hallmark), found by its title.
 function Find-Window([string] $title) {
     $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $title)
     for ($i = 0; $i -lt 20; $i++) {
@@ -100,12 +100,47 @@ function Expect-Contains($root, [string] $part) {
     throw "Expected text containing '$part'."
 }
 
-# The sidebar shows one side's sections: Play and Network on the Gaming side, Create and Files on the Creative side.
-$Sides = @{ 'Play' = 'Gaming side'; 'Network' = 'Gaming side'; 'Create' = 'Creative side'; 'Files' = 'Creative side' }
+# Two worlds: the Arena (Play, Network, Tune-up) and the Studio (Create, Files, Tune-up). The step to the other is at the foot of the sidebar.
+$Worlds = @{ 'Play' = 'Gaming'; 'Network' = 'Gaming'; 'Lobby' = 'Gaming'; 'Create' = 'Creative'; 'Files' = 'Creative'; 'Atelier' = 'Creative' }
 
-# Goes to a sidebar section, then a tab inside it, switching side first when the section is on the other one.
+function Switch-To($root, [string] $world) {
+    $door = if ($world -eq 'Creative') { 'Enter the Studio' } else { 'Enter the Arena' }
+    $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $door)
+    $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+    if ($el) { $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 800 }
+}
+
+# This world's home: the Lobby in the Arena, the Atelier in the Studio.
+function Go-Home($root) {
+    foreach ($home in @('Lobby', 'Atelier')) {
+        $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $home)
+        $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+        if ($el -and -not $el.Current.IsOffscreen) { Click-Button $root $home; Start-Sleep -Milliseconds 700; return }
+    }
+    throw 'Neither the Lobby nor the Atelier is in the sidebar.'
+}
+
+# The PC tools sit in each world's Tune-up, under Refine, Health and History. Clean up is the Studio's, Quiet Windows the Arena's.
+$Tools = @{
+    'Fixes' = @('Refine', ''); 'Clean up' = @('Refine', 'Creative'); 'Start-up apps' = @('Refine', ''); 'Quiet Windows' = @('Refine', 'Gaming');
+    'Drivers' = @('Health', ''); 'Heat check' = @('Health', ''); 'Before and after' = @('History', ''); 'Undo changes' = @('History', '')
+}
+function Go-Tool($root, [string] $name) {
+    $t = $Tools[$name]
+    if ($t[1]) { Switch-To $root $t[1] }
+    Click-Button $root 'Tune-up'
+    Start-Sleep -Milliseconds 700
+    Click-Button $root $t[0]
+    Start-Sleep -Milliseconds 500
+    Click-Button $root $name
+    Start-Sleep -Milliseconds 500
+}
+
+# Goes to a sidebar section, then a tab inside it, stepping into the other world first when the section is there.
+# 'Your PC' is the old name for the tools now in each world's Tune-up.
 function Go($root, [string] $section, [string] $tab) {
-    if ($Sides.ContainsKey($section)) { Select-Item $root $Sides[$section]; Start-Sleep -Milliseconds 500 }
+    if ($section -eq 'Your PC') { Go-Tool $root $tab; return }
+    if ($Worlds.ContainsKey($section)) { Switch-To $root $Worlds[$section] }
     Click-Button $root $section
     Start-Sleep -Milliseconds 700
     if ($tab) { Click-Button $root $tab }
@@ -155,13 +190,21 @@ Click-Button $root 'Gaming door'
 Start-Sleep -Seconds 1
 Expect-Shown $root 'Play'
 Save-Shot $p 'home-gaming'
-Select-Item $root 'Creative side'
+Switch-To $root 'Creative'
 Start-Sleep -Seconds 1
 Expect-Shown $root 'Create'
 Expect-Hidden $root 'Play'
 Save-Shot $p 'home-creative'
-Select-Item $root 'Gaming side'
+Switch-To $root 'Gaming'
 Start-Sleep -Milliseconds 500
+Go-Tool $root 'Drivers'
+Expect-Text $root 'Heat check'
+Save-Shot $p 'arena-tune-up'
+Switch-To $root 'Creative'
+Expect-Text $root 'Enter the Arena'
+Save-Shot $p 'studio-tune-up'
+Switch-To $root 'Gaming'
+Go-Home $root
 # The demo has Rhino and Roblox open together: Noctera asks which goes first, once for these two.
 Start-Sleep -Seconds 2
 Expect-Text $root 'Rhino and Roblox are both open'
@@ -183,7 +226,7 @@ Start-Sleep -Seconds 4
 Save-Shot $p 'proof-baseline'
 
 # Home: the storage tile steps through the sample PC's two drives.
-Click-Button $root 'Home'
+Go-Home $root
 Start-Sleep -Milliseconds 500
 Click-Button $root 'Next storage'
 Start-Sleep -Milliseconds 500
@@ -206,7 +249,7 @@ Start-Sleep -Milliseconds 500
 Save-Shot $p 'clean-up-leftovers'
 
 # A guide dialog, and a demo refinement that shows up under Restore points.
-Click-Button $root 'Home'
+Go-Home $root
 Start-Sleep -Seconds 1
 Click-Button $root 'REFINE NOW'
 Start-Sleep -Seconds 2
@@ -216,13 +259,13 @@ Start-Sleep -Seconds 1
 Save-Shot $p 'restore-points-after-refine'
 
 # Proof: after the refinement, Home suggests another reading; take it there and see both side by side.
-Click-Button $root 'Home'
+Go-Home $root
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-suggests-reading'
 Click-Button $root 'Take another reading'
 Start-Sleep -Seconds 7
 Save-Shot $p 'proof-compared'
-Click-Button $root 'Home'
+Go-Home $root
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-with-proof'
 
@@ -315,7 +358,7 @@ Start-Sleep -Seconds 2
 Click-Button $root 'Focus Pavilion facade.3dm (1.2 GB)'
 Start-Sleep -Seconds 4
 Save-Shot $p 'work-modes-focused'
-Click-Button $root 'Home'
+Go-Home $root
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-work-mode-active'
 
@@ -414,7 +457,7 @@ Start-Sleep -Seconds 5
 Save-Shot $p 'drivers-installed'
 # NVIDIA: the demo card's driver (560.94) is older than NVIDIA's newest Game Ready, so one click updates it.
 # The step before (Files) left the Creative side on, which points Drivers at Studio: start from Gaming.
-Select-Item $root 'Gaming side'
+Switch-To $root 'Gaming'
 Start-Sleep -Seconds 1
 Go $root 'Your PC' 'Drivers'
 Start-Sleep -Seconds 3
@@ -424,7 +467,7 @@ Start-Sleep -Seconds 4
 Save-Shot $p 'drivers-nvidia-updated'
 # Game Ready and Studio follow the side. The newest Studio (572.70) is older than the Game Ready just installed (572.83),
 # so the Creative side offers a switch, made with a clean install, then the Gaming side offers the way back.
-Select-Item $root 'Creative side'
+Switch-To $root 'Creative'
 Start-Sleep -Seconds 1
 Go $root 'Your PC' 'Drivers'
 Start-Sleep -Seconds 3
@@ -435,7 +478,7 @@ Start-Sleep -Seconds 5
 Expect-Contains $root 'Studio driver 572.70'
 Expect-Contains $root "Up to date: 572.70 is NVIDIA's newest Studio driver"
 Save-Shot $p 'drivers-studio'
-Select-Item $root 'Gaming side'
+Switch-To $root 'Gaming'
 Start-Sleep -Seconds 1
 Go $root 'Your PC' 'Drivers'
 Start-Sleep -Seconds 3
@@ -516,21 +559,21 @@ Start-Sleep -Seconds 1
 Save-Shot $p 'fps-overlay-settings'
 Toggle-Box $root 'FPS overlay'
 
-# PC Card: a picture of the sample PC, copied for Discord.
-Click-Button $root 'Home'
+# Hallmark: a picture of the sample PC, copied for Discord.
+Go-Home $root
 Start-Sleep -Seconds 1
-Click-Button $root 'Share PC Card'
-$card = Find-Window 'PC Card'
+Click-Button $root 'Share Hallmark'
+$card = Find-Window 'Hallmark'
 Start-Sleep -Seconds 1
 Save-Window ([IntPtr] $card.Current.NativeWindowHandle) 'pc-card'
-Click-Button $card 'Copy PC Card'
+Click-Button $card 'Copy Hallmark'
 Start-Sleep -Milliseconds 500
-Click-Button $card 'Save PC Card'
+Click-Button $card 'Save Hallmark'
 Start-Sleep -Seconds 1
-$saved = Get-ChildItem (Join-Path $env:TEMP "Noctera-demo-$($p.Id)\Pictures") -Filter 'PC Card*.png' -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $saved) { throw "The PC Card was not saved." }
+$saved = Get-ChildItem (Join-Path $env:TEMP "Noctera-demo-$($p.Id)\Pictures") -Filter 'Hallmark*.png' -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $saved) { throw "The Hallmark was not saved." }
 Copy-Item $saved.FullName (Join-Path $Out 'pc-card-image.png')
-Click-Button $card 'Close PC Card'
+Click-Button $card 'Close Hallmark'
 Start-Sleep -Seconds 1
 # Scrolled so the This week numbers show: the demo's 8 h 47 min of play must not run into the next number.
 Show-Element $root 'Share weekly recap'
@@ -549,9 +592,9 @@ if (-not $saved) { throw "The weekly recap was not saved." }
 Copy-Item $saved.FullName (Join-Path $Out 'weekly-recap-image.png')
 Click-Button $week 'Close Weekly recap'
 # Home from the top, for the download page.
-Click-Button $root 'Your PC'
+Click-Button $root 'Tune-up'
 Start-Sleep -Seconds 1
-Click-Button $root 'Home'
+Go-Home $root
 Start-Sleep -Seconds 3
 Save-Shot $p 'home-site'
 
@@ -579,7 +622,7 @@ Start-Sleep -Seconds 1
 Expect-Text $root 'Idioma'
 Expect-Text $root 'Buscar actualizaciones'
 Save-Shot $p 'settings-spanish'
-Click-Button $root 'Home'
+Go-Home $root
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-spanish'
 Go $root 'Your PC' 'Clean up'
@@ -596,8 +639,8 @@ Save-Shot $p 'settings-english-again'
 # Pictures for the download page: the same tour in English and in Spanish, from the top of each page.
 function Site-Tour([string] $suffix) {
     $pics = Join-Path $env:TEMP "Noctera-demo-$($p.Id)\Pictures"
-    Click-Button $root 'Your PC'; Start-Sleep -Seconds 1
-    Click-Button $root 'Home'; Start-Sleep -Seconds 3
+    Click-Button $root 'Tune-up'; Start-Sleep -Seconds 1
+    Go-Home $root; Start-Sleep -Seconds 3
     Save-Shot $p "site-home$suffix"
     foreach ($place in @(@('Create', 'Work mode', 'work-mode'), @('Your PC', 'Quiet Windows', 'quiet-windows'),
                          @('Your PC', 'Heat check', 'heat-check'), @('Create', 'Your projects', 'snapshots'),
@@ -613,8 +656,8 @@ function Site-Tour([string] $suffix) {
     Start-Sleep -Seconds 2
     Save-Shot $p "site-game-reports$suffix"
     Toggle-Box $root 'FPS overlay'
-    foreach ($kind in @(@('PC Card', 'Share PC Card', 'pc-card'), @('Weekly recap', 'Share weekly recap', 'weekly-recap'))) {
-        Click-Button $root 'Home'; Start-Sleep -Seconds 1
+    foreach ($kind in @(@('Hallmark', 'Share Hallmark', 'pc-card'), @('Weekly recap', 'Share weekly recap', 'weekly-recap'))) {
+        Go-Home $root; Start-Sleep -Seconds 1
         Click-Button $root $kind[1]
         $w = Find-Window $kind[0]
         Start-Sleep -Seconds 1

@@ -31,8 +31,8 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandled;
 
-        // The administrator copy that installs chosen drivers, started by Your PC › Drivers: no window, just the work.
-        // The administrator copy that installs an NVIDIA driver downloaded by Your PC › Drivers.
+        // The administrator copy that installs chosen drivers, started by Tune-up › Health › Drivers: no window, just the work.
+        // The administrator copy that installs an NVIDIA driver downloaded by Tune-up › Health › Drivers.
         if (e.Args.Any(a => a.Equals("--install-nvidia", StringComparison.OrdinalIgnoreCase)))
         {
             Shutdown(WindowsNvidiaDrivers.RunInstaller(e.Args));
@@ -98,7 +98,7 @@ public partial class App : Application
         _main.TuneUp.Done += summary => _tray.Note("Weekly tune-up done", Translator.T(summary) + Translator.T(". Details in Noctera."));
         _main.Games.AutoMatched += names => _tray.Note(
             $"{string.Join(", ", names)} matched to this PC",
-            "Noctera set the game's own settings for this PC. To go back, use Your PC › Undo changes.");
+            "Noctera set the game's own settings for this PC. To go back, use Tune-up › History › Undo changes.");
 
         if (!background) _window.Show();
         _ = _main.Suggestions.FlushAsync(); // anything written while offline
@@ -154,7 +154,7 @@ public partial class App : Application
                 if (release is null || settings.Current.NvidiaNoted == release.Version || _tray is null) return;
                 settings.Save(settings.Current with { NvidiaNoted = release.Version });
                 _tray.Note($"NVIDIA driver {release.Version} is out",
-                    Translator.T("One click in Your PC › Drivers downloads and installs it."), () => { ShowWindow(); _main.Navigate("drivers"); });
+                    Translator.T("One click in Tune-up › Health › Drivers downloads and installs it."), () => { ShowWindow(); _main.Navigate("drivers"); });
             };
             _nvidiaTimer.Start();
         }

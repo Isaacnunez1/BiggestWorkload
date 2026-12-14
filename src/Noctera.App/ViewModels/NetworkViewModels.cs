@@ -214,7 +214,7 @@ public sealed class WifiViewModel : ObservableObject
         {
             var point = await Task.Run(_powerFix.Apply);
             await _services.Store.SaveAsync(point);
-            Message = "Done: the Wi-Fi adapter stays awake while plugged in. To go back, use Your PC › Undo changes.";
+            Message = "Done: the Wi-Fi adapter stays awake while plugged in. To go back, use Tune-up › History › Undo changes.";
         }
         catch (InvalidOperationException e) { Message = e.Message; }
         await OpenAsync();

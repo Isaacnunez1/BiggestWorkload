@@ -55,9 +55,10 @@ public sealed class MainViewModel : ObservableObject
         Overview.Proof = Proof;
         _ = Proof.LoadAsync();
 
-        Add("home", Overview);
-        // Gaming tools and Creative tools live on two sides of the sidebar, so each can grow without crowding the other.
-        // Your PC is shared: what keeps the whole PC healthy, whichever side you're on.
+        // Two worlds: the Arena (gaming) and the Studio (creative). Each has its own home, its own tools and its own
+        // Tune-up; nothing on screen is shared but Suggestions and Settings. Switching is a step at the foot of the sidebar.
+        Add("lobby", Overview);
+        Add("atelier", Overview);
         Add("play", new SectionPage("play",
         [
             Tab("gamemode", "Game mode", GameMode),
@@ -70,6 +71,14 @@ public sealed class MainViewModel : ObservableObject
             Tab("ping", "Ping check", Ping),
             Tab("wifi", "Wi-Fi", Wifi),
         ]));
+        var doctor = new DoctorPage(Overview);
+        // The Arena's Tune-up: what makes games run better. Shared drives is switched off for now; its page stays in the code.
+        Add("arena-tune", new SectionPage("arena-tune",
+        [
+            Tab("a-tune", "Refine", Sub(Side.Gaming, ("doctor", "Fixes", doctor), ("startup", "Start-up apps", StartupApps), ("quiet", "Quiet Windows", Quiet))),
+            Tab("a-health", "Health", Sub(Side.Gaming, ("drivers", "Drivers", Drivers), ("heat", "Heat check", Heat))),
+            Tab("a-history", "History", Sub(Side.Gaming, ("proof", "Before and after", Proof), ("restore", "Undo changes", RestorePoints))),
+        ]));
         Add("create", new SectionPage("create",
         [
             Tab("workmodes", "Work mode", WorkModes),
@@ -81,40 +90,54 @@ public sealed class MainViewModel : ObservableObject
             Tab("storage", "Storage", Storage),
             Tab("duplicates", "Duplicates", Duplicates),
         ]));
-        Add("pc", new SectionPage("pc",
+        // The Studio's Tune-up: room on the drives and a calm PC for long renders.
+        Add("studio-tune", new SectionPage("studio-tune",
         [
-            Tab("doctor", "Fixes", new DoctorPage(Overview)),
-            Tab("cleanup", "Clean up", Cleanup),
-            Tab("startup", "Start-up apps", StartupApps),
-            Tab("quiet", "Quiet Windows", Quiet),
-            Tab("drivers", "Drivers", Drivers),
-            Tab("heat", "Heat check", Heat),
-            // Shared drives is switched off for now (see Features); its page stays in the code.
-            Tab("proof", "Before and after", Proof),
-            Tab("restore", "Undo changes", RestorePoints),
+            Tab("s-tune", "Refine", Sub(Side.Creative, ("doctor", "Fixes", doctor), ("cleanup", "Clean up", Cleanup), ("startup", "Start-up apps", StartupApps))),
+            Tab("s-health", "Health", Sub(Side.Creative, ("drivers", "Drivers", Drivers), ("heat", "Heat check", Heat))),
+            Tab("s-history", "History", Sub(Side.Creative, ("proof", "Before and after", Proof), ("restore", "Undo changes", RestorePoints))),
         ]));
         Add("settings", settings);
         Add("suggestions", Suggestions);
-        _where["overview"] = ("home", null);
 
+        const string home = "M3,11 L12,3 L21,11 M5.5,9 L5.5,21 L18.5,21 L18.5,9 M10,21 L10,15 L14,15 L14,21";
+        const string tune = "M3,4 L21,4 L21,16 L3,16 Z M9,20 L15,20 M12,16 L12,20";
         _allSections =
         [
-            new("home", "Home", "Your PC at a glance", "M3,11 L12,3 L21,11 M5.5,9 L5.5,21 L18.5,21 L18.5,9 M10,21 L10,15 L14,15 L14,21"),
+            new("lobby", "Lobby", "Your games at a glance", home, Side.Gaming),
             new("play", "Play", "Game mode, game settings, FPS", "M6,8 L18,8 A4,4 0 0 1 22,12 L22,14 A3.5,3.5 0 0 1 15.5,15.5 L14.5,14 L9.5,14 L8.5,15.5 A3.5,3.5 0 0 1 2,14 L2,12 A4,4 0 0 1 6,8 Z M7,10 L7,13 M5.5,11.5 L8.5,11.5 M16,11 L16,11.1 M18,12.5 L18,12.6", Side.Gaming),
             new("network", "Network", "Ping and Wi-Fi, for online games", "M2,9.5 A15,15 0 0 1 22,9.5 M5.2,13 A10.5,10.5 0 0 1 18.8,13 M8.4,16.5 A5.5,5.5 0 0 1 15.6,16.5 M12,20 L12,20.1", Side.Gaming),
+            new("arena-tune", "Tune-up", "Fixes, drivers, heat, history", tune, Side.Gaming),
+            new("atelier", "Atelier", "Your work at a glance", home, Side.Creative),
             new("create", "Create", "Work mode, your projects, recover", "M4,20 L4,16 L15,5 L19,9 L8,20 Z M13,7 L17,11 M4,20 L8,20", Side.Creative),
             new("files", "Files", "Storage and duplicates", "M3,6 L10,6 L12,8 L21,8 L21,19 L3,19 Z", Side.Creative),
-            new("pc", "Your PC", "Fixes, clean up, drivers, heat, undo", "M3,4 L21,4 L21,16 L3,16 Z M9,20 L15,20 M12,16 L12,20"),
+            new("studio-tune", "Tune-up", "Clean up, drivers, heat, history", tune, Side.Creative),
         ];
-        Overview.Findings.CollectionChanged += (_, _) => _allSections.First(x => x.Key == "pc").NeedsAttention = Overview.HasFindings;
+        Overview.Findings.CollectionChanged += (_, _) =>
+        {
+            foreach (var t in _allSections.Where(x => x.Key.EndsWith("-tune"))) t.NeedsAttention = Overview.HasFindings;
+        };
         _side = settings.Current.Side == "Creative" ? Side.Creative : Side.Gaming;
         Sections = _allSections;
         ShowSide();
         ChooseSideCommand = new RelayCommand(p => ChooseSide(p as string == "Creative" ? Side.Creative : Side.Gaming));
+        SwitchSideCommand = new RelayCommand(() => ChooseSide(IsGaming ? Side.Creative : Side.Gaming));
+        _currentKey = HomeKey;
 
         _current = Overview;
         NavigateCommand = new RelayCommand(p => Navigate(p as string ?? "home"));
     }
+
+    // Pages that sit inside a tab, on one side or both: page key → where it is on each side.
+    private readonly Dictionary<string, Dictionary<Side, string>> _subWhere = new();
+
+    private SubPages Sub(Side side, params (string Key, string Label, object Page)[] pages)
+    {
+        var sub = new SubPages(pages.Select(p => new SubPage(p.Key, p.Label, p.Page, Navigate)).ToList());
+        _pendingSub.Add((side, sub));
+        return sub;
+    }
+    private readonly List<(Side Side, SubPages Sub)> _pendingSub = [];
 
     private SectionTab Tab(string key, string label, object page)
     {
@@ -127,7 +150,17 @@ public sealed class MainViewModel : ObservableObject
         _pages[key] = page;
         _where[key] = (key, null);
         if (page is SectionPage section)
-            foreach (var tab in section.Tabs) _where[tab.Key] = (key, tab.Key);
+            foreach (var tab in section.Tabs)
+            {
+                _where[tab.Key] = (key, tab.Key);
+                if (tab.Page is not SubPages sub) continue;
+                var side = _pendingSub.First(p => p.Sub == sub).Side;
+                foreach (var item in sub.Items)
+                {
+                    if (!_subWhere.TryGetValue(item.Key, out var at)) _subWhere[item.Key] = at = new();
+                    at[side] = tab.Key;
+                }
+            }
     }
 
     public AppServices Services { get; }
@@ -172,23 +205,42 @@ public sealed class MainViewModel : ObservableObject
     public ICommand ChooseSideCommand { get; }
     public event Action? SideChanged;
 
-    /// <summary>Switches the sidebar to Gaming or Creative tools, remembers it, and points the Drivers page at Game Ready or Studio.</summary>
+    public ICommand SwitchSideCommand { get; }
+    public string SideName => IsGaming ? "Arena" : "Studio";
+    public string OtherSideText => IsGaming ? "Enter the Studio" : "Enter the Arena";
+    public string OtherSideHint => IsGaming ? "Creative tools" : "Gaming tools";
+    private string HomeKey => IsGaming ? "lobby" : "atelier";
+
+    /// <summary>Moves to the Arena or the Studio: its own sidebar, home and tools. Remembered; the first launch asks on Home.</summary>
     public void ChooseSide(Side side)
     {
         var changed = side != _side;
+        var from = CurrentKey;
+        var fromTab = _pages.TryGetValue(from, out var p) && p is SectionPage sp ? sp.CurrentTab.Key : null;
         _side = side;
         Settings.Save(Settings.Current with { Side = side.ToString() });
         Drivers.FollowSide(side == Side.Creative);
+        Theme.Accent(side);
         ShowSide();
-        if (changed && _where.TryGetValue(CurrentKey, out var w) && _allSections.FirstOrDefault(x => x.Key == w.Section) is { Side: { } own } && own != side)
-            Navigate("home");
-        foreach (var n in new[] { nameof(IsGaming), nameof(IsCreative), nameof(NeedsSide) }) Raise(n);
+        foreach (var n in new[] { nameof(IsGaming), nameof(IsCreative), nameof(NeedsSide), nameof(SideName), nameof(OtherSideText), nameof(OtherSideHint) }) Raise(n);
+        if (changed && _allSections.FirstOrDefault(x => x.Key == from) is { Side: { } own } && own != side)
+        {
+            // The same place in the other world where there is one: home to home, Tune-up's tab to Tune-up's tab.
+            var counterpart = from switch
+            {
+                "lobby" or "atelier" => HomeKey,
+                "arena-tune" or "studio-tune" when fromTab is { } t => (side == Side.Gaming ? "a" : "s") + t[1..],
+                _ => HomeKey,
+            };
+            Navigate(counterpart);
+        }
         SideChanged?.Invoke();
     }
 
     private void ShowSide()
     {
         foreach (var x in _allSections) x.IsShown = x.Side is null || x.Side == _side;
+        Theme.Accent(_side);
     }
 
     public object CurrentPage { get => _current; private set => Set(ref _current, value); }
@@ -198,8 +250,23 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Goes to a section ("speed") or straight to a page inside one ("cleanup").</summary>
     public void Navigate(string key)
     {
-        if (key == "mode") key = IsGaming ? "gamemode" : "workmodes"; // Home's Work mode card: this side's mode
-        // A link to the other side's tool (a tray note, a fix) switches the sidebar to that side.
+        // Links written before the two worlds, and the side-neutral ones: Home, Your PC, this side's mode.
+        key = key switch
+        {
+            "home" or "overview" => HomeKey,
+            "pc" => IsGaming ? "arena-tune" : "studio-tune",
+            "mode" => IsGaming ? "gamemode" : "workmodes",
+            _ => key,
+        };
+        // A page inside a tab: this side's copy if it has one, otherwise the other side's (which moves there).
+        string? subKey = null;
+        if (_subWhere.TryGetValue(key, out var at))
+        {
+            subKey = key;
+            if (!at.ContainsKey(_side)) ChooseSide(at.Keys.First());
+            key = at[_side];
+        }
+        // A link to the other world's tool (a tray note, a fix) moves to that world.
         if (_where.TryGetValue(key, out var target) && _allSections.FirstOrDefault(x => x.Key == target.Section) is { Side: { } side } && side != _side)
             ChooseSide(side);
         if (!_where.TryGetValue(key, out var where) || !_pages.TryGetValue(where.Section, out var page)) return;
@@ -209,6 +276,11 @@ public sealed class MainViewModel : ObservableObject
             var tab = where.Tab is null ? section.CurrentTab : section.Tabs.First(t => t.Key == where.Tab);
             section.Select(tab);
             shown = tab.Page;
+            if (shown is SubPages sub)
+            {
+                if (subKey is not null) sub.Select(subKey);
+                shown = sub.CurrentPage;
+            }
         }
 
         if (shown is RestorePointsViewModel r) _ = r.LoadAsync();

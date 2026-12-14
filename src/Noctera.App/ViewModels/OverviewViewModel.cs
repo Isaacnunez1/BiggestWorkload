@@ -158,7 +158,7 @@ public sealed class OverviewViewModel : ObservableObject
         Raise(nameof(WeekText));
     }
 
-    /// <summary>The week as a picture, like the PC Card.</summary>
+    /// <summary>The week as a picture, like the Hallmark.</summary>
     public async Task ShowWeekAsync()
     {
         await RefreshWeekAsync();
@@ -346,7 +346,7 @@ public sealed class OverviewViewModel : ObservableObject
             HeadlineAccent = "in fine form.";
             Subline = Findings.Count == 0
                 ? "Nothing is holding this PC back. Scan again after new hardware or drivers."
-                : "Every refinement is made. Each one can be undone under Your PC › Undo changes.";
+                : "Every refinement is made. Each one can be undone under Tune-up › History › Undo changes.";
             return;
         }
         Headline = "Your machine,";
@@ -370,7 +370,7 @@ public sealed class OverviewViewModel : ObservableObject
         }
     }
 
-    /// <summary>The PC Card: this PC's parts and what Noctera measured, as a picture to share.</summary>
+    /// <summary>The Hallmark: this PC's parts and what Noctera measured, as a picture to share.</summary>
     private async Task ShowPcCardAsync()
     {
         if (_profile is null) return;

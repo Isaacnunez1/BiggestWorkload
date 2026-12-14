@@ -65,7 +65,7 @@
     <!-- Panels -->
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource Panel}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Hairline}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Hairline}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Padding" Value="22,20" />
@@ -88,8 +88,8 @@
                             <Setter TargetName="text" Property="Foreground" Value="{StaticResource TextBright}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="box" Property="Background" Value="{StaticResource GoldWash}" />
-                            <Setter TargetName="text" Property="Foreground" Value="{StaticResource GoldLight}" />
+                            <Setter TargetName="box" Property="Background" Value="{DynamicResource GoldWash}" />
+                            <Setter TargetName="text" Property="Foreground" Value="{DynamicResource GoldLight}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -117,7 +117,7 @@
                             <Setter TargetName="Box" Property="Opacity" Value="0.88" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource GoldLight}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource GoldLight}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Box" Property="Opacity" Value="0.4" />
@@ -128,15 +128,15 @@
         </Setter>
     </Style>
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
-        <Setter Property="Background" Value="{StaticResource Gold}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Gold}" />
+        <Setter Property="Background" Value="{DynamicResource Gold}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Gold}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{StaticResource Ink}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style x:Key="OutlineButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="{StaticResource HairlineStrong}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource HairlineStrong}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{StaticResource Text}" />
     </Style>
@@ -151,7 +151,7 @@
     <Style x:Key="LinkButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Foreground" Value="{StaticResource GoldLight}" />
+        <Setter Property="Foreground" Value="{DynamicResource GoldLight}" />
         <Setter Property="Height" Value="Auto" />
         <Setter Property="Padding" Value="0,4" />
         <Setter Property="HorizontalAlignment" Value="Left" />
@@ -186,14 +186,14 @@
     <!-- Text the person types: dark field, gold edge when focused. -->
     <Style x:Key="Field" TargetType="TextBox">
         <Setter Property="Foreground" Value="{StaticResource TextBright}" />
-        <Setter Property="CaretBrush" Value="{StaticResource GoldLight}" />
-        <Setter Property="SelectionBrush" Value="{StaticResource Gold}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource GoldLight}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource Gold}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Padding" Value="14,12" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="Box" Background="#66000000" BorderBrush="{StaticResource HairlineStrong}" BorderThickness="1" CornerRadius="4">
+                    <Border x:Name="Box" Background="#66000000" BorderBrush="{DynamicResource HairlineStrong}" BorderThickness="1" CornerRadius="4">
                         <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" Focusable="False" VerticalScrollBarVisibility="Auto" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -201,7 +201,7 @@
                             <Setter TargetName="Box" Property="BorderBrush" Value="#99C8B48A" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Gold}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Gold}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -259,22 +259,22 @@
                 <ControlTemplate TargetType="CheckBox">
                     <Border Background="Transparent" Padding="2">
                         <Border x:Name="Box" Width="20" Height="20" CornerRadius="3" BorderThickness="1"
-                                BorderBrush="{StaticResource HairlineStrong}" Background="Transparent">
+                                BorderBrush="{DynamicResource HairlineStrong}" Background="Transparent">
                             <Path x:Name="Tick" Data="M4,10 L8,14 L16,6" Stroke="{StaticResource Ink}" StrokeThickness="2"
                                   Visibility="Collapsed" Width="20" Height="20" />
                         </Border>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Box" Property="Background" Value="{StaticResource Gold}" />
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Gold}" />
+                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource Gold}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Gold}" />
                             <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource GoldLight}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource GoldLight}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource GoldLight}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource GoldLight}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Box" Property="Opacity" Value="0.35" />
@@ -293,22 +293,22 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <Border x:Name="Track" Width="52" Height="28" CornerRadius="14" BorderThickness="1"
-                            BorderBrush="{StaticResource HairlineStrong}" Background="#40000000">
+                            BorderBrush="{DynamicResource HairlineStrong}" Background="#40000000">
                         <Ellipse x:Name="Knob" Width="20" Height="20" Fill="{StaticResource Soft}" HorizontalAlignment="Left" Margin="4,0,0,0" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Track" Property="Background" Value="{StaticResource Gold}" />
-                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource Gold}" />
+                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource Gold}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Gold}" />
                             <Setter TargetName="Knob" Property="Fill" Value="{StaticResource Ink}" />
                             <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
                             <Setter TargetName="Knob" Property="Margin" Value="0,0,4,0" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource GoldLight}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource GoldLight}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource GoldLight}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource GoldLight}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -341,7 +341,7 @@
 
     <Style TargetType="ToolTip">
         <Setter Property="Background" Value="{StaticResource PanelSolid}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Hairline}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Hairline}" />
         <Setter Property="Foreground" Value="{StaticResource Text}" />
         <Setter Property="FontFamily" Value="{StaticResource Sans}" />
     </Style>

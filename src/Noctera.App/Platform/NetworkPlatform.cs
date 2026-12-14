@@ -349,7 +349,7 @@ public sealed class DemoNetworkProbe : INetworkProbe
     public void SteadyWifi(bool on) { }
 }
 
-/// <summary>Wi-Fi power saving off while plugged in: a restore point, so Your PC › Undo changes puts it back.</summary>
+/// <summary>Wi-Fi power saving off while plugged in: a restore point, so Tune-up › History › Undo changes puts it back.</summary>
 public sealed class WifiPowerFix(INetworkProbe network) : Noctera.Core.Restore.IFixHandler
 {
     public const string Id = "wifi-power-saving";

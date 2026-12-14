@@ -5,7 +5,7 @@
         WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False"
         FontFamily="{StaticResource Sans}" FontSize="14" Foreground="{StaticResource Text}"
         Title="Guide">
-    <Border Background="{StaticResource PanelSolid}" BorderBrush="{StaticResource HairlineStrong}" BorderThickness="1" CornerRadius="4" Margin="16">
+    <Border Background="{StaticResource PanelSolid}" BorderBrush="{DynamicResource HairlineStrong}" BorderThickness="1" CornerRadius="4" Margin="16">
         <Border.Effect>
             <DropShadowEffect BlurRadius="40" ShadowDepth="0" Opacity="0.7" Color="Black" />
         </Border.Effect>
@@ -19,7 +19,7 @@
             </DockPanel>
             <TextBlock DockPanel.Dock="Top" x:Name="TitleText" Style="{StaticResource Display}" FontSize="34" Margin="0,10,0,0" />
             <TextBlock DockPanel.Dock="Top" x:Name="IntroText" FontWeight="Light" FontSize="14" LineHeight="22" Foreground="{StaticResource Soft}" TextWrapping="Wrap" Margin="0,10,0,18" />
-            <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,16,0,0" Margin="0,18,0,0">
+            <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,16,0,0" Margin="0,18,0,0">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="DONE" Style="{StaticResource PrimaryButton}" Click="OnClose" IsDefault="True" IsCancel="True" />
                     <TextBlock x:Name="NoteText" Style="{StaticResource BodyText}" FontSize="12" VerticalAlignment="Center" Margin="0,0,24,0" />
@@ -29,13 +29,13 @@
                 <ItemsControl x:Name="StepList">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+                            <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="40" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding Numeral}" FontFamily="{StaticResource Serif}" FontStyle="Italic" FontSize="19" Foreground="{StaticResource Gold}" Margin="0,-3,0,0" />
+                                    <TextBlock Text="{Binding Numeral}" FontFamily="{StaticResource Serif}" FontStyle="Italic" FontSize="19" Foreground="{DynamicResource Gold}" Margin="0,-3,0,0" />
                                     <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" LineHeight="21" Foreground="{StaticResource Text}" />
                                 </Grid>
                             </Border>

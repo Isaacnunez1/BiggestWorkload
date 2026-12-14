@@ -4,7 +4,7 @@
 
     <!-- One Wi-Fi or router finding: title, state, what to do. -->
     <DataTemplate x:Key="WifiCheckTemplate" DataType="{x:Type vm:WifiCheckRow}">
-        <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+        <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
             <StackPanel>
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Right" Text="{Binding State}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center">
@@ -26,7 +26,7 @@
 
     <!-- One PC Doctor finding: numeral, title, impact, plain explanation, fix button. -->
     <DataTemplate x:Key="PingRowTemplate" DataType="{x:Type vm:PingRow}">
-        <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,10">
+        <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,10">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Right" Text="{Binding Verdict}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0">
                     <TextBlock.Style>
@@ -42,7 +42,7 @@
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="{Binding Name}" Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis" />
                     <DockPanel Margin="0,4,0,0">
-                        <Border DockPanel.Dock="Left" Width="{Binding BarWidth}" Height="4" CornerRadius="2" Background="{StaticResource Gold}" Opacity="0.75" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <Border DockPanel.Dock="Left" Width="{Binding BarWidth}" Height="4" CornerRadius="2" Background="{DynamicResource Gold}" Opacity="0.75" VerticalAlignment="Center" Margin="0,0,8,0" />
                         <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{StaticResource Muted}" />
                     </DockPanel>
                 </StackPanel>
@@ -51,7 +51,7 @@
     </DataTemplate>
 
     <DataTemplate x:Key="FindingTemplate" DataType="{x:Type vm:FindingItem}">
-        <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,15">
+        <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,15">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="44" />
@@ -59,7 +59,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding Numeral}" FontFamily="{StaticResource Serif}" FontStyle="Italic" FontSize="20"
-                           Foreground="{StaticResource Gold}" Margin="0,-3,0,0" />
+                           Foreground="{DynamicResource Gold}" Margin="0,-3,0,0" />
                 <StackPanel Grid.Column="1" Margin="0,0,18,0">
                     <StackPanel>
                         <!-- Wraps a long title instead of cutting it off at the button. -->
@@ -70,7 +70,7 @@
                                     <Setter Property="Foreground" Value="{StaticResource Body}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsMajor}" Value="True">
-                                            <Setter Property="Foreground" Value="{StaticResource GoldLight}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource GoldLight}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -90,8 +90,8 @@
                             <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding CanRefineNow}" Value="True">
-                                        <Setter Property="Background" Value="{StaticResource Gold}" />
-                                        <Setter Property="BorderBrush" Value="{StaticResource Gold}" />
+                                        <Setter Property="Background" Value="{DynamicResource Gold}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Gold}" />
                                         <Setter Property="Foreground" Value="{StaticResource Ink}" />
                                         <Setter Property="FontWeight" Value="SemiBold" />
                                     </DataTrigger>
@@ -119,7 +119,7 @@
                     <TextBlock Text="Reading this PC…" Style="{StaticResource BodyText}" Margin="0,16,0,0"
                                Visibility="{Binding IsScanning, Converter={StaticResource Visible}}" />
                     <StackPanel Margin="0,16,0,0" Visibility="{Binding IsClean, Converter={StaticResource Visible}}">
-                        <TextBlock Text="Nothing to refine." FontFamily="{StaticResource Serif}" FontStyle="Italic" FontSize="22" Foreground="{StaticResource GoldLight}" />
+                        <TextBlock Text="Nothing to refine." FontFamily="{StaticResource Serif}" FontStyle="Italic" FontSize="22" Foreground="{DynamicResource GoldLight}" />
                         <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,0"
                                    Text="Memory speed, refresh rate, drivers, drives and cabling all look right. Scan again after new hardware or a driver update." />
                     </StackPanel>
@@ -136,7 +136,7 @@
         </Border>
         <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="arrow" Property="Stroke" Value="{StaticResource GoldLight}" />
+                <Setter TargetName="arrow" Property="Stroke" Value="{DynamicResource GoldLight}" />
             </Trigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
@@ -149,17 +149,17 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="box" Background="#0FFFFFFF" BorderBrush="{StaticResource HairlineStrong}" BorderThickness="1" CornerRadius="6" Padding="22,20">
+                    <Border x:Name="box" Background="#0FFFFFFF" BorderBrush="{DynamicResource HairlineStrong}" BorderThickness="1" CornerRadius="6" Padding="22,20">
                         <DockPanel>
-                            <Path x:Name="icon" DockPanel.Dock="Left" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{StaticResource Gold}" StrokeThickness="1.3"
+                            <Path x:Name="icon" DockPanel.Dock="Left" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{DynamicResource Gold}" StrokeThickness="1.3"
                                   StrokeLineJoin="Round" Width="34" Height="34" Stretch="Uniform" VerticalAlignment="Top" Margin="0,4,18,0" />
                             <ContentPresenter />
                         </DockPanel>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="box" Property="Background" Value="{StaticResource GoldWash}" />
-                            <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource Gold}" />
+                            <Setter TargetName="box" Property="Background" Value="{DynamicResource GoldWash}" />
+                            <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource Gold}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -193,8 +193,8 @@
                                             <Setter TargetName="text" Property="Foreground" Value="{StaticResource TextBright}" />
                                         </Trigger>
                                         <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                            <Setter TargetName="line" Property="BorderBrush" Value="{StaticResource Gold}" />
-                                            <Setter TargetName="text" Property="Foreground" Value="{StaticResource GoldLight}" />
+                                            <Setter TargetName="line" Property="BorderBrush" Value="{DynamicResource Gold}" />
+                                            <Setter TargetName="text" Property="Foreground" Value="{DynamicResource GoldLight}" />
                                         </DataTrigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -203,8 +203,43 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <Border DockPanel.Dock="Top" BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Margin="44,0,44,0" />
+            <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Margin="44,0,44,0" />
             <ContentControl Content="{Binding CurrentPage}" Focusable="False" />
+        </DockPanel>
+    </DataTemplate>
+
+    <!-- A tab holding a few pages: a quiet row of links under the tabs (Drivers · Heat check), then the page. -->
+    <DataTemplate DataType="{x:Type vm:SubPages}">
+        <DockPanel>
+            <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Items}" Margin="44,14,44,0" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:SubPage}">
+                        <Button Command="{Binding SelectCommand}" AutomationProperties.Name="{Binding Label}" Cursor="Hand" Style="{StaticResource ButtonBase}" Height="Auto" Padding="0">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="box" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="14" Padding="14,5" Margin="0,0,8,0">
+                                        <TextBlock x:Name="text" Text="{Binding Label}" FontSize="12" Foreground="{StaticResource Muted}" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="text" Property="Foreground" Value="{StaticResource TextBright}" />
+                                        </Trigger>
+                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                            <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource HairlineStrong}" />
+                                            <Setter TargetName="box" Property="Background" Value="{DynamicResource GoldWash}" />
+                                            <Setter TargetName="text" Property="Foreground" Value="{DynamicResource GoldLight}" />
+                                        </DataTrigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ContentControl Content="{Binding CurrentPage}" Focusable="False" Margin="0,-12,0,0" />
         </DockPanel>
     </DataTemplate>
 
@@ -230,20 +265,22 @@
                         <TextBlock Text="WELCOME" Style="{StaticResource Eyebrow}" />
                         <TextBlock FontFamily="{StaticResource Serif}" FontSize="28" Foreground="{StaticResource TextBright}" Margin="0,8,0,0" TextWrapping="Wrap"
                                    Text="What do you mostly use this PC for?" />
-                        <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,18" Text="Noctera shows the tools for that side first. Your PC's fixes, clean up and drivers are on both, and you can switch any time at the top of the sidebar." />
+                        <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,18" Text="Noctera has two worlds, each with its own tools and its own tune-up. You can step into the other any time from the foot of the sidebar." />
                         <UniformGrid Columns="2">
                             <Button Command="{Binding DataContext.ChooseSideCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="Gaming"
                                     Style="{StaticResource DoorButton}" Margin="0,0,10,0" AutomationProperties.Name="Gaming door" Tag="M6,8 L18,8 A4,4 0 0 1 22,12 L22,14 A3.5,3.5 0 0 1 15.5,15.5 L14.5,14 L9.5,14 L8.5,15.5 A3.5,3.5 0 0 1 2,14 L2,12 A4,4 0 0 1 6,8 Z M7,10 L7,13 M5.5,11.5 L8.5,11.5 M16,11 L16,11.1 M18,12.5 L18,12.6">
                                 <StackPanel>
-                                    <TextBlock Text="Gaming" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource GoldLight}" />
-                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,0" Text="Game mode, game settings, FPS history, ping and Wi-Fi. Game Ready drivers." />
+                                    <TextBlock Text="The Arena" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{DynamicResource GoldLight}" />
+                                    <TextBlock Text="GAMING" Style="{StaticResource Eyebrow}" FontSize="10" Margin="0,2,0,0" />
+                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,0" Text="Game mode, game settings, FPS history, ping and Wi-Fi. Game Ready drivers, Quiet Windows." />
                                 </StackPanel>
                             </Button>
                             <Button Command="{Binding DataContext.ChooseSideCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="Creative"
                                     Style="{StaticResource DoorButton}" Margin="10,0,0,0" AutomationProperties.Name="Creative door" Tag="M4,20 L4,16 L15,5 L19,9 L8,20 Z M13,7 L17,11 M4,20 L8,20">
                                 <StackPanel>
-                                    <TextBlock Text="Creative" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource GoldLight}" />
-                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,0" Text="Work mode, your projects, crash recovery, storage and duplicates. Studio drivers." />
+                                    <TextBlock Text="The Studio" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{DynamicResource GoldLight}" />
+                                    <TextBlock Text="CREATIVE" Style="{StaticResource Eyebrow}" FontSize="10" Margin="0,2,0,0" />
+                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,0" Text="Work mode, auto-save, crash recovery, storage and duplicates. Studio drivers, clean up." />
                                 </StackPanel>
                             </Button>
                         </UniformGrid>
@@ -251,7 +288,7 @@
                 </Border>
 
                 <!-- December to mid-January: the year, wrapped, to share. -->
-                <Border Background="{StaticResource GoldWash}" BorderBrush="{StaticResource Gold}" BorderThickness="1" CornerRadius="4" Padding="20,14" Margin="0,0,0,24"
+                <Border Background="{DynamicResource GoldWash}" BorderBrush="{DynamicResource Gold}" BorderThickness="1" CornerRadius="4" Padding="20,14" Margin="0,0,0,24"
                         Visibility="{Binding HasWrapped, Converter={StaticResource Visible}}">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="{Binding WrappedText}" Command="{Binding WrappedCommand}" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center"
@@ -272,13 +309,13 @@
                     <StackPanel>
                         <TextBlock Style="{StaticResource Display}">
                             <Run Text="{Binding Headline, Mode=OneWay}" />
-                            <Run Text="{Binding HeadlineAccent, Mode=OneWay}" FontStyle="Italic" Foreground="{StaticResource GoldLight}" />
+                            <Run Text="{Binding HeadlineAccent, Mode=OneWay}" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" />
                         </TextBlock>
                         <TextBlock Text="{Binding Subline}" FontWeight="Light" FontSize="15" Foreground="{StaticResource Soft}" Margin="0,10,0,0" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="24,0,0,0">
-                        <Button Content="PC CARD" Command="{Binding PcCardCommand}" Style="{StaticResource OutlineButton}" Margin="0,0,12,0"
-                                AutomationProperties.Name="Share PC Card" ToolTip="A picture of this PC to share, in Noctera's marble and gold." />
+                        <Button Content="HALLMARK" Command="{Binding PcCardCommand}" Style="{StaticResource OutlineButton}" Margin="0,0,12,0"
+                                AutomationProperties.Name="Share Hallmark" ToolTip="Your PC's Hallmark: its parts and what Noctera proved, stamped in gold, to share." />
                         <Button Content="SCAN AGAIN" Command="{Binding ScanCommand}" Style="{StaticResource OutlineButton}" Margin="0,0,12,0" />
                         <Button Content="REFINE NOW" Command="{Binding RefineAllCommand}" Style="{StaticResource PrimaryButton}"
                                 ToolTip="Makes every change that can be made automatically. Each one is saved as a restore point first." />
@@ -295,7 +332,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:SpecItem}">
-                                <Border BorderBrush="{StaticResource HairlineSoft}" Padding="18,16">
+                                <Border BorderBrush="{DynamicResource HairlineSoft}" Padding="18,16">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="BorderThickness" Value="1,0,0,0" />
@@ -384,8 +421,8 @@
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Foreground" Value="{StaticResource Body}" />
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Proof.SuggestAnother}" Value="True"><Setter Property="Foreground" Value="{StaticResource GoldLight}" /></DataTrigger>
-                                                <DataTrigger Binding="{Binding Proof.IsRunning}" Value="True"><Setter Property="Foreground" Value="{StaticResource GoldLight}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding Proof.SuggestAnother}" Value="True"><Setter Property="Foreground" Value="{DynamicResource GoldLight}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding Proof.IsRunning}" Value="True"><Setter Property="Foreground" Value="{DynamicResource GoldLight}" /></DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </TextBlock.Style>
@@ -457,7 +494,7 @@
                         <Border Style="{StaticResource Card}" Padding="22,16">
                             <DockPanel>
                                 <Path Data="M12,3 L4,6 L4,12 C4,17 7.5,20 12,21 C16.5,20 20,17 20,12 L20,6 Z M9,12 L11,14 L15,10"
-                                      Stroke="{StaticResource Gold}" StrokeThickness="1.3" Width="20" Height="20" Stretch="Uniform" Margin="0,0,14,0" />
+                                      Stroke="{DynamicResource Gold}" StrokeThickness="1.3" Width="20" Height="20" Stretch="Uniform" Margin="0,0,14,0" />
                                 <StackPanel>
                                     <TextBlock Text="A restore point is kept before every change." FontSize="12" Foreground="{StaticResource Soft}" TextWrapping="Wrap" />
                                     <Button Content="UNDO CHANGES" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="restore" Margin="0,4,0,0" />
@@ -483,7 +520,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Style="{StaticResource Display}"><Run Text="Fixes for" /> <Run Text="this PC" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                        <TextBlock Style="{StaticResource Display}"><Run Text="Fixes for" /> <Run Text="this PC" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                         <TextBlock FontWeight="Light" FontSize="15" Foreground="{StaticResource Soft}" Margin="0,10,0,0" TextWrapping="Wrap"
                                    Text="The setup mistakes that cost the most performance, each explained in plain words. Settings Noctera can change safely have a gold button; the rest come with steps." />
                     </StackPanel>
@@ -499,7 +536,7 @@
     <DataTemplate DataType="{x:Type vm:RestorePointsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Undo" /> <Run Text="changes" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Undo" /> <Run Text="changes" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap"
                            Text="Every change Noctera makes is recorded here first, with what it replaced. Undo any of them in one click." />
                 <Border Style="{StaticResource Card}" Padding="24,10">
@@ -507,7 +544,7 @@
                         <ItemsControl ItemsSource="{Binding Items}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:RestorePointItem}">
-                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,0,0,1" Padding="0,14">
+                                    <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,0,0,1" Padding="0,14">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
@@ -549,7 +586,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Style="{StaticResource Display}"><Run Text="Clean" /> <Run Text="up" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                        <TextBlock Style="{StaticResource Display}"><Run Text="Clean" /> <Run Text="up" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                         <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,0" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left"
                                    Text="Caches and leftovers that Windows and your apps rebuild on their own. You choose what goes, and personal files are never touched." />
                     </StackPanel>
@@ -627,7 +664,7 @@
                         <ItemsControl ItemsSource="{Binding Items}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:CleanupItem}">
-                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,0,0,1" Padding="0,16">
+                                    <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,0,0,1" Padding="0,16">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="44" />
@@ -643,7 +680,7 @@
                                             <StackPanel Grid.Column="1" Margin="0,0,24,0">
                                                 <TextBlock Text="{Binding Name}" FontFamily="{StaticResource Serif}" FontWeight="Medium" FontSize="20" Foreground="{StaticResource TextBright}" />
                                                 <TextBlock Text="{Binding Description}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
-                                                <TextBlock Text="{Binding Note}" FontSize="12" LineHeight="18" Foreground="{StaticResource GoldLight}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                                <TextBlock Text="{Binding Note}" FontSize="12" LineHeight="18" Foreground="{DynamicResource GoldLight}" TextWrapping="Wrap" Margin="0,6,0,0"
                                                            Visibility="{Binding HasNote, Converter={StaticResource Visible}}" />
                                                 <Button Command="{Binding OpenFolderCommand}" Style="{StaticResource LinkButton}" Margin="0,6,0,0"
                                                         ToolTip="Open this folder in File Explorer to see exactly what is in it.">
@@ -681,7 +718,7 @@
                 <!-- Creative apps' leftovers: chosen one by one, never ticked for the person. -->
                 <StackPanel DataContext="{Binding Leftovers}" Margin="0,34,0,0">
                     <TextBlock FontFamily="{StaticResource Serif}" FontSize="30" Foreground="{StaticResource TextBright}">
-                        <Run Text="From your" /> <Run Text="creative apps" FontStyle="Italic" Foreground="{StaticResource GoldLight}" />
+                        <Run Text="From your" /> <Run Text="creative apps" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" />
                     </TextBlock>
                     <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,16" MaxWidth="700" HorizontalAlignment="Left"
                                Text="Backups, autosaves and caches from Rhino, ZBrush, Blender and Unreal. Some are worth keeping, so nothing is ticked for you: open a group and choose. Files go to the Recycle Bin." />
@@ -714,7 +751,7 @@
                         <ItemsControl ItemsSource="{Binding Groups}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:LeftoverGroup}">
-                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,0,0,1" Padding="0,16">
+                                    <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,0,0,1" Padding="0,16">
                                         <StackPanel>
                                             <DockPanel>
                                                 <CheckBox DockPanel.Dock="Left" Style="{StaticResource GoldCheck}" IsChecked="{Binding AllSelected}" IsThreeState="False"
@@ -759,7 +796,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
 
-                <TextBlock Style="{StaticResource Display}"><Run Text="Before and" /> <Run Text="after" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Before and" /> <Run Text="after" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock Text="{Binding Headline}" FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26"
                            TextWrapping="Wrap" MaxWidth="680" HorizontalAlignment="Left" />
 
@@ -778,7 +815,7 @@
                                     <Setter Property="Foreground" Value="{StaticResource Soft}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsRunning}" Value="True">
-                                            <Setter Property="Foreground" Value="{StaticResource GoldLight}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource GoldLight}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -789,7 +826,7 @@
 
                 <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="18,12" Margin="0,0,0,20"
                         Visibility="{Binding SuggestAnother, Converter={StaticResource Visible}}">
-                    <TextBlock Text="{Binding SuggestText}" Foreground="{StaticResource GoldLight}" FontSize="14" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding SuggestText}" Foreground="{DynamicResource GoldLight}" FontSize="14" TextWrapping="Wrap" />
                 </Border>
 
                 <!-- Side by side: the first reading against the latest, with bars. -->
@@ -800,12 +837,12 @@
                                 <ColumnDefinition Width="200" /><ColumnDefinition Width="*" /><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="130" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="1" Text="{Binding BeforeLabel}" Style="{StaticResource Eyebrow}" />
-                            <TextBlock Grid.Column="3" Text="{Binding AfterLabel}" Style="{StaticResource Eyebrow}" Foreground="{StaticResource GoldLight}" />
+                            <TextBlock Grid.Column="3" Text="{Binding AfterLabel}" Style="{StaticResource Eyebrow}" Foreground="{DynamicResource GoldLight}" />
                         </Grid>
                         <ItemsControl ItemsSource="{Binding Compare}" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:ProofCompareRow}">
-                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+                                    <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="200" /><ColumnDefinition Width="*" /><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /><ColumnDefinition Width="130" />
@@ -825,7 +862,7 @@
                                                 <TextBlock Text="{Binding AfterText}" Foreground="{StaticResource TextBright}" FontFamily="{StaticResource Serif}" FontSize="18" />
                                                 <Grid Height="6" Margin="0,5,0,0">
                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="{Binding AfterBar}" /><ColumnDefinition Width="{Binding AfterRest}" /></Grid.ColumnDefinitions>
-                                                    <Border Background="{StaticResource Gold}" CornerRadius="3" />
+                                                    <Border Background="{DynamicResource Gold}" CornerRadius="3" />
                                                 </Grid>
                                             </StackPanel>
                                             <TextBlock Grid.Column="4" Text="{Binding ChangeText}" FontSize="13" HorizontalAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Right">
@@ -891,7 +928,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <TextBlock Text="{Binding ChangesText}" Style="{StaticResource BodyText}" Foreground="{StaticResource GoldLight}" Margin="0,4,16,18"
+                <TextBlock Text="{Binding ChangesText}" Style="{StaticResource BodyText}" Foreground="{DynamicResource GoldLight}" Margin="0,4,16,18"
                            Visibility="{Binding HasChanges, Converter={StaticResource Visible}}" />
 
                 <Border Style="{StaticResource Card}" Padding="24,6" Margin="0,0,16,0" Visibility="{Binding HasReadings, Converter={StaticResource Visible}}">
@@ -900,10 +937,10 @@
                         <ItemsControl ItemsSource="{Binding History}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:ProofHistoryItem}">
-                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+                                    <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
                                         <StackPanel>
                                             <DockPanel>
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Tag}" FontSize="10" Foreground="{StaticResource Gold}" />
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Tag}" FontSize="10" Foreground="{DynamicResource Gold}" />
                                                 <TextBlock Text="{Binding When}" FontFamily="{StaticResource Serif}" FontSize="17" Foreground="{StaticResource TextBright}" />
                                             </DockPanel>
                                             <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{StaticResource Text}" TextWrapping="Wrap" Margin="0,4,0,0" />
@@ -925,7 +962,7 @@
     <DataTemplate DataType="{x:Type vm:RecoverViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Recover" /> <Run Text="after a crash" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Recover" /> <Run Text="after a crash" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="680" HorizontalAlignment="Left"
                            Text="Rhino, ZBrush, Blender, Photoshop and Illustrator save your work by themselves every few minutes. Here are those saves, so a crash costs minutes, not hours." />
                 <DockPanel Margin="0,0,0,16">
@@ -945,13 +982,13 @@
                                         </StackPanel>
                                         <StackPanel Margin="0,0,20,0">
                                             <TextBlock FontFamily="{StaticResource Serif}" FontSize="19" Foreground="{StaticResource TextBright}" TextTrimming="CharacterEllipsis">
-                                                <Run Text="{Binding Name, Mode=OneWay}" /><Run Text="  ·  " Foreground="{StaticResource Muted}" /><Run Text="{Binding App, Mode=OneWay}" Foreground="{StaticResource GoldLight}" />
+                                                <Run Text="{Binding Name, Mode=OneWay}" /><Run Text="  ·  " Foreground="{StaticResource Muted}" /><Run Text="{Binding App, Mode=OneWay}" Foreground="{DynamicResource GoldLight}" />
                                             </TextBlock>
                                             <TextBlock Text="{Binding When}" FontSize="12" Foreground="{StaticResource Sage}" Margin="0,4,0,0" />
                                             <TextBlock Text="{Binding Folder}" FontSize="11" Foreground="{StaticResource Faint}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
                                     </DockPanel>
-                                    <TextBlock Text="{Binding Message}" Foreground="{StaticResource GoldLight}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                    <TextBlock Text="{Binding Message}" Foreground="{DynamicResource GoldLight}" Margin="0,8,0,0" TextWrapping="Wrap"
                                                Visibility="{Binding HasMessage, Converter={StaticResource Visible}}" />
                                 </StackPanel>
                             </Border>
@@ -965,7 +1002,7 @@
     <DataTemplate DataType="{x:Type vm:SharedDrivesViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Shared" /> <Run Text="drives" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Shared" /> <Run Text="drives" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="680" HorizontalAlignment="Left"
                            Text="When Rhino hangs on save, is it the PC or the network? This times how long each shared drive takes to answer, right now." />
                 <DockPanel Margin="0,0,0,16">
@@ -1006,7 +1043,7 @@
     <DataTemplate DataType="{x:Type vm:StorageViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Storage" /> <Run Text="map" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Storage" /> <Run Text="map" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,20" TextWrapping="Wrap" MaxWidth="680" HorizontalAlignment="Left"
                            Text="What is filling each drive, largest first: old renders, exports, downloads. Anything you remove goes to the Recycle Bin, so it can be put back." />
                 <ItemsControl ItemsSource="{Binding Drives}" Focusable="False" Margin="0,0,0,16">
@@ -1017,7 +1054,7 @@
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Background" Value="{StaticResource GoldWash}" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Background" Value="{DynamicResource GoldWash}" /></DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Button.Style>
@@ -1028,12 +1065,12 @@
                 <TextBlock Text="{Binding Status}" Style="{StaticResource BodyText}" Margin="0,0,0,14" />
                 <DockPanel Margin="0,0,0,10" Visibility="{Binding HasMap, Converter={StaticResource Visible}}">
                     <Button DockPanel.Dock="Left" Content="UP" Style="{StaticResource SmallOutline}" Command="{Binding UpCommand}" Margin="0,0,14,0" AutomationProperties.Name="Up one folder" />
-                    <TextBlock Text="{Binding Where}" Foreground="{StaticResource GoldLight}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Where}" Foreground="{DynamicResource GoldLight}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
                 <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:StorageItem}">
-                            <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,0,0,1" Padding="0,10">
+                            <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,0,0,1" Padding="0,10">
                                 <StackPanel>
                                     <DockPanel>
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -1045,7 +1082,7 @@
                                         </StackPanel>
                                         <TextBlock DockPanel.Dock="Left" Text="{Binding Size}" Width="90" Foreground="{StaticResource TextBright}" FontFamily="{StaticResource Serif}" FontSize="17" VerticalAlignment="Center" />
                                         <Border DockPanel.Dock="Left" Width="270" VerticalAlignment="Center" Margin="0,0,16,0">
-                                            <Border Background="{StaticResource Gold}" Height="6" CornerRadius="3" HorizontalAlignment="Left" Width="{Binding BarWidth}" Opacity="0.75" />
+                                            <Border Background="{DynamicResource Gold}" Height="6" CornerRadius="3" HorizontalAlignment="Left" Width="{Binding BarWidth}" Opacity="0.75" />
                                         </Border>
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name}" Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis" />
@@ -1065,7 +1102,7 @@
     <DataTemplate DataType="{x:Type vm:DuplicatesViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Duplicate" /> <Run Text="files" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Duplicate" /> <Run Text="files" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,20" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
                            Text="The same render, export or download saved twice or more. One copy of each always stays; the others can go to the Recycle Bin, so nothing is lost by mistake." />
                 <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20">
@@ -1089,7 +1126,7 @@
                                     <ItemsControl ItemsSource="{Binding Copies}" Focusable="False">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="{x:Type vm:DuplicateCopy}">
-                                                <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,10">
+                                                <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,10">
                                                     <StackPanel>
                                                         <DockPanel>
                                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -1121,7 +1158,7 @@
     <DataTemplate DataType="{x:Type vm:FpsHistoryViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="FPS" /> <Run Text="history" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="FPS" /> <Run Text="history" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,20" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
                            Text="Each game's frame rate, session after session. See whether a change helped, and notice early when a game starts running worse." />
                 <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20" Visibility="{Binding NoHistory, Converter={StaticResource Visible}}">
@@ -1136,7 +1173,7 @@
                                     <Button.Style>
                                         <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Background" Value="{StaticResource GoldWash}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="Background" Value="{DynamicResource GoldWash}" /></DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </Button.Style>
@@ -1162,8 +1199,8 @@
                                     <TextBlock Text="{Binding BottomLabel}" FontSize="11" Foreground="{StaticResource Muted}" VerticalAlignment="Bottom" HorizontalAlignment="Right" />
                                 </Grid>
                                 <Canvas Grid.Column="1" Width="640" Height="150" ClipToBounds="False">
-                                    <Line X1="0" Y1="0" X2="640" Y2="0" Stroke="{StaticResource HairlineSoft}" StrokeThickness="1" />
-                                    <Line X1="0" Y1="150" X2="640" Y2="150" Stroke="{StaticResource HairlineSoft}" StrokeThickness="1" />
+                                    <Line X1="0" Y1="0" X2="640" Y2="0" Stroke="{DynamicResource HairlineSoft}" StrokeThickness="1" />
+                                    <Line X1="0" Y1="150" X2="640" Y2="150" Stroke="{DynamicResource HairlineSoft}" StrokeThickness="1" />
                                     <ItemsControl ItemsSource="{Binding Markers}" Focusable="False" Width="640" Height="150">
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemContainerStyle>
@@ -1171,12 +1208,12 @@
                                         </ItemsControl.ItemContainerStyle>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="{x:Type vm:FpsChartMarker}">
-                                                <Line X1="0" Y1="0" X2="0" Y2="150" Stroke="{StaticResource GoldLight}" StrokeThickness="1" StrokeDashArray="3,3" Opacity="0.7" ToolTip="{Binding Label}" />
+                                                <Line X1="0" Y1="0" X2="0" Y2="150" Stroke="{DynamicResource GoldLight}" StrokeThickness="1" StrokeDashArray="3,3" Opacity="0.7" ToolTip="{Binding Label}" />
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <Polyline Points="{Binding LowLine}" Stroke="{StaticResource Muted}" StrokeThickness="1.5" StrokeDashArray="2,2" />
-                                    <Polyline Points="{Binding AvgLine}" Stroke="{StaticResource Gold}" StrokeThickness="2" StrokeLineJoin="Round" />
+                                    <Polyline Points="{Binding AvgLine}" Stroke="{DynamicResource Gold}" StrokeThickness="2" StrokeLineJoin="Round" />
                                     <ItemsControl ItemsSource="{Binding Dots}" Focusable="False" Width="640" Height="150">
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemContainerStyle>
@@ -1187,7 +1224,7 @@
                                         </ItemsControl.ItemContainerStyle>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="{x:Type vm:FpsChartDot}">
-                                                <Ellipse Width="7" Height="7" Fill="{StaticResource GoldLight}" ToolTip="{Binding Tip}" />
+                                                <Ellipse Width="7" Height="7" Fill="{DynamicResource GoldLight}" ToolTip="{Binding Tip}" />
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
@@ -1198,15 +1235,15 @@
                                 </DockPanel>
                             </Grid>
                             <StackPanel Orientation="Horizontal" Margin="80,10,0,0">
-                                <Rectangle Width="18" Height="2" Fill="{StaticResource Gold}" VerticalAlignment="Center" />
+                                <Rectangle Width="18" Height="2" Fill="{DynamicResource Gold}" VerticalAlignment="Center" />
                                 <TextBlock Text="Average frame rate" FontSize="11" Foreground="{StaticResource Muted}" Margin="6,0,18,0" />
                                 <Rectangle Width="18" Height="2" Fill="{StaticResource Muted}" VerticalAlignment="Center" />
                                 <TextBlock Text="Lowest dips" FontSize="11" Foreground="{StaticResource Muted}" Margin="6,0,18,0" />
-                                <Line X1="0" Y1="0" X2="0" Y2="12" Stroke="{StaticResource GoldLight}" StrokeDashArray="3,3" VerticalAlignment="Center" />
+                                <Line X1="0" Y1="0" X2="0" Y2="12" Stroke="{DynamicResource GoldLight}" StrokeDashArray="3,3" VerticalAlignment="Center" />
                                 <TextBlock Text="Settings matched" FontSize="11" Foreground="{StaticResource Muted}" Margin="6,0,0,0" />
                             </StackPanel>
                             <TextBlock Text="{Binding Summary}" Style="{StaticResource BodyText}" Margin="0,18,0,0" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding SinceChange}" Foreground="{StaticResource GoldLight}" Margin="0,6,0,0" TextWrapping="Wrap"
+                            <TextBlock Text="{Binding SinceChange}" Foreground="{DynamicResource GoldLight}" Margin="0,6,0,0" TextWrapping="Wrap"
                                        Visibility="{Binding HasSinceChange, Converter={StaticResource Visible}}" />
                         </StackPanel>
                     </Border>
@@ -1218,7 +1255,7 @@
     <DataTemplate DataType="{x:Type vm:DriversViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Driver" /> <Run Text="updates" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Driver" /> <Run Text="updates" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,20" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
                            Text="Drivers are what let Windows talk to the graphics card, network, sound and the rest. Newer ones fix crashes, dropouts and slowdowns. Noctera asks NVIDIA for the newest graphics driver and Windows Update for the rest, and installs what you choose." />
 
@@ -1232,7 +1269,7 @@
                             <TextBlock Text="GRAPHICS" Style="{StaticResource Eyebrow}" FontSize="10" />
                             <TextBlock Text="{Binding GpuTitle}" FontFamily="{StaticResource Serif}" FontSize="20" Foreground="{StaticResource TextBright}" Margin="0,6,0,0" />
                             <TextBlock Text="{Binding GpuDetail}" Style="{StaticResource BodyText}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding NvidiaStatus}" Style="{StaticResource BodyText}" Foreground="{StaticResource GoldLight}" Margin="0,8,0,0" TextWrapping="Wrap"
+                            <TextBlock Text="{Binding NvidiaStatus}" Style="{StaticResource BodyText}" Foreground="{DynamicResource GoldLight}" Margin="0,8,0,0" TextWrapping="Wrap"
                                        Visibility="{Binding IsNvidia, Converter={StaticResource Visible}}" />
                         </StackPanel>
                     </DockPanel>
@@ -1249,7 +1286,7 @@
                         </DockPanel>
                         <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="14,8" Margin="0,12,0,0"
                                 Visibility="{Binding HasNvidiaResult, Converter={StaticResource Visible}}">
-                            <TextBlock Text="{Binding NvidiaResult}" Foreground="{StaticResource GoldLight}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding NvidiaResult}" Foreground="{DynamicResource GoldLight}" TextWrapping="Wrap" />
                         </Border>
                     </StackPanel>
                 </Border>
@@ -1269,12 +1306,12 @@
                         </DockPanel>
                         <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="14,8" Margin="0,12,0,0"
                                 Visibility="{Binding HasResult, Converter={StaticResource Visible}}">
-                            <TextBlock Text="{Binding Result}" Foreground="{StaticResource GoldLight}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Result}" Foreground="{DynamicResource GoldLight}" TextWrapping="Wrap" />
                         </Border>
                         <ItemsControl ItemsSource="{Binding Updates}" Focusable="False" Margin="0,10,0,0">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:DriverItem}">
-                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+                                    <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
                                         <DockPanel>
                                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding IsChosen}" VerticalAlignment="Center" Margin="20,0,0,0"
                                                       AutomationProperties.Name="{Binding ChooseName}" />
@@ -1299,7 +1336,7 @@
     <DataTemplate DataType="{x:Type vm:PingViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Ping" /> <Run Text="check" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Ping" /> <Run Text="check" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,20" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
                            Text="How long your router, the internet and game servers around the world take to answer, and where any lag starts: your Wi-Fi, your provider, or the distance." />
                 <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20">
@@ -1309,7 +1346,7 @@
                         <StackPanel>
                             <TextBlock Text="{Binding Title}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" TextWrapping="Wrap"
                                        Visibility="{Binding HasResult, Converter={StaticResource Visible}}" />
-                            <TextBlock Text="{Binding Text}" Foreground="{StaticResource GoldLight}" Margin="0,6,0,8" TextWrapping="Wrap" LineHeight="20"
+                            <TextBlock Text="{Binding Text}" Foreground="{DynamicResource GoldLight}" Margin="0,6,0,8" TextWrapping="Wrap" LineHeight="20"
                                        Visibility="{Binding HasResult, Converter={StaticResource Visible}}" />
                             <TextBlock Text="{Binding Status}" Style="{StaticResource BodyText}" TextWrapping="Wrap" />
                         </StackPanel>
@@ -1341,7 +1378,7 @@
     <DataTemplate DataType="{x:Type vm:WifiViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Wi-Fi" /> <Run Text="optimizer" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Wi-Fi" /> <Run Text="optimizer" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,20" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
                            Text="What your Wi-Fi is doing and what holds it back: the band, the signal, the neighbors on your channel, and the Windows settings that add lag in games." />
                 <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20" Visibility="{Binding OnCable, Converter={StaticResource Visible}}">
@@ -1362,7 +1399,7 @@
                             </StackPanel>
                         </DockPanel>
                         <StackPanel Visibility="{Binding HasWhole, Converter={StaticResource Visible}}" Margin="0,8,0,0">
-                            <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+                            <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" Content="OPEN ROUTER SETTINGS" Style="{StaticResource LinkButton}" Command="{Binding RouterCommand}" VerticalAlignment="Center"
                                             Margin="20,0,0,0" AutomationProperties.Name="Open router settings" />
@@ -1373,7 +1410,7 @@
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
-                            <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+                            <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Left" Text="{Binding Grade}" FontFamily="{StaticResource Serif}" FontSize="40" Width="74" VerticalAlignment="Center">
                                         <TextBlock.Style>
@@ -1411,7 +1448,7 @@
                     </Border>
                     <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="14,8" Margin="0,0,0,20"
                             Visibility="{Binding HasMessage, Converter={StaticResource Visible}}">
-                        <TextBlock Text="{Binding Message}" Foreground="{StaticResource GoldLight}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Message}" Foreground="{DynamicResource GoldLight}" TextWrapping="Wrap" />
                     </Border>
                     <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20">
                         <DockPanel>
@@ -1452,7 +1489,7 @@
     <DataTemplate DataType="{x:Type vm:GameReportsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Game" /> <Run Text="reports" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Game" /> <Run Text="reports" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,20" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
                            Text="A quick check-up after each game: did your PC keep up, and did anything hold it back?" />
                 <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,0,0,20">
@@ -1487,8 +1524,8 @@
                                         <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsTopLeft}" Value="True">
-                                                    <Setter Property="Background" Value="{StaticResource Gold}" />
-                                                    <Setter Property="BorderBrush" Value="{StaticResource Gold}" />
+                                                    <Setter Property="Background" Value="{DynamicResource Gold}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource Gold}" />
                                                     <Setter Property="Foreground" Value="{StaticResource Ink}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
@@ -1500,8 +1537,8 @@
                                         <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsTopRight}" Value="True">
-                                                    <Setter Property="Background" Value="{StaticResource Gold}" />
-                                                    <Setter Property="BorderBrush" Value="{StaticResource Gold}" />
+                                                    <Setter Property="Background" Value="{DynamicResource Gold}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource Gold}" />
                                                     <Setter Property="Foreground" Value="{StaticResource Ink}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
@@ -1513,8 +1550,8 @@
                                         <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsBottomLeft}" Value="True">
-                                                    <Setter Property="Background" Value="{StaticResource Gold}" />
-                                                    <Setter Property="BorderBrush" Value="{StaticResource Gold}" />
+                                                    <Setter Property="Background" Value="{DynamicResource Gold}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource Gold}" />
                                                     <Setter Property="Foreground" Value="{StaticResource Ink}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
@@ -1526,8 +1563,8 @@
                                         <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsBottomRight}" Value="True">
-                                                    <Setter Property="Background" Value="{StaticResource Gold}" />
-                                                    <Setter Property="BorderBrush" Value="{StaticResource Gold}" />
+                                                    <Setter Property="Background" Value="{DynamicResource Gold}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource Gold}" />
                                                     <Setter Property="Foreground" Value="{StaticResource Ink}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
@@ -1554,7 +1591,7 @@
                                             <Style TargetType="TextBlock">
                                                 <Setter Property="Foreground" Value="{StaticResource Sage}" />
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Tone}" Value="Warning"><Setter Property="Foreground" Value="{StaticResource GoldLight}" /></DataTrigger>
+                                                    <DataTrigger Binding="{Binding Tone}" Value="Warning"><Setter Property="Foreground" Value="{DynamicResource GoldLight}" /></DataTrigger>
                                                     <DataTrigger Binding="{Binding Tone}" Value="Okay"><Setter Property="Foreground" Value="{StaticResource Soft}" /></DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -1587,7 +1624,7 @@
     <DataTemplate DataType="{x:Type vm:WorkModesViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="{Binding TitleWord, Mode=OneWay}" /> <Run Text="mode" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="{Binding TitleWord, Mode=OneWay}" /> <Run Text="mode" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="680" HorizontalAlignment="Left"
                            Text="{Binding Intro}" />
 
@@ -1604,7 +1641,7 @@
                                         <Setter Property="Foreground" Value="{StaticResource TextBright}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                <Setter Property="Foreground" Value="{StaticResource GoldLight}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource GoldLight}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -1646,7 +1683,7 @@
                         <ItemsControl ItemsSource="{Binding Windows}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:FocusItem}">
-                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+                                    <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
                                         <DockPanel>
                                             <Grid DockPanel.Dock="Right" VerticalAlignment="Center">
                                                 <Button Content="FOCUS" Command="{Binding FocusCommand}" Style="{StaticResource OutlineButton}"
@@ -1662,7 +1699,7 @@
                                                         <Setter Property="Fill" Value="{StaticResource Faint}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsFocused}" Value="True">
-                                                                <Setter Property="Fill" Value="{StaticResource Gold}" />
+                                                                <Setter Property="Fill" Value="{DynamicResource Gold}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -1787,7 +1824,7 @@
                                         <TextBlock Text="{Binding HistoryHeading}" Style="{StaticResource Eyebrow}" Margin="0,14,0,14" />
                                     </DockPanel>
                                     <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="arrow" Property="Stroke" Value="{StaticResource GoldLight}" /></Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="arrow" Property="Stroke" Value="{DynamicResource GoldLight}" /></Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </Button.Template>
@@ -1795,7 +1832,7 @@
                         <ItemsControl ItemsSource="{Binding History}" Margin="0,0,0,8" Visibility="{Binding ShowHistory, Converter={StaticResource Visible}}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:WorkModeHistoryItem}">
-                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,10">
+                                    <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,10">
                                         <DockPanel>
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding Length}" Foreground="{StaticResource Muted}" FontSize="12" />
                                             <TextBlock Foreground="{StaticResource Text}"><Run Text="{Binding Trigger, Mode=OneWay}" Foreground="{StaticResource TextBright}" /><Run Text="   " /><Run Text="{Binding When, Mode=OneWay}" Foreground="{StaticResource Muted}" FontSize="12" /></TextBlock>
@@ -1868,8 +1905,8 @@
                                     <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsEnglish}" Value="True">
-                                                <Setter Property="Background" Value="{StaticResource Gold}" />
-                                                <Setter Property="BorderBrush" Value="{StaticResource Gold}" />
+                                                <Setter Property="Background" Value="{DynamicResource Gold}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Gold}" />
                                                 <Setter Property="Foreground" Value="{StaticResource Ink}" />
                                             </DataTrigger>
                                         </Style.Triggers>
@@ -1881,8 +1918,8 @@
                                     <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsSpanish}" Value="True">
-                                                <Setter Property="Background" Value="{StaticResource Gold}" />
-                                                <Setter Property="BorderBrush" Value="{StaticResource Gold}" />
+                                                <Setter Property="Background" Value="{DynamicResource Gold}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Gold}" />
                                                 <Setter Property="Foreground" Value="{StaticResource Ink}" />
                                             </DataTrigger>
                                         </Style.Triggers>
@@ -1912,7 +1949,7 @@
                                 <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource BodyText}" Margin="0,2,0,0" />
                             </StackPanel>
                         </DockPanel>
-                        <TextBlock Text="{Binding UpdateNotes}" Style="{StaticResource BodyText}" Foreground="{StaticResource GoldLight}" Margin="0,12,0,0"
+                        <TextBlock Text="{Binding UpdateNotes}" Style="{StaticResource BodyText}" Foreground="{DynamicResource GoldLight}" Margin="0,12,0,0"
                                    Visibility="{Binding HasUpdate, Converter={StaticResource Visible}}" />
                         <TextBlock Text="WHAT'S NEW" Style="{StaticResource Eyebrow}" Margin="0,18,0,6" Visibility="{Binding HasWhatsNew, Converter={StaticResource Visible}}" />
                         <TextBlock Text="{Binding WhatsNew}" Style="{StaticResource BodyText}" LineHeight="21" Visibility="{Binding HasWhatsNew, Converter={StaticResource Visible}}" />
@@ -1936,7 +1973,7 @@
     <DataTemplate DataType="{x:Type vm:SuggestionsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32" MaxWidth="760" HorizontalAlignment="Left">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Your" /> <Run Text="suggestions" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Your" /> <Run Text="suggestions" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap"
                            Text="An idea, something that got in your way, a game or app you'd like Noctera to know. Write it the way you'd say it. Every suggestion is read." />
 
@@ -1949,8 +1986,8 @@
                                     <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsIdea}" Value="True">
-                                                <Setter Property="Background" Value="{StaticResource Gold}" />
-                                                <Setter Property="BorderBrush" Value="{StaticResource Gold}" />
+                                                <Setter Property="Background" Value="{DynamicResource Gold}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Gold}" />
                                                 <Setter Property="Foreground" Value="{StaticResource Ink}" />
                                             </DataTrigger>
                                         </Style.Triggers>
@@ -1962,8 +1999,8 @@
                                     <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsProblem}" Value="True">
-                                                <Setter Property="Background" Value="{StaticResource Gold}" />
-                                                <Setter Property="BorderBrush" Value="{StaticResource Gold}" />
+                                                <Setter Property="Background" Value="{DynamicResource Gold}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Gold}" />
                                                 <Setter Property="Foreground" Value="{StaticResource Ink}" />
                                             </DataTrigger>
                                         </Style.Triggers>
@@ -1975,8 +2012,8 @@
                                     <Style TargetType="Button" BasedOn="{StaticResource SmallOutline}">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsOther}" Value="True">
-                                                <Setter Property="Background" Value="{StaticResource Gold}" />
-                                                <Setter Property="BorderBrush" Value="{StaticResource Gold}" />
+                                                <Setter Property="Background" Value="{DynamicResource Gold}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Gold}" />
                                                 <Setter Property="Foreground" Value="{StaticResource Ink}" />
                                             </DataTrigger>
                                         </Style.Triggers>
@@ -2008,7 +2045,7 @@
 
                 <Border Style="{StaticResource Card}" Visibility="{Binding Done, Converter={StaticResource Visible}}">
                     <StackPanel>
-                        <TextBlock Text="Thank you." FontFamily="{StaticResource Serif}" FontSize="30" Foreground="{StaticResource GoldLight}" />
+                        <TextBlock Text="Thank you." FontFamily="{StaticResource Serif}" FontSize="30" Foreground="{DynamicResource GoldLight}" />
                         <TextBlock Text="{Binding DoneText}" Style="{StaticResource BodyText}" Margin="0,6,0,20" />
                         <Button Content="WRITE ANOTHER" Command="{Binding AnotherCommand}" Style="{StaticResource OutlineButton}" HorizontalAlignment="Left"
                                 AutomationProperties.Name="Write another" />
@@ -2021,7 +2058,7 @@
     <DataTemplate DataType="{x:Type vm:SnapshotsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Project" /> <Run Text="snapshots" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Project" /> <Run Text="snapshots" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
                            Text="Each time you save a project, Noctera keeps a copy. If something goes wrong, you can go back." />
 
@@ -2146,7 +2183,7 @@
                         </ItemsControl>
                         <WrapPanel Margin="0,10,0,0">
                             <Button Content="ADD FILES" Command="{Binding AddFilesCommand}" Style="{StaticResource OutlineButton}" Margin="0,0,24,8" AutomationProperties.Name="Add files to auto-save" />
-                            <Border BorderBrush="{StaticResource HairlineStrong}" BorderThickness="1" CornerRadius="3" Padding="3" Margin="0,0,0,8" VerticalAlignment="Center">
+                            <Border BorderBrush="{DynamicResource HairlineStrong}" BorderThickness="1" CornerRadius="3" Padding="3" Margin="0,0,0,8" VerticalAlignment="Center">
                                 <ItemsControl ItemsSource="{Binding Intervals}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
@@ -2190,7 +2227,7 @@
                         <ItemsControl ItemsSource="{Binding Files}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:SnapshotFileItem}">
-                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,14">
+                                    <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,14">
                                         <StackPanel>
                                             <DockPanel>
                                                 <Button DockPanel.Dock="Right" Content="{Binding DeleteText}" Command="{Binding DeleteCommand}" Style="{StaticResource LinkButton}"
@@ -2233,7 +2270,7 @@
     <DataTemplate DataType="{x:Type vm:StartupAppsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Start-up" /> <Run Text="apps" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Start-up" /> <Run Text="apps" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
                            Text="Programs that open every time you sign in. Fewer means a faster start and more memory free for your work. Turning one off only stops it starting by itself: it stays installed and opens normally when you need it." />
 
@@ -2250,7 +2287,7 @@
                     <ItemsControl ItemsSource="{Binding Items}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:StartupItem}">
-                                <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,14">
+                                <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,14">
                                     <DockPanel>
                                         <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding IsOn}" VerticalAlignment="Center"
                                                   AutomationProperties.Name="{Binding SwitchName}" />
@@ -2281,7 +2318,7 @@
     <DataTemplate DataType="{x:Type vm:QuietWindowsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Quiet" /> <Run Text="Windows" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Quiet" /> <Run Text="Windows" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
                            Text="Windows comes with ads, nags and extras running in the background. Switch off the ones you don't want. Each switch is a restore point, so anything can be turned back on." />
 
@@ -2303,7 +2340,7 @@
                     <ItemsControl ItemsSource="{Binding Items}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:QuietItem}">
-                                <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,14">
+                                <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,14">
                                     <DockPanel>
                                         <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding IsQuiet}" VerticalAlignment="Center"
                                                   AutomationProperties.Name="{Binding SwitchName}" />
@@ -2321,7 +2358,7 @@
                 </Border>
 
                 <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,16,0,0" Foreground="{StaticResource Muted}"
-                           Text="Switched on means turned off in Windows. Only your own Windows account is changed, so no administrator prompt. Most changes show straight away; a few show after you sign out and back in. Undo any of them here or in Your PC › Undo changes." />
+                           Text="Switched on means turned off in Windows. Only your own Windows account is changed, so no administrator prompt. Most changes show straight away; a few show after you sign out and back in. Undo any of them here or in Tune-up › History › Undo changes." />
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>
@@ -2329,7 +2366,7 @@
     <DataTemplate DataType="{x:Type vm:GamesViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Game" /> <Run Text="settings" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Game" /> <Run Text="settings" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
                            Text="Each game's own settings, matched to this PC: smooth at your screen's refresh rate first, then as good-looking as it can carry. You see every change before it is made, and each one can be undone." />
 
@@ -2361,14 +2398,14 @@
                                                 VerticalAlignment="Center" Margin="14,0,0,0" Cursor="Hand" Width="36" Height="36">
                                             <Button.Template>
                                                 <ControlTemplate TargetType="Button">
-                                                    <Border x:Name="Ring" CornerRadius="18" BorderThickness="1" BorderBrush="{StaticResource HairlineSoft}" Background="Transparent">
-                                                        <Path x:Name="Chevron" Data="M0,0 L6,6 L12,0" Stroke="{StaticResource Gold}" StrokeThickness="1.5"
+                                                    <Border x:Name="Ring" CornerRadius="18" BorderThickness="1" BorderBrush="{DynamicResource HairlineSoft}" Background="Transparent">
+                                                        <Path x:Name="Chevron" Data="M0,0 L6,6 L12,0" Stroke="{DynamicResource Gold}" StrokeThickness="1.5"
                                                               HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
                                                             <Path.RenderTransform><RotateTransform Angle="0" /></Path.RenderTransform>
                                                         </Path>
                                                     </Border>
                                                     <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{StaticResource Gold}" /></Trigger>
+                                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Gold}" /></Trigger>
                                                         <DataTrigger Binding="{Binding IsExpanded}" Value="True">
                                                             <Setter TargetName="Chevron" Property="RenderTransform"><Setter.Value><RotateTransform Angle="180" /></Setter.Value></Setter>
                                                         </DataTrigger>
@@ -2386,7 +2423,7 @@
                                     </DockPanel>
                                     <Border Background="#1FD9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="14,8" Margin="0,12,0,0"
                                             Visibility="{Binding HasMessage, Converter={StaticResource Visible}}">
-                                        <TextBlock Text="{Binding Message}" Foreground="{StaticResource GoldLight}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Message}" Foreground="{DynamicResource GoldLight}" TextWrapping="Wrap" />
                                     </Border>
                                     <StackPanel Visibility="{Binding HasLevels, Converter={StaticResource Visible}}">
                                     <ItemsControl ItemsSource="{Binding Levels}" Focusable="False" Margin="0,14,0,0">
@@ -2396,17 +2433,17 @@
                                                 <Button Command="{Binding ChooseCommand}" AutomationProperties.Name="{Binding AutomationName}" Margin="0,0,10,0" Cursor="Hand">
                                                     <Button.Template>
                                                         <ControlTemplate TargetType="Button">
-                                                            <Border x:Name="Box" CornerRadius="4" BorderThickness="1" BorderBrush="{StaticResource HairlineSoft}" Background="Transparent" Padding="16,12">
+                                                            <Border x:Name="Box" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource HairlineSoft}" Background="Transparent" Padding="16,12">
                                                                 <StackPanel>
                                                                     <TextBlock Text="{Binding Name}" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" />
                                                                     <TextBlock Text="{Binding Text}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
                                                                 </StackPanel>
                                                             </Border>
                                                             <ControlTemplate.Triggers>
-                                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Gold}" /></Trigger>
+                                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Gold}" /></Trigger>
                                                                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                                    <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Gold}" />
-                                                                    <Setter TargetName="Box" Property="Background" Value="{StaticResource GoldWash}" />
+                                                                    <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Gold}" />
+                                                                    <Setter TargetName="Box" Property="Background" Value="{DynamicResource GoldWash}" />
                                                                 </DataTrigger>
                                                             </ControlTemplate.Triggers>
                                                         </ControlTemplate>
@@ -2415,13 +2452,13 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                        <TextBlock Text="{Binding Recommendation}" Style="{StaticResource BodyText}" FontSize="12" Foreground="{StaticResource GoldLight}" Margin="0,10,0,0" />
+                                        <TextBlock Text="{Binding Recommendation}" Style="{StaticResource BodyText}" FontSize="12" Foreground="{DynamicResource GoldLight}" Margin="0,10,0,0" />
                                     </StackPanel>
                                     <StackPanel Visibility="{Binding IsExpanded, Converter={StaticResource Visible}}">
                                         <ItemsControl ItemsSource="{Binding Settings}" Margin="0,10,0,0" Focusable="False">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="{x:Type vm:SettingRow}">
-                                                    <Border BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
+                                                    <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,12">
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="200" />
@@ -2430,7 +2467,7 @@
                                                             </Grid.ColumnDefinitions>
                                                             <TextBlock Text="{Binding Setting}" Foreground="{StaticResource TextBright}" FontSize="14" />
                                                             <TextBlock Grid.Column="1" FontSize="14">
-                                                                <Run Text="{Binding Before, Mode=OneWay}" Foreground="{StaticResource Muted}" /><Run Text="  →  " Foreground="{StaticResource Faint}" /><Run Text="{Binding After, Mode=OneWay}" Foreground="{StaticResource GoldLight}" />
+                                                                <Run Text="{Binding Before, Mode=OneWay}" Foreground="{StaticResource Muted}" /><Run Text="  →  " Foreground="{StaticResource Faint}" /><Run Text="{Binding After, Mode=OneWay}" Foreground="{DynamicResource GoldLight}" />
                                                             </TextBlock>
                                                             <TextBlock Grid.Column="2" Text="{Binding Why}" Style="{StaticResource BodyText}" FontSize="12" />
                                                         </Grid>
@@ -2469,7 +2506,7 @@
     <DataTemplate DataType="{x:Type vm:HeatViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Heat" /> <Run Text="check" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="Heat" /> <Run Text="check" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
                            Text="A PC that gets too hot quietly slows itself down. Noctera watches for it in the background and tells you, with what to do." />
 
@@ -2509,7 +2546,7 @@
                         <TextBlock Text="{Binding AlertTitle}" FontFamily="{StaticResource Serif}" FontSize="22" Margin="0,8,0,0" TextWrapping="Wrap">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{StaticResource GoldLight}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource GoldLight}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding AlertIsDanger}" Value="True"><Setter Property="Foreground" Value="{StaticResource Amber}" /></DataTrigger>
                                     </Style.Triggers>

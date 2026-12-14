@@ -11,12 +11,12 @@ using Noctera.Core.Sensors;
 
 namespace Noctera.App.Views;
 
-/// <summary>What goes on a PC Card: the main parts, and a few things Noctera measured.</summary>
+/// <summary>What goes on a Hallmark: the main parts, and a few things Noctera measured.</summary>
 public sealed record PcCardData(string Cpu, string CpuNote, string Gpu, string GpuNote,
     IReadOnlyList<(string Label, string Value, string Note)> Specs, IReadOnlyList<(string Label, string Value)> Highlights, DateTime Date)
 {
     /// <summary>The word in the top right corner.</summary>
-    public string Stamp { get; init; } = Translator.T("PC CARD");
+    public string Stamp { get; init; } = Translator.T("HALLMARK");
 
     /// <summary>The same card for the week: the time played large, then what Noctera did.</summary>
     public static PcCardData FromRecap(Noctera.Core.Recap.WeeklyRecap r)
@@ -70,7 +70,7 @@ public sealed record PcCardData(string Cpu, string CpuNote, string Gpu, string G
     }
 }
 
-/// <summary>Draws the PC Card: 1200 × 675 on black marble, in gold, sized for Discord and phones.</summary>
+/// <summary>Draws the Hallmark: 1200 × 675 on black marble, in gold, sized for Discord and phones.</summary>
 public static class PcCard
 {
     public const int Width = 1200, Height = 675;

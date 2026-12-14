@@ -282,8 +282,8 @@ public sealed class GameItem : ObservableObject
             _applied = true;
             CanApply = false;
             Message = IsRoblox && _level != RobloxBoostLevel.Optimal
-                ? $"Applied. Start {Name} to see it; Noctera keeps {RobloxBoost.NameOf(_level)} after Roblox updates. FPS history marks the change. To go back, use Your PC › Undo changes."
-                : $"Applied. Start {Name} to see it. To go back, use Your PC › Undo changes.";
+                ? $"Applied. Start {Name} to see it; Noctera keeps {RobloxBoost.NameOf(_level)} after Roblox updates. FPS history marks the change. To go back, use Tune-up › History › Undo changes."
+                : $"Applied. Start {Name} to see it. To go back, use Tune-up › History › Undo changes.";
             Status = IsRoblox ? Matched : "Matched to this PC.";
         }
         catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException or FormatException)

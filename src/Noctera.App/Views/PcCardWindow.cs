@@ -7,15 +7,15 @@ using Noctera.Core.Localization;
 
 namespace Noctera.App.Views;
 
-/// <summary>Shows the PC Card or the weekly recap, with Copy (for pasting into Discord) and Save.</summary>
+/// <summary>Shows the Hallmark or the weekly recap, with Copy (for pasting into Discord) and Save.</summary>
 public sealed class PcCardWindow : Window
 {
     private readonly BitmapSource _image;
     private readonly TextBlock _note;
     private readonly string _kind;
 
-    /// <param name="kind">"PC Card" or "Weekly recap": the window's title, the file's name and the buttons' names.</param>
-    public PcCardWindow(BitmapSource image, bool demo, string kind = "PC Card", string heading = "YOUR PC CARD")
+    /// <param name="kind">"Hallmark" or "Weekly recap": the window's title, the file's name and the buttons' names.</param>
+    public PcCardWindow(BitmapSource image, bool demo, string kind = "Hallmark", string heading = "YOUR HALLMARK")
     {
         _image = image;
         _kind = kind;

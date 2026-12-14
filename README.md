@@ -2,16 +2,18 @@
 
 A Windows app that reads each PC's hardware, finds what is holding it back, and explains or makes each fix, with an undo for every change. The Optimizer is the first tool in the Noctera suite.
 
-Noctera has two sides, Gaming and Creative. The first launch asks on Home "What do you mostly use this PC for?"; the answer is remembered, and the switch at the top of the sidebar changes side in one click. A link to the other side's tool (a note by the clock, a fix) switches side by itself. New tools go on one side, so the two never crowd each other. Each place holds its pages as tabs:
+Noctera has two worlds: the **Arena** (gaming) and the **Studio** (creative). Each has its own home, its own tools and its own Tune-up; only Suggestions and Settings are shared. The first launch asks on the home page "What do you mostly use this PC for?"; the answer is remembered, and "Enter the Studio ›" / "Enter the Arena ›" at the foot of the sidebar steps across, keeping your place where the other world has the same page. The accent follows the world: warm gold in the Studio, a cooler steel-gold in the Arena. A link to the other world's tool (a tray note, a fix) steps across by itself. The Studio uses NVIDIA Studio drivers, the Arena Game Ready.
 
-| Side | Section | Tabs |
+| World | Section | Tabs |
 | --- | --- | --- |
-| Both | Home | Your PC at a glance: specs, fixes waiting, before-and-after, this week, this side's work mode, undo · PC Card |
-| Gaming | Play | Game mode · Game settings · Game reports · FPS history |
-| Gaming | Network | Ping check · Wi-Fi |
-| Creative | Create | Work mode · Your projects (Snapshots) · Recover |
-| Creative | Files | Storage · Duplicates |
-| Both | Your PC | Fixes (PC Doctor) · Clean up · Start-up apps · Quiet Windows · Drivers · Heat check (Temperatures) · Before and after (Proof) · Undo changes (Restore points) |
+| Arena | Lobby | Your games at a glance: specs, fixes waiting, before-and-after, this week, Game mode, undo · Hallmark |
+| Arena | Play | Game mode · Game settings · Game reports · FPS history |
+| Arena | Network | Ping check · Wi-Fi |
+| Arena | Tune-up | Refine (Fixes · Start-up apps · Quiet Windows) · Health (Drivers · Heat check) · History (Before and after · Undo changes) |
+| Studio | Atelier | Your work at a glance: the same, with Work mode · Hallmark |
+| Studio | Create | Work mode · Your projects (auto-save, snapshots) · Recover |
+| Studio | Files | Storage · Duplicates |
+| Studio | Tune-up | Refine (Fixes · Clean up · Start-up apps) · Health (Drivers · Heat check) · History (Before and after · Undo changes) |
 
 Version 0.1 contains:
 
@@ -48,7 +50,7 @@ Version 0.1 contains:
 | Duplicates | Finds exact copies (same size, then same SHA-256) of files of 1 MB or more in Desktop, Documents, Downloads, Pictures, Videos, Music and project folders. Skips cloud-only files and links. Extras go to the Recycle Bin after a second click; the last copy is never offered. |
 | Ping check | Ping, jitter and loss to the router, the internet (1.1.1.1, 8.8.8.8) and game-server regions (the Americas, Europe, Asia, Oceania), with a plain verdict on which link is the weak one. |
 | Wi-Fi | Reads the connection (band, signal, speed) and nearby networks, and says what to change: 5 GHz, moving closer, or a quieter 2.4 GHz channel. Turns off Wi-Fi power saving (a restore point), and **Steady Wi-Fi while gaming** (off until turned on) stops background scans while a game runs. **Your whole network** finds the router by name (UPnP or its login page), grades the lag when the line is busy (A to F, with Cloudflare's speed test), counts the devices on the network, and lists what to change on the router for everyone (QoS, channel, 5 GHz, updates) with where each setting usually is for that brand. It changes nothing on the router. |
-| PC Card | Home › PC CARD draws a 1200 × 675 picture of the PC (graphics card, processor, memory, storage, display, best game, changes made) on black marble in gold, at double resolution. Copy puts it on the clipboard for Discord; Save writes a PNG to Pictures\Noctera. |
+| Hallmark | Home › HALLMARK (formerly PC Card) draws a 1200 × 675 picture of the PC (graphics card, processor, memory, storage, display, best game, changes made) on black marble in gold, at double resolution. Copy puts it on the clipboard for Discord; Save writes a PNG to Pictures\Noctera. |
 | Weekly recap | The last seven days from what Noctera already keeps (game reports, restore points, snapshot copies, work modes): play time, top game, best FPS, hot sessions, space freed, changes and copies. Shown on Home as "This week", as a picture like the PC Card (SHARE MY WEEK), and as one note by the clock on Sunday from 6 pm (or the next start after), once a week. Settings › Weekly recap turns the note off. |
 | Download page | `site/` is a static page in the app's marble and gold, in English and Spanish, published by CI to the `gh-pages` branch for GitHub Pages. Its download buttons ask GitHub's releases API for the newest Noctera-Setup, and fall back to the releases page. |
 | Restore points | Every change, with what it replaced. Undo any of them in one click. Clean ups are listed too, marked as not reversible. |
