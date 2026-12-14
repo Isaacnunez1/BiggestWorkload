@@ -22,7 +22,14 @@ public sealed record SnapshotSettings
     public string? Root { get; init; }
     /// <summary>The most space snapshots may take, in GB. The oldest go first; the newest of each file never does.</summary>
     public int BudgetGb { get; init; } = 25;
-    /// <summary>Files the person is working on, copied every <see cref="IntervalMinutes"/> while they change.</summary>
+    /// <summary>
+    /// Auto-save follows whatever is open in a creative app, wherever it is saved (this PC, the desktop, a shared drive).
+    /// On by default: nobody should have to point Noctera at the file they are working on.
+    /// </summary>
+    public bool AutoSaveOpen { get; init; } = true;
+    /// <summary>Open files the person said not to copy (a reference model, say).</summary>
+    public List<string> AutoSaveSkipped { get; init; } = [];
+    /// <summary>Files copied whether or not they are open, every <see cref="IntervalMinutes"/> while they change.</summary>
     public List<string> AutoSaveFiles { get; init; } = [];
     /// <summary>How often the chosen files are copied: 5, 10, 15, 30 or 60 minutes.</summary>
     public int IntervalMinutes { get; init; } = 10;

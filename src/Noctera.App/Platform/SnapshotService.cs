@@ -31,6 +31,11 @@ public sealed class SnapshotService : IDisposable
     private readonly HashSet<string> _keepNow = new(StringComparer.OrdinalIgnoreCase);
     private readonly CrashGuard _guard = new();
     private readonly CrashSampler _sampler = new();
+    // Auto-save follows open files: what is open now, and project saves seen lately (to find where a file lives).
+    private readonly OpenFileScanner _scanner = new();
+    private IReadOnlyList<OpenFile> _open = [];
+    private DateTime _lastScan = DateTime.MinValue;
+    private readonly Dictionary<string, DateTime> _seen = new(StringComparer.OrdinalIgnoreCase);
 
     internal SnapshotService(SnapshotSettingsStore settingsStore, bool demo, string demoRoot)
     {
@@ -57,6 +62,18 @@ public sealed class SnapshotService : IDisposable
         try { using var p = System.Diagnostics.Process.GetProcessById(pid); return !p.HasExited; }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { return false; }
     }
+
+    /// <summary>Project files open in creative apps now, wherever they are saved. The demo shows three.</summary>
+    public IReadOnlyList<OpenFile> OpenNow => _demo ? DemoSnapshots.Open : _open;
+
+    /// <summary>
+    /// What auto-save copies on its interval: the files open now (unless turned off or skipped) and the files chosen by hand.
+    /// </summary>
+    public IReadOnlyList<string> AutoSaveTargets() =>
+        (Settings.AutoSaveOpen ? OpenNow.Select(f => f.Path).OfType<string>() : [])
+            .Where(f => !Settings.AutoSaveSkipped.Contains(f, StringComparer.OrdinalIgnoreCase))
+            .Concat(Settings.AutoSaveFiles)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     public SnapshotStore Store => new(_demo ? _demoRoot : Settings.Root ?? SnapshotStore.DefaultRoot);
     public string? LastActivity { get; private set; }
@@ -252,6 +269,11 @@ public sealed class SnapshotService : IDisposable
         // Inside a chosen folder everything counts; across whole drives, Windows, programs and app data do not.
         var chosen = Settings.Folders.Any(f => path.StartsWith(f.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) && Path.GetPathRoot(f)?.TrimEnd('\\') != f.TrimEnd('\\'));
         if (!chosen && SnapshotPlaces.IsSkippedWhenEverywhere(path)) return;
+        lock (_seen)
+        {
+            _seen[path] = DateTime.Now;
+            if (_seen.Count > 500) foreach (var old in _seen.OrderBy(x => x.Value).Take(100).Select(x => x.Key).ToList()) _seen.Remove(old);
+        }
         if (NeedsOwnerCheck(path) && WorkedOnHere(path)) lock (_mine) _mine.Add(path);
         lock (_pending) _pending[path] = (DateTime.Now.AddSeconds(5), 0); // wait for the save to finish
     }
@@ -262,12 +284,16 @@ public sealed class SnapshotService : IDisposable
     /// </summary>
     public void Watch(IReadOnlyList<Noctera.Core.WorkModes.RunningProcess> running, bool heatThrottling)
     {
+        if (!_demo && Settings.AutoSaveOpen && DateTime.Now - _lastScan > TimeSpan.FromSeconds(5)) ScanOpen(running);
         if (_demo || !Settings.CrashGuard) return;
         var (apps, system) = _sampler.Sample(running, heatThrottling);
         if (apps.Count == 0) return;
         foreach (var e in _guard.Feed(DateTime.Now, apps, system))
         {
-            var files = Settings.AutoSaveFiles.Where(File.Exists).ToList();
+            // The chosen files, and whatever is open in the app that looks like it may crash.
+            var files = Settings.AutoSaveFiles
+                .Concat(Settings.AutoSaveOpen ? OpenNow.Where(f => f.App.Equals(e.App, StringComparison.OrdinalIgnoreCase)).Select(f => f.Path).OfType<string>() : [])
+                .Distinct(StringComparer.OrdinalIgnoreCase).Where(File.Exists).ToList();
             var names = files.Select(f => Path.GetFileName(f)).ToList();
             // With the plug-in in Rhino, the open model itself, unsaved work included, is copied as soon as Rhino can.
             if (e.App.Equals("Rhino", StringComparison.OrdinalIgnoreCase) && RhinoRunning().Count > 0)
@@ -289,18 +315,43 @@ public sealed class SnapshotService : IDisposable
         }
     }
 
+    /// <summary>Looks again at what is open; tells the page when that changed.</summary>
+    private void ScanOpen(IReadOnlyList<Noctera.Core.WorkModes.RunningProcess> running)
+    {
+        _lastScan = DateTime.Now;
+        try
+        {
+            var exact = RhinoRunning().SelectMany(r => r.Docs).Where(d => d.Length > 0)
+                .Select(d => new OpenFile(OpenFiles.FileName(d), d, "Rhino")).ToList();
+            List<string> seen;
+            lock (_seen) seen = _seen.Where(x => DateTime.Now - x.Value < TimeSpan.FromDays(3)).Select(x => x.Key).ToList();
+            var now = _scanner.Scan(running, seen, exact);
+            if (now.Select(Key).SequenceEqual(_open.Select(Key), StringComparer.OrdinalIgnoreCase)) return;
+            _open = now;
+            _timer.Dispatcher.BeginInvoke(() => Changed?.Invoke());
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            System.Diagnostics.Debug.WriteLine($"Open files: {e.Message}");
+        }
+
+        static string Key(OpenFile f) => f.Path ?? "?" + f.Name;
+    }
+
     /// <summary>
-    /// Queues each chosen file whose interval has come round. Unchanged files are skipped when copied.
+    /// Queues each open or chosen file whose interval has come round. Unchanged files are skipped when copied.
     /// A model open in Rhino with the plug-in is also copied from Rhino itself, unsaved work included.
     /// </summary>
     private void QueueAutoSaves()
     {
         var now = DateTime.Now;
         var due = new List<string>();
-        foreach (var f in Settings.AutoSaveFiles)
+        var opened = OpenNow.Select(f => f.Path).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in AutoSaveTargets())
         {
-            if (_autoSaved.TryGetValue(f, out var last) && !AutoSaveIntervals.IsDue(last, now, Settings.IntervalMinutes)) continue;
-            if (!_autoSaved.ContainsKey(f)) { _autoSaved[f] = now; continue; } // the first copy comes one interval after choosing
+            if (_autoSaved.TryGetValue(f, out var last)) { if (!AutoSaveIntervals.IsDue(last, now, Settings.IntervalMinutes)) continue; }
+            // A file just opened is copied straight away (unchanged files are skipped); one chosen by hand, one interval on.
+            else if (!opened.Contains(f)) { _autoSaved[f] = now; continue; }
             _autoSaved[f] = now;
             if (!File.Exists(f)) continue;
             due.Add(f);
@@ -473,8 +524,16 @@ internal static class DemoSnapshots
     {
         Enabled = true,
         Folders = [@"C:\Users\you\Documents\Rhino projects", @"C:\Users\you\Documents\ZBrush"],
-        AutoSaveFiles = [@"C:\Users\you\Documents\Rhino projects\Pavilion facade.3dm", @"C:\Users\you\Documents\Rhino projects\Pavilion facade.gh"],
+        AutoSaveFiles = [@"C:\Users\you\Documents\Rhino projects\Pavilion facade.gh"],
     };
+
+    /// <summary>What the demo has open: a model in Documents, one on the studio's shared drive, a render on the desktop.</summary>
+    public static readonly IReadOnlyList<OpenFile> Open =
+    [
+        new("Pavilion facade.3dm", @"C:\Users\you\Documents\Rhino projects\Pavilion facade.3dm", "Rhino"),
+        new("Tower massing.3dm", @"\\studio-nas\Projects\Tower\Tower massing.3dm", "Rhino"),
+        new("Site plan render.psd", @"C:\Users\you\Desktop\Site plan render.psd", "Photoshop"),
+    ];
 
     public static void Create(string root)
     {
@@ -483,6 +542,10 @@ internal static class DemoSnapshots
             [TimeSpan.FromMinutes(12), TimeSpan.FromMinutes(40), TimeSpan.FromHours(3), TimeSpan.FromDays(1.2), TimeSpan.FromDays(2.4), TimeSpan.FromDays(9)]);
         Write(root, @"C:\Users\you\Documents\Rhino projects\Pavilion facade.gh", "gh-1", 240_000, now,
             [TimeSpan.FromMinutes(14), TimeSpan.FromHours(5), TimeSpan.FromDays(3)]);
+        Write(root, @"\\studio-nas\Projects\Tower\Tower massing.3dm", "tower-1", 2_400_000, now,
+            [TimeSpan.FromMinutes(6), TimeSpan.FromHours(2), TimeSpan.FromDays(1)]);
+        Write(root, @"C:\Users\you\Desktop\Site plan render.psd", "site-1", 900_000, now,
+            [TimeSpan.FromMinutes(9), TimeSpan.FromHours(4)]);
         Write(root, @"C:\Users\you\Documents\ZBrush\Bust study.zpr", "bust-1", 800_000, now,
             [TimeSpan.FromHours(20), TimeSpan.FromDays(1.5)]);
     }

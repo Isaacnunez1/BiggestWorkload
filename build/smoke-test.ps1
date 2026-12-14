@@ -408,12 +408,25 @@ Toggle-Box $root 'Only files I work on switch'
 Toggle-Box $root 'Wherever I save switch'
 Start-Sleep -Seconds 1
 Save-Shot $p 'snapshots-everywhere'
-# Auto-save: the demo's two chosen files, every 10 minutes; the crash guard's last copy; a new interval.
-Expect-Text $root 'Two files are copied every 10 minutes while they change.'
+# Auto-save follows what's open, wherever it's saved: a model in Documents, one on the studio's shared drive, a render
+# on the desktop. One can be skipped and taken back; the crash guard's last copy; a new interval.
+Expect-Text $root "Whatever you have open is copied every 10 minutes while it changes, wherever it's saved: this PC, the desktop or a shared drive."
+Expect-Text $root 'Tower massing.3dm'
+Expect-Contains $root '\\studio-nas\Projects\Tower'
+Expect-Text $root 'Site plan render.psd'
+Click-Button $root 'Skip Site plan render.psd'
+Start-Sleep -Milliseconds 500
+Expect-Text $root "Skipped. Not copied while it's open."
+Click-Button $root 'Include Site plan render.psd'
+Start-Sleep -Milliseconds 500
+Expect-Hidden $root "Skipped. Not copied while it's open."
+Expect-Text $root 'ALSO THESE FILES'
 Expect-Contains $root 'Rhino had been working much longer than usual'
 Select-Item $root 'Every 5 minutes'
 Start-Sleep -Milliseconds 500
-Expect-Text $root 'Two files are copied every 5 minutes while they change.'
+Expect-Text $root "Whatever you have open is copied every 5 minutes while it changes, wherever it's saved: this PC, the desktop or a shared drive."
+Show-Element $root 'Files I have open switch'
+Save-Shot $p 'auto-save-open'
 Show-Element $root 'Crash guard switch'
 Save-Shot $p 'auto-save'
 # The Rhino plug-in: offered for the demo's Rhino 7 and 8, then connected.
@@ -682,7 +695,7 @@ function Site-Tour([string] $suffix) {
     Save-Fresh $p "site-atelier$suffix"
     if ($suffix -eq '-es') { Expect-Contains $root 'Siguiente: Controlador Studio' }
     Go $root 'Create' 'Your projects'; Start-Sleep -Seconds 2
-    Show-Element $root 'Crash guard switch'; Start-Sleep -Seconds 1
+    Show-Element $root 'Files I have open switch'; Start-Sleep -Seconds 1
     Save-Fresh $p "site-auto-save$suffix"
     foreach ($place in @(@('Create', 'Work mode', 'work-mode'), @('Your PC', 'Quiet Windows', 'quiet-windows'),
                          @('Your PC', 'Heat check', 'heat-check'), @('Create', 'Your projects', 'snapshots'),

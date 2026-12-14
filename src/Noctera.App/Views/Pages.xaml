@@ -2362,20 +2362,10 @@
                     <StackPanel>
                         <TextBlock Text="AUTO-SAVE" Style="{StaticResource Eyebrow}" Margin="0,0,0,8" />
                         <TextBlock Text="{Binding AutoSummary}" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left" />
-                        <ItemsControl ItemsSource="{Binding AutoFiles}" Margin="0,14,0,0" Visibility="{Binding HasAutoFiles, Converter={StaticResource Visible}}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="{x:Type vm:FolderItem}">
-                                    <DockPanel Margin="0,0,0,10">
-                                        <Button DockPanel.Dock="Right" Content="{Binding Action}" Command="{Binding Command}" Style="{StaticResource LinkButton}"
-                                                AutomationProperties.Name="{Binding ActionName}" VerticalAlignment="Center" Margin="12,0,0,0" />
-                                        <TextBlock Text="{Binding Path}" Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Path}" />
-                                    </DockPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <WrapPanel Margin="0,10,0,0">
-                            <Button Content="ADD FILES" Command="{Binding AddFilesCommand}" Style="{StaticResource OutlineButton}" Margin="0,0,24,8" AutomationProperties.Name="Add files to auto-save" />
-                            <Border BorderBrush="{DynamicResource HairlineStrong}" BorderThickness="1" CornerRadius="3" Padding="3" Margin="0,0,0,8" VerticalAlignment="Center">
+                        <!-- How often, for everything below. -->
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                            <TextBlock Text="EVERY" Style="{StaticResource Eyebrow}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <Border BorderBrush="{DynamicResource HairlineStrong}" BorderThickness="1" CornerRadius="3" Padding="3" VerticalAlignment="Center">
                                 <ItemsControl ItemsSource="{Binding Intervals}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
@@ -2388,7 +2378,61 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </Border>
-                        </WrapPanel>
+                        </StackPanel>
+
+                        <!-- Files I have open: found by Noctera, wherever they're saved. Nothing to choose. -->
+                        <DockPanel Margin="0,18,0,0">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding AutoSaveOpen}" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Files I have open switch" />
+                            <StackPanel Margin="0,0,18,0">
+                                <TextBlock Text="Files I have open" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" />
+                                <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"
+                                           Text="Anything open in Rhino, Blender, Photoshop and other creative apps, on this PC or a shared drive. Noctera finds it; there's nothing to choose." />
+                            </StackPanel>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding OpenFiles}" Margin="0,12,0,0" Visibility="{Binding ShowOpenFiles, Converter={StaticResource Visible}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:OpenFileItem}">
+                                    <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,10">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="{Binding Action}" Command="{Binding Command}" Style="{StaticResource LinkButton}"
+                                                    AutomationProperties.Name="{Binding ActionName}" VerticalAlignment="Center" Margin="16,0,0,0"
+                                                    Visibility="{Binding CanSkip, Converter={StaticResource Visible}}" />
+                                            <TextBlock x:Name="status" DockPanel.Dock="Right" Text="{Binding Status}" FontSize="12" Foreground="{StaticResource Sage}" VerticalAlignment="Center" Margin="16,0,0,0" />
+                                            <StackPanel>
+                                                <TextBlock x:Name="name" Text="{Binding Name}" FontFamily="{StaticResource Serif}" FontSize="17" Foreground="{StaticResource TextBright}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Where}" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Where}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsSkipped}" Value="True">
+                                            <Setter TargetName="name" Property="Foreground" Value="{StaticResource Muted}" />
+                                            <Setter TargetName="status" Property="Foreground" Value="{StaticResource Muted}" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
+                                   Visibility="{Binding ShowNothingOpen, Converter={StaticResource Visible}}"
+                                   Text="Nothing open right now. Open a project in a creative app and it shows up here within a few seconds." />
+
+                        <!-- Files added by hand: copied whether or not they're open. -->
+                        <TextBlock Text="ALSO THESE FILES" Style="{StaticResource Eyebrow}" Margin="0,16,0,8" Visibility="{Binding HasAutoFiles, Converter={StaticResource Visible}}" />
+                        <ItemsControl ItemsSource="{Binding AutoFiles}" Visibility="{Binding HasAutoFiles, Converter={StaticResource Visible}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:FolderItem}">
+                                    <DockPanel Margin="0,0,0,10">
+                                        <Button DockPanel.Dock="Right" Content="{Binding Action}" Command="{Binding Command}" Style="{StaticResource LinkButton}"
+                                                AutomationProperties.Name="{Binding ActionName}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                        <TextBlock Text="{Binding Path}" Foreground="{StaticResource Text}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Path}" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="ADD A FILE THAT ISN'T OPEN" Command="{Binding AddFilesCommand}" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,12,0,0"
+                                AutomationProperties.Name="Add files to auto-save" />
 
                         <DockPanel Margin="0,16,0,0">
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding CrashGuard}" VerticalAlignment="Center"

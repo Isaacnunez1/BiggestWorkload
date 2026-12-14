@@ -72,7 +72,12 @@ public sealed class SnapshotsViewModel : ObservableObject
     public ICommand LessSpaceCommand { get; }
     public ICommand OpenRootCommand { get; }
 
-    // Auto-save: chosen files copied on an interval, and straight away when an app looks like it may crash.
+    // Auto-save: whatever is open (and any files added by hand) copied on an interval, and straight away when an app
+    // looks like it may crash.
+    public bool AutoSaveOpen { get => S.AutoSaveOpen; set => _service.Update(S with { AutoSaveOpen = value }); }
+    public ObservableCollection<OpenFileItem> OpenFiles { get; } = [];
+    public bool ShowOpenFiles => S.AutoSaveOpen && OpenFiles.Count > 0;
+    public bool ShowNothingOpen => S.AutoSaveOpen && OpenFiles.Count == 0;
     public ObservableCollection<FolderItem> AutoFiles { get; } = [];
     public bool HasAutoFiles => AutoFiles.Count > 0;
     public IReadOnlyList<IntervalItem> Intervals { get; }
@@ -82,9 +87,11 @@ public sealed class SnapshotsViewModel : ObservableObject
         set => _service.Update(S with { IntervalMinutes = AutoSaveIntervals.Normalize(value) });
     }
     public bool CrashGuard { get => S.CrashGuard; set => _service.Update(S with { CrashGuard = value }); }
-    public string AutoSummary => AutoFiles.Count == 0
-        ? "Choose the files you're working on. Noctera copies them on a timer, like Rhino's AutoSave, and skips a copy when nothing changed."
-        : $"{Format.Count(AutoFiles.Count)} {(AutoFiles.Count == 1 ? "file is" : "files are")} copied every {IntervalText(IntervalMinutes)} while {(AutoFiles.Count == 1 ? "it changes" : "they change")}.";
+    public string AutoSummary => S.AutoSaveOpen
+        ? $"Whatever you have open is copied every {IntervalText(IntervalMinutes)} while it changes, wherever it's saved: this PC, the desktop or a shared drive."
+        : AutoFiles.Count == 0
+            ? "Turn on Files I have open, or add the files you're working on. Noctera copies them on a timer, like Rhino's AutoSave, and skips a copy when nothing changed."
+            : $"{Format.Count(AutoFiles.Count)} {(AutoFiles.Count == 1 ? "file is" : "files are")} copied every {IntervalText(IntervalMinutes)} while {(AutoFiles.Count == 1 ? "it changes" : "they change")}.";
     public string GuardText => _service.LastGuard is { } g ? "Last copy: " + g : "Nothing unusual so far.";
     public ICommand AddFilesCommand { get; }
 
@@ -164,6 +171,17 @@ public sealed class SnapshotsViewModel : ObservableObject
         RefreshRhino();
 
         var files = _service.Store.List();
+        var kept = files.GroupBy(f => f.Source, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        OpenFiles.Clear();
+        foreach (var o in _service.OpenNow)
+        {
+            var skipped = o.Path is { } p && S.AutoSaveSkipped.Contains(p, StringComparer.OrdinalIgnoreCase);
+            var status = o.Path is null ? "Save it once and Noctera finds where it is."
+                : skipped ? "Skipped. Not copied while it's open."
+                : kept.TryGetValue(o.Path, out var k) && k.Versions.Count > 0 ? $"Copied {Format.Ago(k.Versions[0].TakenAt)}"
+                : "First copy in a moment";
+            OpenFiles.Add(new OpenFileItem(o, status, skipped, () => Skip(o, !skipped)));
+        }
         Files.Clear();
         foreach (var f in files) Files.Add(new SnapshotFileItem(f, Restore, Forget, _demo));
         var size = files.Sum(f => f.Size);
@@ -173,7 +191,7 @@ public sealed class SnapshotsViewModel : ObservableObject
             : $"On. {copies} copies of {Format.Count(files.Count).ToLowerInvariant()} files, using {Format.Bytes(size)}.";
 
         foreach (var n in new[] { nameof(Enabled), nameof(Everywhere), nameof(OnlyMine), nameof(FoldersHeading), nameof(EverywhereText), nameof(NoSuggestions), nameof(HasFolders), nameof(HasFiles), nameof(RootText), nameof(BudgetText), nameof(Summary),
-                     nameof(HasAutoFiles), nameof(IntervalMinutes), nameof(CrashGuard), nameof(AutoSummary), nameof(GuardText) }) Raise(n);
+                     nameof(HasAutoFiles), nameof(AutoSaveOpen), nameof(ShowOpenFiles), nameof(ShowNothingOpen), nameof(IntervalMinutes), nameof(CrashGuard), nameof(AutoSummary), nameof(GuardText) }) Raise(n);
         CommandManager.InvalidateRequerySuggested();
     }
 
@@ -192,6 +210,14 @@ public sealed class SnapshotsViewModel : ObservableObject
             Error = $"Could not delete the copies of {file.Name}: {e.Message}";
         }
         Refresh();
+    }
+
+    /// <summary>Stops copying one open file (a reference model, say), or starts again.</summary>
+    private void Skip(OpenFile file, bool skip)
+    {
+        if (file.Path is not { } path) return;
+        var rest = S.AutoSaveSkipped.Where(x => !x.Equals(path, StringComparison.OrdinalIgnoreCase));
+        _service.Update(S with { AutoSaveSkipped = (skip ? rest.Append(path) : rest).ToList() });
     }
 
     private void AddFiles()
@@ -299,6 +325,19 @@ public sealed class IntervalItem(int minutes, SnapshotsViewModel owner) : Observ
         set { if (value) owner.IntervalMinutes = minutes; }
     }
     public void Refresh() => Raise(nameof(IsSelected));
+}
+
+/// <summary>A file open in a creative app now, with its last copy, and a way to skip it.</summary>
+public sealed class OpenFileItem(OpenFile file, string status, bool skipped, Action toggle)
+{
+    public string Name { get; } = file.Name;
+    public string Where { get; } = file.Path is { } p ? $"{file.App} · {System.IO.Path.GetDirectoryName(p)}" : $"{file.App} · not saved where Noctera can see yet";
+    public string Status { get; } = status;
+    public bool IsSkipped { get; } = skipped;
+    public bool CanSkip { get; } = file.Path is not null;
+    public string Action { get; } = skipped ? "INCLUDE" : "SKIP";
+    public string ActionName { get; } = $"{(skipped ? "Include" : "Skip")} {file.Name}";
+    public ICommand Command { get; } = new RelayCommand(toggle);
 }
 
 public sealed class FolderItem(string path, string action, Action run)

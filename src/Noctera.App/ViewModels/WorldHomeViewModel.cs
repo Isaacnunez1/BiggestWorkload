@@ -112,7 +112,9 @@ public sealed class WorldHomeViewModel : ObservableObject
     public bool HasProjects => Projects.Count > 0;
     public string ProjectsText => _services.Snapshots.Settings switch
     {
-        { AutoSaveFiles.Count: 0 } => "Choose the files you're working on, and Noctera copies them on a timer and the moment an app looks like it may crash.",
+        { AutoSaveOpen: false, AutoSaveFiles.Count: 0 } => "Turn on auto-save, and Noctera copies what you're working on on a timer and the moment an app looks like it may crash.",
+        var s when _services.Snapshots.AutoSaveTargets().Count == 0 =>
+            $"Open a project and Noctera copies it every {SnapshotsViewModel.IntervalText(Core.Snapshots.AutoSaveIntervals.Normalize(s.IntervalMinutes))} while it changes, wherever it's saved.",
         var s => $"Copied every {SnapshotsViewModel.IntervalText(Core.Snapshots.AutoSaveIntervals.Normalize(s.IntervalMinutes))} while they change. " + (s.CrashGuard ? "Crash guard is on." : "Crash guard is off.")
                  + (_services.Snapshots.RhinoRunning().Count > 0 ? " The Rhino plug-in is connected." : ""),
     };
@@ -163,7 +165,7 @@ public sealed class WorldHomeViewModel : ObservableObject
         Projects.Clear();
         var store = _services.Snapshots.Store;
         var kept = store.List().ToDictionary(f => f.Source, StringComparer.OrdinalIgnoreCase);
-        foreach (var f in _services.Snapshots.Settings.AutoSaveFiles.Take(4))
+        foreach (var f in _services.Snapshots.AutoSaveTargets().Take(4))
             Projects.Add(new ProjectLine(Path.GetFileName(f),
                 kept.TryGetValue(f, out var k) ? $"Copied {Format.Ago(k.Versions[0].TakenAt)}" : "No copy yet", f));
     }
