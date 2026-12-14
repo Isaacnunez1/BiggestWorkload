@@ -291,7 +291,8 @@ public sealed class WindowsNvidiaDrivers : INvidiaDrivers
         var name = WindowsDriverUpdates.Arg(args, "--nvidia-check") ?? "GeForce RTX 4070";
         var resultFile = WindowsDriverUpdates.Arg(args, "--result");
         // "--laptop": the card is in a laptop, so the answer must be NVIDIA's notebook driver.
-        var laptop = args.Any(a => a.Equals("--laptop", StringComparison.OrdinalIgnoreCase));
+        var laptop = args.Any(a => a.Equals("--laptop", StringComparison.OrdinalIgnoreCase))
+                     || name.Contains("laptop", StringComparison.OrdinalIgnoreCase) || name.Contains("max-q", StringComparison.OrdinalIgnoreCase);
         var lines = new List<string>();
         foreach (var studio in new[] { false, true })
         {
