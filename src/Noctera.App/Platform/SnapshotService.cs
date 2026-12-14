@@ -16,26 +16,19 @@ public sealed class SnapshotService : IDisposable
     private readonly SnapshotSettingsStore _settingsStore;
     private readonly bool _demo;
     private readonly string _demoRoot;
-    private readonly List<FileSystemWatcher> _watchers = [];
     private readonly Dictionary<string, (DateTime Due, int Tries)> _pending = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
     private DateTime _lastPrune = DateTime.MinValue;
-    private DateTime _lastPlaceCheck = DateTime.Now;
-    private HashSet<string> _watched = new(StringComparer.OrdinalIgnoreCase);
-    // Network files seen open on this PC when they were saved; checked again when they are copied.
-    private readonly HashSet<string> _mine = new(StringComparer.OrdinalIgnoreCase);
-    private (DateTime At, List<string> Names) _recent = (DateTime.MinValue, []);
     private bool _working;
     // Auto-save: when each chosen file was last copied on the interval; copies the crash guard asked for.
     private readonly Dictionary<string, DateTime> _autoSaved = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _keepNow = new(StringComparer.OrdinalIgnoreCase);
     private readonly CrashGuard _guard = new();
     private readonly CrashSampler _sampler = new();
-    // Auto-save follows open files: what is open now, and project saves seen lately (to find where a file lives).
+    // Auto-save follows open files: what is open in creative apps now.
     private readonly OpenFileScanner _scanner = new();
     private IReadOnlyList<OpenFile> _open = [];
     private DateTime _lastScan = DateTime.MinValue;
-    private readonly Dictionary<string, DateTime> _seen = new(StringComparer.OrdinalIgnoreCase);
 
     internal SnapshotService(SnapshotSettingsStore settingsStore, bool demo, string demoRoot)
     {
@@ -92,190 +85,14 @@ public sealed class SnapshotService : IDisposable
             Changed?.Invoke();
             return;
         }
-        Rewatch();
         _timer.Start();
     }
 
     public void Update(SnapshotSettings settings)
     {
-        var added = settings.Folders.Except(Settings.Folders, StringComparer.OrdinalIgnoreCase).ToList();
-        var nowOn = settings.Enabled && !Settings.Enabled;
-        var nowEverywhere = settings.Enabled && settings.Everywhere && !(Settings.Enabled && Settings.Everywhere);
         Settings = settings;
-        if (!_demo)
-        {
-            _settingsStore.Save(settings);
-            Rewatch();
-            // So there is a copy of current work straight away: files saved in the last three days.
-            // Off the UI thread: a shared drive can hold thousands of folders.
-            var toSearch = (nowOn ? settings.Folders : added).ToList();
-            _ = Task.Run(() => { foreach (var folder in toSearch) QueueRecent(folder); });
-            // Every drive is too much to search, so start from the project files Windows and Rhino say were opened lately.
-            if (nowEverywhere) _ = Task.Run(QueueRecentlyOpened);
-        }
+        if (!_demo) _settingsStore.Save(settings);
         Changed?.Invoke();
-    }
-
-    /// <summary>Copies every project file saved in the last three days in a folder, without waiting for the next save.</summary>
-    public void QueueRecent(string folder)
-    {
-        if (!Settings.Enabled || !Directory.Exists(folder)) return;
-        try
-        {
-            var since = DateTime.Now.AddDays(-3);
-            foreach (var f in Directory.EnumerateFiles(folder, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }))
-                if (SnapshotRules.IsProjectFile(f) && File.GetLastWriteTime(f) > since)
-                    lock (_pending) _pending[f] = (DateTime.Now, 0);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-    }
-
-    private void QueueRecentlyOpened()
-    {
-        var since = DateTime.Now.AddDays(-3);
-        foreach (var f in RecentProjectFiles().Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            try
-            {
-                if (SnapshotRules.IsProjectFile(f) && !SnapshotPlaces.IsSkippedWhenEverywhere(f) && File.Exists(f) && File.GetLastWriteTime(f) > since)
-                    lock (_pending) _pending[f] = (DateTime.Now, 0);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
-        }
-    }
-
-    /// <summary>Only network files are checked: nobody else can save onto this PC's own drives.</summary>
-    private bool NeedsOwnerCheck(string path) => Settings.OnlyMine && IsNetwork(path);
-
-    private bool IsKnownMine(string path)
-    {
-        lock (_mine) return _mine.Remove(path);
-    }
-
-    public static bool IsNetwork(string path)
-    {
-        if (path.StartsWith(@"\\")) return true;
-        try { return new DriveInfo(Path.GetPathRoot(path)!).DriveType == DriveType.Network; }
-        catch (Exception e) when (e is ArgumentException or IOException) { return false; }
-    }
-
-    private bool WorkedOnHere(string path) => SnapshotOwnership.IsMine(path, WindowTitles(), RecentNames());
-
-    /// <summary>File names in Windows' Recent list from the last 30 days, e.g. "Pavilion.3dm". Read at most once a minute.</summary>
-    private List<string> RecentNames()
-    {
-        lock (_mine)
-        {
-            if (DateTime.Now - _recent.At < TimeSpan.FromMinutes(1)) return _recent.Names;
-            var names = new List<string>();
-            try
-            {
-                var folder = Environment.GetFolderPath(Environment.SpecialFolder.Recent);
-                if (Directory.Exists(folder))
-                    names = new DirectoryInfo(folder).GetFiles("*.lnk")
-                        .Where(f => f.LastWriteTime > DateTime.Now.AddDays(-30))
-                        .Select(f => Path.GetFileNameWithoutExtension(f.Name)).ToList();
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-            _recent = (DateTime.Now, names);
-            return names;
-        }
-    }
-
-    private delegate bool EnumProc(IntPtr hwnd, IntPtr lParam);
-    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc proc, IntPtr lParam);
-    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int max);
-
-    /// <summary>Titles of the visible windows on this PC: where apps show the file they have open.</summary>
-    private static List<string> WindowTitles()
-    {
-        var titles = new List<string>();
-        EnumWindows((hwnd, _) =>
-        {
-            if (!IsWindowVisible(hwnd)) return true;
-            var sb = new StringBuilder(1024);
-            if (GetWindowText(hwnd, sb, sb.Capacity) > 0) titles.Add(sb.ToString());
-            return true;
-        }, IntPtr.Zero);
-        return titles;
-    }
-
-    /// <summary>What can be watched right now: a network drive may not be connected yet.</summary>
-    private List<string> Places() =>
-        (Settings.Enabled && Settings.Everywhere ? Drives() : []).Concat(Settings.Folders.Where(SafeExists))
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-
-    private static bool SafeExists(string folder)
-    {
-        try { return Directory.Exists(folder); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
-    }
-
-    /// <summary>
-    /// Once a minute: a network drive that was not connected when Windows started (or dropped and came back)
-    /// is watched as soon as it appears, and what was saved there meanwhile is copied.
-    /// </summary>
-    private void CheckPlaces()
-    {
-        if (!Settings.Enabled || DateTime.Now - _lastPlaceCheck < TimeSpan.FromMinutes(1)) return;
-        _lastPlaceCheck = DateTime.Now;
-        _ = Task.Run(() =>
-        {
-            var now = Places();
-            if (now.Count == _watched.Count && now.All(_watched.Contains)) return;
-            var back = Settings.Folders.Where(f => now.Contains(f) && !_watched.Contains(f)).ToList();
-            _timer.Dispatcher.BeginInvoke(Rewatch);
-            foreach (var folder in back) QueueRecent(folder);
-        });
-    }
-
-    /// <summary>The PC's own drives (not USB sticks, network or optical drives).</summary>
-    public static IReadOnlyList<string> Drives()
-    {
-        try { return DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => d.RootDirectory.FullName).ToList(); }
-        catch (IOException) { return []; }
-    }
-
-    private void Rewatch()
-    {
-        foreach (var w in _watchers) w.Dispose();
-        _watchers.Clear();
-        if (!Settings.Enabled) { _watched.Clear(); return; }
-        var places = Places();
-        _watched = new HashSet<string>(places, StringComparer.OrdinalIgnoreCase);
-        foreach (var folder in places)
-        {
-            var w = new FileSystemWatcher(folder)
-            {
-                IncludeSubdirectories = true,
-                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
-                InternalBufferSize = 64 * 1024,
-            };
-            w.Changed += (_, e) => Saw(e.FullPath);
-            w.Created += (_, e) => Saw(e.FullPath);
-            // Many apps save to a temporary name and then rename it over the original.
-            w.Renamed += (_, e) => Saw(e.FullPath);
-            // A shared drive can drop off the network; start watching again a little later.
-            w.Error += (_, _) => _timer.Dispatcher.BeginInvoke(async () => { await Task.Delay(TimeSpan.FromSeconds(30)); Rewatch(); });
-            w.EnableRaisingEvents = true;
-            _watchers.Add(w);
-        }
-    }
-
-    private void Saw(string path)
-    {
-        if (!SnapshotRules.IsProjectFile(path)) return;
-        // Inside a chosen folder everything counts; across whole drives, Windows, programs and app data do not.
-        var chosen = Settings.Folders.Any(f => path.StartsWith(f.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase) && Path.GetPathRoot(f)?.TrimEnd('\\') != f.TrimEnd('\\'));
-        if (!chosen && SnapshotPlaces.IsSkippedWhenEverywhere(path)) return;
-        lock (_seen)
-        {
-            _seen[path] = DateTime.Now;
-            if (_seen.Count > 500) foreach (var old in _seen.OrderBy(x => x.Value).Take(100).Select(x => x.Key).ToList()) _seen.Remove(old);
-        }
-        if (NeedsOwnerCheck(path) && WorkedOnHere(path)) lock (_mine) _mine.Add(path);
-        lock (_pending) _pending[path] = (DateTime.Now.AddSeconds(5), 0); // wait for the save to finish
     }
 
     /// <summary>
@@ -323,9 +140,7 @@ public sealed class SnapshotService : IDisposable
         {
             var exact = RhinoRunning().SelectMany(r => r.Docs).Where(d => d.Length > 0)
                 .Select(d => new OpenFile(OpenFiles.FileName(d), d, "Rhino")).ToList();
-            List<string> seen;
-            lock (_seen) seen = _seen.Where(x => DateTime.Now - x.Value < TimeSpan.FromDays(3)).Select(x => x.Key).ToList();
-            var now = _scanner.Scan(running, seen, exact);
+            var now = _scanner.Scan(running, [], exact);
             if (now.Select(Key).SequenceEqual(_open.Select(Key), StringComparer.OrdinalIgnoreCase)) return;
             _open = now;
             _timer.Dispatcher.BeginInvoke(() => Changed?.Invoke());
@@ -390,7 +205,6 @@ public sealed class SnapshotService : IDisposable
     private async Task WorkAsync()
     {
         if (_working) return;
-        CheckPlaces();
         QueueAutoSaves();
         _working = true;
         try
@@ -403,12 +217,6 @@ public sealed class SnapshotService : IDisposable
             {
                 bool keep;
                 lock (_pending) keep = _keepNow.Contains(path);
-                // Files the person chose themselves are theirs, wherever they are.
-                if (!keep && NeedsOwnerCheck(path) && !IsKnownMine(path) && !await Task.Run(() => WorkedOnHere(path)))
-                {
-                    lock (_pending) _pending.Remove(path); // a colleague's save on the shared drive
-                    continue;
-                }
                 SnapshotOutcome outcome;
                 try { outcome = await store.TakeAsync(path, DateTime.Now, keep: keep); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { outcome = SnapshotOutcome.Busy; }
@@ -513,7 +321,6 @@ public sealed class SnapshotService : IDisposable
     public void Dispose()
     {
         _timer.Stop();
-        foreach (var w in _watchers) w.Dispose();
     }
 }
 

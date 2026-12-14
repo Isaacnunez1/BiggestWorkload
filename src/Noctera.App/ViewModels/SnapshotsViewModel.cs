@@ -7,7 +7,7 @@ using Noctera.Core.Snapshots;
 
 namespace Noctera.App.ViewModels;
 
-/// <summary>The Snapshots page: which folders are kept, where the copies go, and every kept version.</summary>
+/// <summary>The Auto-save page: what is copied and how often, where the copies go, and every kept version.</summary>
 public sealed class SnapshotsViewModel : ObservableObject
 {
     private static readonly int[] Budgets = [5, 10, 25, 50, 100, 250, 500];
@@ -21,7 +21,6 @@ public sealed class SnapshotsViewModel : ObservableObject
         _service = service;
         _demo = demo;
         service.Changed += Refresh;
-        AddFolderCommand = new RelayCommand(AddFolder);
         ChangeRootCommand = new RelayCommand(ChangeRoot, () => !_demo);
         MoreSpaceCommand = new RelayCommand(() => StepBudget(+1), () => S.BudgetGb < Budgets[^1]);
         LessSpaceCommand = new RelayCommand(() => StepBudget(-1), () => S.BudgetGb > Budgets[0]);
@@ -34,29 +33,7 @@ public sealed class SnapshotsViewModel : ObservableObject
 
     private SnapshotSettings S => _service.Settings;
 
-    public bool Enabled { get => S.Enabled; set => _service.Update(S with { Enabled = value }); }
-    /// <summary>Keep project files saved anywhere on the PC's drives. Turning it on also turns snapshots on.</summary>
-    public bool Everywhere
-    {
-        get => S.Everywhere;
-        set
-        {
-            _service.Update(S with { Everywhere = value, Enabled = value || S.Enabled });
-            if (value) Message = "Watching every drive. Project files opened in the last three days are being copied now, and every save from here on.";
-        }
-    }
-    /// <summary>On shared drives, keep only files worked on at this PC.</summary>
-    public bool OnlyMine { get => S.OnlyMine; set => _service.Update(S with { OnlyMine = value }); }
-    public string FoldersHeading => S.Everywhere ? "ALSO THESE FOLDERS" : "ONLY THESE FOLDERS";
-    public string EverywhereText => _demo ? "Watching C: and D:." : $"Watching {string.Join(" and ", SnapshotService.Drives().Select(d => d.TrimEnd('\\')))}.";
-    public ObservableCollection<FolderItem> Folders { get; } = [];
-    public ObservableCollection<FolderItem> Suggestions { get; } = [];
     public ObservableCollection<SnapshotFileItem> Files { get; } = [];
-    public bool HasFolders => Folders.Count > 0;
-    public bool HasSuggestions => Suggestions.Count > 0;
-    private bool _looked;
-    /// <summary>Looked for recent project folders and found none: say so rather than show nothing.</summary>
-    public bool NoSuggestions => _looked && Suggestions.Count == 0 && Folders.Count == 0 && !S.Everywhere;
     public bool HasFiles => Files.Count > 0;
     public string RootText => _demo ? @"C:\Users\you\AppData\Local\Noctera\Snapshots" : _service.Store.Root;
     public string BudgetText => $"{S.BudgetGb} GB";
@@ -66,7 +43,6 @@ public sealed class SnapshotsViewModel : ObservableObject
     public string? Error { get => _error; private set { Set(ref _error, value); Raise(nameof(HasError)); } }
     public bool HasError => Error is not null;
 
-    public ICommand AddFolderCommand { get; }
     public ICommand ChangeRootCommand { get; }
     public ICommand MoreSpaceCommand { get; }
     public ICommand LessSpaceCommand { get; }
@@ -147,24 +123,11 @@ public sealed class SnapshotsViewModel : ObservableObject
     public void Open()
     {
         if (_demo) { Refresh(); return; }
-        _ = Task.Run(SnapshotService.SuggestFolders).ContinueWith(t =>
-        {
-            Suggestions.Clear();
-            if (t.IsCompletedSuccessfully)
-                foreach (var f in t.Result.Where(f => !S.Folders.Any(x => IsInside(f, x))))
-                    Suggestions.Add(new FolderItem(f, "ADD", () => AddPath(f)));
-            _looked = true;
-            Raise(nameof(HasSuggestions));
-            Raise(nameof(NoSuggestions));
-        }, TaskScheduler.FromCurrentSynchronizationContext());
         Refresh();
     }
 
     private void Refresh()
     {
-        Folders.Clear();
-        foreach (var f in S.Folders) Folders.Add(new FolderItem(f, "REMOVE", () => _service.Update(S with { Folders = S.Folders.Where(x => x != f).ToList() })));
-        Raise(nameof(NoSuggestions));
         AutoFiles.Clear();
         foreach (var f in S.AutoSaveFiles) AutoFiles.Add(new FolderItem(f, "REMOVE", () => _service.Update(S with { AutoSaveFiles = S.AutoSaveFiles.Where(x => x != f).ToList() })));
         foreach (var i in Intervals) i.Refresh();
@@ -186,11 +149,9 @@ public sealed class SnapshotsViewModel : ObservableObject
         foreach (var f in files) Files.Add(new SnapshotFileItem(f, Restore, Forget, _demo));
         var size = files.Sum(f => f.Size);
         var copies = files.Sum(f => f.Versions.Count);
-        Summary = !S.Enabled ? "Off. No copies are being saved."
-            : S.Folders.Count == 0 && !S.Everywhere ? "On, but nothing is chosen yet. Turn on All my projects, or add a folder."
-            : $"On. {copies} copies of {Format.Count(files.Count).ToLowerInvariant()} files, using {Format.Bytes(size)}.";
+        Summary = files.Count == 0 ? "No copies yet." : $"{copies} copies of {Format.Count(files.Count).ToLowerInvariant()} files, using {Format.Bytes(size)}.";
 
-        foreach (var n in new[] { nameof(Enabled), nameof(Everywhere), nameof(OnlyMine), nameof(FoldersHeading), nameof(EverywhereText), nameof(NoSuggestions), nameof(HasFolders), nameof(HasFiles), nameof(RootText), nameof(BudgetText), nameof(Summary),
+        foreach (var n in new[] { nameof(HasFiles), nameof(RootText), nameof(BudgetText), nameof(Summary),
                      nameof(HasAutoFiles), nameof(AutoSaveOpen), nameof(ShowOpenFiles), nameof(ShowNothingOpen), nameof(IntervalMinutes), nameof(CrashGuard), nameof(AutoSummary), nameof(GuardText) }) Raise(n);
         CommandManager.InvalidateRequerySuggested();
     }
@@ -232,41 +193,6 @@ public sealed class SnapshotsViewModel : ObservableObject
         Message = $"Copying {(chosen.Count == 1 ? Path.GetFileName(chosen[0]) : $"{chosen.Count} files")} every {IntervalText(IntervalMinutes)} while {(chosen.Count == 1 ? "it changes" : "they change")}.";
     }
 
-    private void AddFolder()
-    {
-        if (_demo) { Message = "Demo mode: folders are not added."; return; }
-        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Choose a folder you keep projects in" };
-        if (dialog.ShowDialog() == true) AddPath(dialog.FolderName);
-    }
-
-    private void AddPath(string folder)
-    {
-        var problem = Problem(folder);
-        if (problem is not null) { Error = problem; return; }
-        Error = null;
-        _service.Update(S with { Enabled = true, Folders = S.Folders.Where(x => !IsInside(x, folder)).Append(folder).ToList() });
-        Message = $"Watching {folder}. Files saved there in the last three days are being copied now.";
-        foreach (var s in Suggestions.Where(s => IsInside(s.Path, folder)).ToList()) Suggestions.Remove(s);
-        Raise(nameof(HasSuggestions));
-        Raise(nameof(NoSuggestions));
-    }
-
-    /// <summary>Whole drives and system folders are refused: watching them would copy far too much.</summary>
-    private string? Problem(string folder)
-    {
-        var full = Path.GetFullPath(folder).TrimEnd('\\');
-        // A whole shared or second drive is fine (people keep projects all over one); the Windows drive is not.
-        var windowsDrive = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))?.TrimEnd('\\');
-        if (string.Equals(full, windowsDrive, StringComparison.OrdinalIgnoreCase)) return "That is the Windows drive. Turn on Wherever I save instead, or choose a project folder.";
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('\\');
-        if (string.Equals(full, home, StringComparison.OrdinalIgnoreCase)) return "Choose a project folder rather than your whole user folder.";
-        foreach (var sys in new[] { Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 })
-            if (IsInside(full, Environment.GetFolderPath(sys))) return "Choose a folder of your own projects, not a program or Windows folder.";
-        if (IsInside(full, _service.Store.Root) || IsInside(_service.Store.Root, full)) return "That folder holds the snapshots themselves. Choose another.";
-        if (S.Folders.Any(x => IsInside(full, x))) return "That folder is already watched.";
-        return null;
-    }
-
     private static bool IsInside(string path, string folder)
     {
         var p = Path.GetFullPath(path).TrimEnd('\\') + "\\";
@@ -278,7 +204,6 @@ public sealed class SnapshotsViewModel : ObservableObject
     {
         var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Choose where snapshots are kept (another drive is safest)" };
         if (dialog.ShowDialog() != true) return;
-        if (S.Folders.Any(f => IsInside(dialog.FolderName, f))) { Error = "Keep snapshots outside the folders being watched."; return; }
         Error = null;
         _service.Update(S with { Root = Path.Combine(dialog.FolderName, "Noctera Snapshots") });
         Message = "New snapshots go to the new place. Earlier ones stay where they were.";

@@ -1642,7 +1642,11 @@
   "INCLUDE": "INCLUIR",
   "not saved where Noctera can see yet": "aún no está guardado donde Noctera pueda verlo",
   "Turn on auto-save, and Noctera copies what you're working on on a timer and the moment an app looks like it may crash.": "Activa el autoguardado y Noctera copiará lo que estás haciendo con un horario y en cuanto una app parezca a punto de cerrarse.",
-  "Open a project and Noctera copies it every {0} while it changes, wherever it's saved.": "Abre un proyecto y Noctera lo copiará cada {0} mientras cambie, esté donde esté guardado."
+  "Open a project and Noctera copies it every {0} while it changes, wherever it's saved.": "Abre un proyecto y Noctera lo copiará cada {0} mientras cambie, esté donde esté guardado.",
+  "For when an app crashes or you forget to save: Noctera keeps copies of what you have open, and you can go back to any of them.": "Para cuando una app se cierra de golpe o se te olvida guardar: Noctera guarda copias de lo que tienes abierto, y puedes volver a cualquiera de ellas.",
+  "No copies yet.": "Aún no hay copias.",
+  "{0} copies of {1} files, using {2}.": "{0} copias de {1} archivos, usando {2}.",
+  "• Auto-save is simpler: it keeps only what you have open (and any file you add), on your timer and when an app looks like it may crash. It no longer copies every file you save, and the folder options are gone.": "• El autoguardado es más sencillo: guarda solo lo que tienes abierto (y cualquier archivo que agregues), según tu intervalo y cuando una app parece a punto de cerrarse. Ya no copia cada archivo que guardas, y las opciones de carpetas desaparecieron."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",
@@ -1667,6 +1671,7 @@
   "Ping|check": "Prueba de|ping",
   "Wi-Fi|optimizer": "Optimizador de|Wi-Fi",
   "Extra|boost": "Impulso|extra",
-  "Game|mode": "Modo|juego"
+  "Game|mode": "Modo|juego",
+  "Auto-|save": "Auto|guardado"
  }
 }

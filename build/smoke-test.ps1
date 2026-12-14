@@ -403,11 +403,6 @@ Start-Sleep -Seconds 1
 Save-Shot $p 'snapshots'
 Click-Button $root 'Delete copies of Bust study.zpr'
 Click-Button $root 'Delete copies of Bust study.zpr'
-Toggle-Box $root 'Only files I work on switch'
-Toggle-Box $root 'Only files I work on switch'
-Toggle-Box $root 'Wherever I save switch'
-Start-Sleep -Seconds 1
-Save-Shot $p 'snapshots-everywhere'
 # Auto-save follows what's open, wherever it's saved: a model in Documents, one on the studio's shared drive, a render
 # on the desktop. One can be skipped and taken back; the crash guard's last copy; a new interval.
 Expect-Text $root "Whatever you have open is copied every 10 minutes while it changes, wherever it's saved: this PC, the desktop or a shared drive."
