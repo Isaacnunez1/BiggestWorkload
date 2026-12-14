@@ -157,9 +157,9 @@ public sealed class SnapshotStore(string root)
         if (!info.Exists) return SnapshotOutcome.Missing;
         var folder = FolderFor(source);
         Directory.CreateDirectory(folder);
-        await File.WriteAllTextAsync(Path.Combine(folder, "source.txt"), source, ct);
+        WriteSource(folder, source);
 
-        var stamp = Path.Combine(folder, "last-write.txt");
+        var stamp = Note(folder, "last-write");
         var written = info.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture);
         if (File.Exists(stamp) && await File.ReadAllTextAsync(stamp, ct) == written) return SnapshotOutcome.Unchanged;
 
@@ -195,7 +195,7 @@ public sealed class SnapshotStore(string root)
         if (!File.Exists(copy)) return SnapshotOutcome.Missing;
         var folder = FolderFor(source);
         Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, "source.txt"), source);
+        WriteSource(folder, source);
         var extension = Path.GetExtension(source) is { Length: > 0 } e ? e : Path.GetExtension(copy);
         var target = NextName(folder, source, extension);
         File.Move(copy, target);
@@ -232,10 +232,9 @@ public sealed class SnapshotStore(string root)
         var files = new List<SnapshotFile>();
         foreach (var folder in Directory.GetDirectories(Root))
         {
-            var sourceFile = Path.Combine(folder, "source.txt");
-            if (!File.Exists(sourceFile)) continue;
-            var versions = Versions(folder);
-            if (versions.Count > 0) files.Add(new SnapshotFile(File.ReadAllText(sourceFile).Trim(), folder, versions));
+            if (ReadSource(folder) is not { } source) continue;
+            var versions = Versions(folder, source);
+            if (versions.Count > 0) files.Add(new SnapshotFile(source, folder, versions));
         }
         return files.OrderByDescending(f => f.Versions[0].TakenAt).ToList();
     }
@@ -265,6 +264,15 @@ public sealed class SnapshotStore(string root)
                 else freed += Delete(v);
             }
         }
+
+        // Notes on files whose copies were all deleted.
+        if (Directory.Exists(Notes))
+            foreach (var note in Directory.GetFiles(Notes, "*.txt"))
+            {
+                var name = Path.GetFileName(note);
+                var folder = Path.Combine(Root, name[..name.LastIndexOf('.', name.Length - 5)]);
+                if (!Directory.Exists(folder)) try { File.Delete(note); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
 
         var total = keep.Sum(v => v.Size);
         foreach (var v in keep.Where(v => !newest.Contains(v.Path)).OrderBy(v => v.TakenAt))
@@ -300,9 +308,47 @@ public sealed class SnapshotStore(string root)
         return Path.Combine(Root, $"{name}-{hash}");
     }
 
-    private static List<SnapshotVersion> Versions(string folder)
+    /// <summary>
+    /// Noctera's own notes on each file (which original the copies are of, and when it last changed) live in one hidden
+    /// folder, so the copies folders hold only the copies.
+    /// </summary>
+    private string Notes => Path.Combine(Root, ".noctera");
+
+    private string Note(string folder, string kind) => Path.Combine(Notes, $"{Path.GetFileName(folder)}.{kind}.txt");
+
+    private void WriteSource(string folder, string source)
     {
-        var stem = File.Exists(Path.Combine(folder, "source.txt")) ? Stem(File.ReadAllText(Path.Combine(folder, "source.txt")).Trim()) : "";
+        if (!Directory.Exists(Notes))
+        {
+            var dir = Directory.CreateDirectory(Notes);
+            try { dir.Attributes |= FileAttributes.Hidden; } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+        File.WriteAllText(Note(folder, "source"), source);
+    }
+
+    /// <summary>The original these copies are of. Notes left beside the copies by earlier versions are moved away first.</summary>
+    private string? ReadSource(string folder)
+    {
+        var old = Path.Combine(folder, "source.txt");
+        try
+        {
+            if (File.Exists(old))
+            {
+                WriteSource(folder, File.ReadAllText(old).Trim());
+                var oldStamp = Path.Combine(folder, "last-write.txt");
+                if (File.Exists(oldStamp)) File.Move(oldStamp, Note(folder, "last-write"), overwrite: true);
+                File.Delete(old);
+            }
+        }
+        catch (IOException) { return File.Exists(old) ? File.ReadAllText(old).Trim() : null; }
+        catch (UnauthorizedAccessException) { return File.Exists(old) ? File.ReadAllText(old).Trim() : null; }
+        var note = Note(folder, "source");
+        return File.Exists(note) ? File.ReadAllText(note).Trim() : null;
+    }
+
+    private static List<SnapshotVersion> Versions(string folder, string source)
+    {
+        var stem = Stem(source);
         return Directory.GetFiles(folder)
             .Where(f => !f.EndsWith(".txt") && !f.EndsWith(".partial"))
             .Select(f =>

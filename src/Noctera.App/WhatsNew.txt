@@ -1,3 +1,4 @@
+• Auto-save and crash backup folders now hold only the numbered copies: Noctera's own notes moved to a hidden folder.
 • Auto-save works with Rhino 9 and finds the model you opened by double-clicking it. Without the Rhino plug-in, each new Rhino AutoSave is kept as the next numbered copy, so work you haven't saved is copied too; with the plug-in, a model you saved is copied as well.
 • The FPS overlay now comes in three sizes: Small, Medium and Large. Large is easy to read on a laptop or smaller screen. Choose it under Game reports, beside the corner.
 • Work mode names each Rhino window by the file it has open, so with several files open you can see which one to focus. Rhino 9 titles, new models and Rhinos opened from a file are all named.

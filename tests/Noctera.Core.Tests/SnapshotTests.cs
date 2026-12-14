@@ -99,6 +99,21 @@ public class SnapshotTests : IDisposable
     }
 
     [Fact]
+    public void The_copies_folder_holds_only_copies()
+    {
+        var file = Path.Combine(_projects, "Pavilion.3dm");
+        File.WriteAllText(file, "v1");
+        _store.TakeAsync(file, T0).GetAwaiter().GetResult();
+        var folder = _store.List()[0].Folder;
+        Assert.Equal(["Pavilion_001.3dm"], Directory.GetFiles(folder).Select(Path.GetFileName));
+        // Notes an earlier version left beside the copies are moved away.
+        File.WriteAllText(Path.Combine(folder, "source.txt"), file);
+        File.WriteAllText(Path.Combine(folder, "last-write.txt"), "1");
+        Assert.Equal(file, _store.List()[0].Source);
+        Assert.Equal(["Pavilion_001.3dm"], Directory.GetFiles(folder).Select(Path.GetFileName));
+    }
+
+    [Fact]
     public async Task An_unchanged_file_is_not_copied_again()
     {
         var file = Save("scene.blend", "x", T0.AddHours(-1));
