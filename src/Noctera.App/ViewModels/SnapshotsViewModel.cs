@@ -122,6 +122,8 @@ public sealed class SnapshotsViewModel : ObservableObject
 
     public void Open()
     {
+        Message = null;
+        Error = null;
         if (_demo) { Refresh(); return; }
         Refresh();
     }
