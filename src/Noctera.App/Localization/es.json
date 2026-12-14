@@ -1685,7 +1685,9 @@
   "MEDIUM": "MEDIANO",
   "LARGE": "GRANDE",
   "Large is easiest to read on a laptop or smaller screen; Small covers the least of the game on a big monitor.": "Grande se lee mejor en un portátil o una pantalla más pequeña; Pequeño tapa menos el juego en un monitor grande.",
-  "The FPS overlay now comes in three sizes: Small, Medium and Large. Large is easy to read on a laptop or smaller screen. Choose it under Game reports, beside the corner.": "La superposición de FPS ahora tiene tres tamaños: Pequeño, Mediano y Grande. Grande se lee fácilmente en un portátil o una pantalla más pequeña. Elígelo en Informes de juego, junto a la esquina."
+  "The FPS overlay now comes in three sizes: Small, Medium and Large. Large is easy to read on a laptop or smaller screen. Choose it under Game reports, beside the corner.": "La superposición de FPS ahora tiene tres tamaños: Pequeño, Mediano y Grande. Grande se lee fácilmente en un portátil o una pantalla más pequeña. Elígelo en Informes de juego, junto a la esquina.",
+  "Auto-save works with Rhino 9 and finds the model you opened by double-clicking it. Without the Rhino plug-in, each new Rhino AutoSave is kept as the next numbered copy, so work you haven't saved is copied too; with the plug-in, a model you saved is copied as well.": "El autoguardado funciona con Rhino 9 y encuentra el modelo que abriste con doble clic. Sin el complemento de Rhino, cada nuevo AutoSave de Rhino se guarda como la siguiente copia numerada, así que también se copia el trabajo que no has guardado; con el complemento, también se copia un modelo que guardaste.",
+  "Kept {0} from Rhino's AutoSave at {1}.": "Se guardó {0} desde el AutoSave de Rhino a las {1}."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",

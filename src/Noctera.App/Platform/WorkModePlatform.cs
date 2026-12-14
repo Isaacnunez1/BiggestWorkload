@@ -207,23 +207,7 @@ internal sealed class WindowsWindowInfo : IWindowInfo
         return best;
     }
 
-    // Asking Windows is slow-ish and a program's command line never changes, so each is read once.
-    private readonly Dictionary<int, string?> _commandLines = [];
-
-    public string? CommandLine(int pid)
-    {
-        lock (_commandLines)
-            if (_commandLines.TryGetValue(pid, out var known)) return known;
-        string? line = null;
-        try
-        {
-            using var s = new System.Management.ManagementObjectSearcher($"SELECT CommandLine FROM Win32_Process WHERE ProcessId = {pid}");
-            foreach (var o in s.Get()) using (o) line = o["CommandLine"] as string;
-        }
-        catch (Exception e) when (e is System.Management.ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException) { }
-        lock (_commandLines) _commandLines[pid] = line;
-        return line;
-    }
+    public string? CommandLine(int pid) => ProcessCommandLine.Get(pid);
 
     public TimeSpan? CpuTime(int pid)
     {

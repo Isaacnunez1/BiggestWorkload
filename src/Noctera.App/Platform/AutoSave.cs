@@ -54,6 +54,16 @@ internal sealed class CrashSampler
         return (apps, system);
     }
 
+    /// <summary>The automatic saves the app itself wrote since <paramref name="since"/>, newest first.</summary>
+    public static IReadOnlyList<Autosave> AutosavesSince(string app, DateTime since)
+    {
+        var places = new RecoveryPlaces(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Path.GetTempPath(),
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonDocuments));
+        return Autosaves.Find(places, DateTime.Now, days: 1)
+            .Where(a => string.Equals(a.App, app, StringComparison.OrdinalIgnoreCase) && a.SavedAt > since).ToList();
+    }
+
     /// <summary>The newest automatic save the app itself left in the last hour (Rhino's AutoSave, ZBrush's QuickSave…).</summary>
     public static string? NewestAutosave(string app)
     {
