@@ -106,6 +106,30 @@ public sealed class DriversViewModel : ObservableObject
     /// <summary>The Studio switch waits while a driver installs, so the kind can't change under it.</summary>
     public bool CanChangeKind => !_installing;
     private bool _installing;
+
+    /// <summary>For the Lobby and the Atelier: whether this world's graphics driver is the newest. Null until NVIDIA has answered.</summary>
+    public (bool? Good, string Text) Readiness
+    {
+        get
+        {
+            if (!IsNvidia) return (null, Gpu is null ? "Not scanned yet" : "Kept current by Windows Update");
+            var kind = NvidiaStudio ? "Studio" : "Game Ready";
+            return (_check, Step) switch
+            {
+                (null, _) => (null, "Asking NVIDIA…"),
+                ({ Problem: not null }, _) => (null, "NVIDIA had no answer"),
+                ({ Latest: { } l }, NvidiaStep.Update) => (false, $"{kind} {l.Version} is out"),
+                ({ Latest: { } l }, NvidiaStep.Switch) => (false, $"Switch to {kind} {l.Version}"),
+                _ => (true, $"{kind} {Installed}, the newest"),
+            };
+        }
+    }
+
+    /// <summary>Asks NVIDIA once, without the Windows Update search the Drivers page also runs.</summary>
+    public void EnsureChecked()
+    {
+        if (!_nvidiaChecked && !_nvidiaBusy && IsNvidia) _ = CheckNvidiaAsync();
+    }
     public ICommand NvidiaUpdateCommand { get; }
     public ICommand NvidiaCheckCommand { get; }
 

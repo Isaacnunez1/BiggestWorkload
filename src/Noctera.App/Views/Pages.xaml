@@ -208,6 +208,214 @@
         </DockPanel>
     </DataTemplate>
 
+    <!-- First launch: "What do you mostly use this PC for?", with a door to each world. On every home page. -->
+    <DataTemplate x:Key="DoorsCard">
+        <Border Style="{StaticResource Card}" Padding="28,24" Margin="0,0,0,26"
+                Visibility="{Binding DataContext.NeedsSide, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}">
+            <StackPanel>
+                <TextBlock Text="WELCOME" Style="{StaticResource Eyebrow}" />
+                <TextBlock FontFamily="{StaticResource Serif}" FontSize="28" Foreground="{StaticResource TextBright}" Margin="0,8,0,0" TextWrapping="Wrap"
+                           Text="What do you mostly use this PC for?" />
+                <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,18" Text="Noctera has two worlds, each with its own tools and its own tune-up. You can step into the other any time from the foot of the sidebar." />
+                <UniformGrid Columns="2">
+                    <Button Command="{Binding DataContext.ChooseSideCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="Gaming"
+                            Style="{StaticResource DoorButton}" Margin="0,0,10,0" AutomationProperties.Name="Gaming door" Tag="M6,8 L18,8 A4,4 0 0 1 22,12 L22,14 A3.5,3.5 0 0 1 15.5,15.5 L14.5,14 L9.5,14 L8.5,15.5 A3.5,3.5 0 0 1 2,14 L2,12 A4,4 0 0 1 6,8 Z M7,10 L7,13 M5.5,11.5 L8.5,11.5 M16,11 L16,11.1 M18,12.5 L18,12.6">
+                        <StackPanel>
+                            <TextBlock Text="The Arena" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{DynamicResource GoldLight}" />
+                            <TextBlock Text="GAMING" Style="{StaticResource Eyebrow}" FontSize="10" Margin="0,2,0,0" />
+                            <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,0" Text="Game mode, game settings, FPS history, ping and Wi-Fi. Game Ready drivers, Quiet Windows." />
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding DataContext.ChooseSideCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="Creative"
+                            Style="{StaticResource DoorButton}" Margin="10,0,0,0" AutomationProperties.Name="Creative door" Tag="M4,20 L4,16 L15,5 L19,9 L8,20 Z M13,7 L17,11 M4,20 L8,20">
+                        <StackPanel>
+                            <TextBlock Text="The Studio" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{DynamicResource GoldLight}" />
+                            <TextBlock Text="CREATIVE" Style="{StaticResource Eyebrow}" FontSize="10" Margin="0,2,0,0" />
+                            <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,0" Text="Work mode, auto-save, crash recovery, storage and duplicates. Studio drivers, clean up." />
+                        </StackPanel>
+                    </Button>
+                </UniformGrid>
+            </StackPanel>
+        </Border>
+    </DataTemplate>
+
+    <!-- Proof, this week and the work mode: the column beside the fixes, on the classic home and the Lobby and Atelier. -->
+    <DataTemplate x:Key="HomeSideCards" DataType="{x:Type vm:OverviewViewModel}">
+        <StackPanel>
+            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Proof" Style="{StaticResource H3}" />
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                            <TextBlock Text="START-UP" Style="{StaticResource Eyebrow}" />
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
+                                <TextBlock Text="{Binding Proof.StartupShort}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
+                            </Viewbox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,14,0">
+                            <TextBlock Text="GB/S" Style="{StaticResource Eyebrow}" />
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
+                                <TextBlock Text="{Binding Proof.MemoryShort}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
+                            </Viewbox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="0">
+                            <TextBlock Text="RENDER" Style="{StaticResource Eyebrow}" />
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
+                                <TextBlock Text="{Binding Proof.RenderShort}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
+                            </Viewbox>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Margin="0,12,0,8" Text="{Binding Proof.CardText}" TextWrapping="Wrap" FontSize="13" LineHeight="19">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{StaticResource Body}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Proof.SuggestAnother}" Value="True"><Setter Property="Foreground" Value="{DynamicResource GoldLight}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Proof.IsRunning}" Value="True"><Setter Property="Foreground" Value="{DynamicResource GoldLight}" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Button Content="TAKE ANOTHER READING" Style="{StaticResource PrimaryButton}" Command="{Binding TakeAnotherCommand}" Margin="0,4,0,10" HorizontalAlignment="Left"
+                            AutomationProperties.Name="Take another reading" Visibility="{Binding Proof.SuggestAnother, Converter={StaticResource Visible}}" />
+                    <Button Content="SEE BEFORE AND AFTER" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="proof" />
+                </StackPanel>
+            </Border>
+
+            <!-- This week: the weekly recap in short, and the picture to share. -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                <StackPanel>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="LAST 7 DAYS" FontSize="10" Foreground="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,5" />
+                        <TextBlock Text="This week" Style="{StaticResource H3}" />
+                    </DockPanel>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.5*" />
+                            <ColumnDefinition Width="1.1*" />
+                            <ColumnDefinition Width="0.9*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,14,0">
+                            <TextBlock Text="PLAY" Style="{StaticResource Eyebrow}" />
+                            <!-- Shrinks a long value ("112 h 30 min") to its column instead of running into the next one. -->
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
+                                <TextBlock Text="{Binding WeekPlay}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
+                            </Viewbox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,14,0">
+                            <TextBlock Text="FREED" Style="{StaticResource Eyebrow}" />
+                            <!-- Shrinks a long value ("112 h 30 min") to its column instead of running into the next one. -->
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
+                                <TextBlock Text="{Binding WeekFreed}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
+                            </Viewbox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="0">
+                            <TextBlock Text="CHANGES" Style="{StaticResource Eyebrow}" />
+                            <!-- Shrinks a long value ("112 h 30 min") to its column instead of running into the next one. -->
+                            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
+                                <TextBlock Text="{Binding WeekChanges}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
+                            </Viewbox>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Style="{StaticResource BodyText}" Margin="0,12,0,8" Text="{Binding WeekText}" />
+                    <Button Content="SHARE MY WEEK" Style="{StaticResource LinkButton}" Command="{Binding ShareWeekCommand}"
+                            AutomationProperties.Name="Share weekly recap" ToolTip="Your week on this PC as a picture, in marble and gold." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                <StackPanel>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" FontSize="10" Foreground="{StaticResource Sage}" VerticalAlignment="Bottom" Margin="0,0,0,5"
+                                   Visibility="{Binding HasWorkModeApp, Converter={StaticResource Visible}}">
+                            <Run Text="{Binding WorkModeBadge, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock Text="{Binding ModeTitle}" Style="{StaticResource H3}" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource BodyText}" Margin="0,10,0,8" Text="{Binding WorkModeText}" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="{Binding ModeLink}" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="mode" />
+                        <Button Content="{Binding SideLink}" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="{Binding SideKey}" Margin="22,0,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Padding="22,16">
+                <DockPanel>
+                    <Path Data="M12,3 L4,6 L4,12 C4,17 7.5,20 12,21 C16.5,20 20,17 20,12 L20,6 Z M9,12 L11,14 L15,10"
+                          Stroke="{DynamicResource Gold}" StrokeThickness="1.3" Width="20" Height="20" Stretch="Uniform" Margin="0,0,14,0" />
+                    <StackPanel>
+                        <TextBlock Text="A restore point is kept before every change." FontSize="12" Foreground="{StaticResource Soft}" TextWrapping="Wrap" />
+                        <Button Content="UNDO CHANGES" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="restore" Margin="0,4,0,0" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </StackPanel>
+    </DataTemplate>
+
+    <!-- The machine's parts, one tile each: on the classic home and below the Lobby's and the Atelier's own cards. -->
+    <DataTemplate x:Key="SpecsSheet" DataType="{x:Type vm:OverviewViewModel}">
+        <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,22" MinHeight="96">
+            <ItemsControl ItemsSource="{Binding Specs}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:SpecItem}">
+                        <Border BorderBrush="{DynamicResource HairlineSoft}" Padding="18,16">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderThickness" Value="1,0,0,0" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsFirst}" Value="True">
+                                            <Setter Property="BorderThickness" Value="0" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <StackPanel>
+                                <DockPanel>
+                                    <!-- Storage: one page per drive; the arrows step back and forth between them. -->
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,-6,-8,-6" Visibility="{Binding CanCycle, Converter={StaticResource Visible}}">
+                                        <Button Command="{Binding PreviousCommand}" AutomationProperties.Name="{Binding PreviousName}" ToolTip="Previous drive" Cursor="Hand" Focusable="False" Template="{StaticResource TileArrow}">
+                                            <Button.Tag><StreamGeometry>M4.5,0 L0,4.5 L4.5,9</StreamGeometry></Button.Tag>
+                                        </Button>
+                                        <TextBlock Text="{Binding PageText}" FontSize="10.5" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="2,0" />
+                                        <Button Command="{Binding NextCommand}" AutomationProperties.Name="{Binding NextName}" ToolTip="Next drive" Cursor="Hand" Focusable="False" Template="{StaticResource TileArrow}">
+                                            <Button.Tag><StreamGeometry>M0,0 L4.5,4.5 L0,9</StreamGeometry></Button.Tag>
+                                        </Button>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Eyebrow}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Serif}" FontWeight="Medium" FontSize="19"
+                                           Foreground="{StaticResource TextBright}" Margin="0,5,0,3" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Note}" FontSize="12" TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource Body}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource Amber}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+    </DataTemplate>
+
     <!-- A tab holding a few pages: a quiet row of links under the tabs (Drivers · Heat check), then the page. -->
     <DataTemplate DataType="{x:Type vm:SubPages}">
         <DockPanel>
@@ -243,6 +451,171 @@
         </DockPanel>
     </DataTemplate>
 
+    <!-- The Lobby (Arena) and the Atelier (Studio): this world first, then its fixes, then the machine. -->
+    <DataTemplate DataType="{x:Type vm:WorldHomeViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <TextBlock Text="{Binding Overview.LastScan}" Style="{StaticResource Eyebrow}" FontSize="11" HorizontalAlignment="Right" Margin="0,0,120,26" />
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource DoorsCard}" Focusable="False" />
+                <Border Background="#14B9C4B0" BorderBrush="#33B9C4B0" BorderThickness="1" CornerRadius="3" Padding="16,10" Margin="0,0,0,16"
+                        Visibility="{Binding Overview.HasMessage, Converter={StaticResource Visible}}">
+                    <TextBlock Text="{Binding Overview.Message}" Foreground="{StaticResource Sage}" TextWrapping="Wrap" />
+                </Border>
+
+                <Grid Margin="0,0,0,26">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Display}">
+                            <Run Text="{Binding Headline, Mode=OneWay}" />
+                            <Run Text="{Binding HeadlineAccent, Mode=OneWay}" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" />
+                        </TextBlock>
+                        <TextBlock Text="{Binding Subline}" FontWeight="Light" FontSize="15" Foreground="{StaticResource Soft}" Margin="0,10,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="24,0,0,0">
+                        <Button Content="HALLMARK" Command="{Binding Overview.PcCardCommand}" Style="{StaticResource OutlineButton}" Margin="0,0,12,0"
+                                AutomationProperties.Name="Share Hallmark" ToolTip="Your PC's Hallmark: its parts and what Noctera proved, stamped in gold, to share." />
+                        <Button Content="REFINE NOW" Command="{Binding Overview.RefineAllCommand}" Style="{StaticResource PrimaryButton}"
+                                ToolTip="Makes every change that can be made automatically. Each one is saved as a restore point first." />
+                    </StackPanel>
+                </Grid>
+
+                <Grid Margin="0,0,0,22">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="22" />
+                        <ColumnDefinition Width="330" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- The Arena: your games. -->
+                    <Border Style="{StaticResource Card}" Visibility="{Binding IsGaming, Converter={StaticResource Visible}}">
+                        <StackPanel>
+                            <TextBlock Text="LAST GAME" Style="{StaticResource Eyebrow}" />
+                            <TextBlock Text="{Binding LastGameTitle}" FontFamily="{StaticResource Serif}" FontSize="28" Foreground="{StaticResource TextBright}" Margin="0,6,0,2" />
+                            <TextBlock Text="{Binding LastGameText}" Style="{StaticResource BodyText}" TextWrapping="Wrap" />
+                            <UniformGrid Columns="2" Margin="0,20,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="FPS GAINED" Style="{StaticResource Eyebrow}" FontSize="10" />
+                                    <TextBlock Text="{Binding GainValue}" FontFamily="{StaticResource Serif}" FontSize="30" Foreground="{DynamicResource GoldLight}" Margin="0,4,0,0" />
+                                    <TextBlock Text="{Binding GainText}" FontSize="12" Foreground="{StaticResource Body}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="PLAYED THIS WEEK" Style="{StaticResource Eyebrow}" FontSize="10" />
+                                    <TextBlock Text="{Binding PlayValue}" FontFamily="{StaticResource Serif}" FontSize="30" Foreground="{DynamicResource GoldLight}" Margin="0,4,0,0" />
+                                    <TextBlock Text="{Binding Overview.WeekText}" FontSize="12" Foreground="{StaticResource Body}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </UniformGrid>
+                            <WrapPanel Margin="0,18,0,0">
+                                <Button Content="GAME REPORTS" Command="{Binding GoCommand}" CommandParameter="reports" Style="{StaticResource LinkButton}" Margin="0,0,20,0" />
+                                <Button Content="FPS HISTORY" Command="{Binding GoCommand}" CommandParameter="fps" Style="{StaticResource LinkButton}" Margin="0,0,20,0" />
+                                <Button Content="GAME SETTINGS" Command="{Binding GoCommand}" CommandParameter="games" Style="{StaticResource LinkButton}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- The Studio: your projects. -->
+                    <Border Style="{StaticResource Card}" Visibility="{Binding IsCreative, Converter={StaticResource Visible}}">
+                        <StackPanel>
+                            <TextBlock Text="YOUR PROJECTS" Style="{StaticResource Eyebrow}" />
+                            <TextBlock Text="{Binding ProjectsText}" Style="{StaticResource BodyText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                            <ItemsControl ItemsSource="{Binding Projects}" Margin="0,12,0,0" Visibility="{Binding HasProjects, Converter={StaticResource Visible}}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:ProjectLine}">
+                                        <DockPanel Margin="0,0,0,8" ToolTip="{Binding Path}">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding When}" FontSize="12" Foreground="{StaticResource Sage}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                            <TextBlock Text="{Binding Name}" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <UniformGrid Columns="2" Margin="0,16,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="COPIES THIS WEEK" Style="{StaticResource Eyebrow}" FontSize="10" />
+                                    <TextBlock Text="{Binding CopiesValue}" FontFamily="{StaticResource Serif}" FontSize="30" Foreground="{DynamicResource GoldLight}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="SPACE FREED" Style="{StaticResource Eyebrow}" FontSize="10" />
+                                    <TextBlock Text="{Binding FreedValue}" FontFamily="{StaticResource Serif}" FontSize="30" Foreground="{DynamicResource GoldLight}" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </UniformGrid>
+                            <WrapPanel Margin="0,18,0,0">
+                                <Button Content="AUTO-SAVE" Command="{Binding GoCommand}" CommandParameter="snapshots" Style="{StaticResource LinkButton}" Margin="0,0,20,0" />
+                                <Button Content="RECOVER" Command="{Binding GoCommand}" CommandParameter="recover" Style="{StaticResource LinkButton}" Margin="0,0,20,0" />
+                                <Button Content="STORAGE" Command="{Binding GoCommand}" CommandParameter="storage" Style="{StaticResource LinkButton}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Ready to play / Ready to create: four checks, each opening where it's fixed. -->
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding ReadyTitle}" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
+                            <ItemsControl ItemsSource="{Binding Ready}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:ReadyItem}">
+                                        <Button Command="{Binding GoCommand}" AutomationProperties.Name="{Binding GoName}" Cursor="Hand" Style="{StaticResource ButtonBase}" Height="Auto" Padding="0"
+                                                HorizontalContentAlignment="Stretch">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="row" Background="Transparent" BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,0,0,1" Padding="0,10">
+                                                        <DockPanel>
+                                                            <Ellipse x:Name="dot" Width="7" Height="7" Fill="{StaticResource Faint}" VerticalAlignment="Top" Margin="0,7,12,0" />
+                                                            <TextBlock DockPanel.Dock="Right" Text="›" FontSize="16" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                                            <StackPanel>
+                                                                <TextBlock x:Name="label" Text="{Binding Label}" FontSize="13.5" Foreground="{StaticResource Text}" />
+                                                                <TextBlock x:Name="status" Text="{Binding Status}" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding IsGood}" Value="True">
+                                                            <Setter TargetName="dot" Property="Fill" Value="{StaticResource Sage}" />
+                                                            <Setter TargetName="status" Property="Foreground" Value="{StaticResource Sage}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsBad}" Value="True">
+                                                            <Setter TargetName="dot" Property="Fill" Value="{StaticResource Amber}" />
+                                                            <Setter TargetName="status" Property="Foreground" Value="{StaticResource Amber}" />
+                                                        </DataTrigger>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="label" Property="Foreground" Value="{DynamicResource GoldLight}" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Only this world's fixes, and the ones that matter in both; beside them proof, this week and the mode. -->
+                <Grid Margin="0,0,0,22">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="22" />
+                        <ColumnDefinition Width="300" />
+                    </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="{Binding FixesTitle}" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource TextBright}" Margin="0,0,0,8" />
+                        <ItemsControl ItemsSource="{Binding Fixes}" ItemTemplate="{StaticResource FindingTemplate}" Visibility="{Binding HasFixes, Converter={StaticResource Visible}}" />
+                        <TextBlock Text="Nothing to fix here. Every refinement for this world is made." Style="{StaticResource BodyText}"
+                                   Visibility="{Binding HasFixes, Converter={StaticResource Hidden}}" />
+                    </StackPanel>
+                </Border>
+                    <ContentControl Grid.Column="2" Content="{Binding Overview}" ContentTemplate="{StaticResource HomeSideCards}" Focusable="False" />
+                </Grid>
+
+                <TextBlock Text="YOUR MACHINE" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
+                <ContentControl Content="{Binding Overview}" ContentTemplate="{StaticResource SpecsSheet}" Focusable="False" />
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vm:OverviewViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
@@ -258,34 +631,8 @@
                     </DockPanel>
                 </Border>
 
-                <!-- First launch: one question, then the sidebar shows that side's tools. Switching later is one click at the top of the sidebar. -->
-                <Border Style="{StaticResource Card}" Padding="28,24" Margin="0,0,0,26"
-                        Visibility="{Binding DataContext.NeedsSide, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}">
-                    <StackPanel>
-                        <TextBlock Text="WELCOME" Style="{StaticResource Eyebrow}" />
-                        <TextBlock FontFamily="{StaticResource Serif}" FontSize="28" Foreground="{StaticResource TextBright}" Margin="0,8,0,0" TextWrapping="Wrap"
-                                   Text="What do you mostly use this PC for?" />
-                        <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,18" Text="Noctera has two worlds, each with its own tools and its own tune-up. You can step into the other any time from the foot of the sidebar." />
-                        <UniformGrid Columns="2">
-                            <Button Command="{Binding DataContext.ChooseSideCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="Gaming"
-                                    Style="{StaticResource DoorButton}" Margin="0,0,10,0" AutomationProperties.Name="Gaming door" Tag="M6,8 L18,8 A4,4 0 0 1 22,12 L22,14 A3.5,3.5 0 0 1 15.5,15.5 L14.5,14 L9.5,14 L8.5,15.5 A3.5,3.5 0 0 1 2,14 L2,12 A4,4 0 0 1 6,8 Z M7,10 L7,13 M5.5,11.5 L8.5,11.5 M16,11 L16,11.1 M18,12.5 L18,12.6">
-                                <StackPanel>
-                                    <TextBlock Text="The Arena" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{DynamicResource GoldLight}" />
-                                    <TextBlock Text="GAMING" Style="{StaticResource Eyebrow}" FontSize="10" Margin="0,2,0,0" />
-                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,0" Text="Game mode, game settings, FPS history, ping and Wi-Fi. Game Ready drivers, Quiet Windows." />
-                                </StackPanel>
-                            </Button>
-                            <Button Command="{Binding DataContext.ChooseSideCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="Creative"
-                                    Style="{StaticResource DoorButton}" Margin="10,0,0,0" AutomationProperties.Name="Creative door" Tag="M4,20 L4,16 L15,5 L19,9 L8,20 Z M13,7 L17,11 M4,20 L8,20">
-                                <StackPanel>
-                                    <TextBlock Text="The Studio" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{DynamicResource GoldLight}" />
-                                    <TextBlock Text="CREATIVE" Style="{StaticResource Eyebrow}" FontSize="10" Margin="0,2,0,0" />
-                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,0" Text="Work mode, auto-save, crash recovery, storage and duplicates. Studio drivers, clean up." />
-                                </StackPanel>
-                            </Button>
-                        </UniformGrid>
-                    </StackPanel>
-                </Border>
+                <!-- First launch: one question, then the sidebar shows that world's tools. -->
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource DoorsCard}" Focusable="False" />
 
                 <!-- December to mid-January: the year, wrapped, to share. -->
                 <Border Background="{DynamicResource GoldWash}" BorderBrush="{DynamicResource Gold}" BorderThickness="1" CornerRadius="4" Padding="20,14" Margin="0,0,0,24"
@@ -323,60 +670,7 @@
                 </Grid>
 
                 <!-- Specification sheet -->
-                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,22" MinHeight="96">
-                    <ItemsControl ItemsSource="{Binding Specs}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <UniformGrid Rows="1" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type vm:SpecItem}">
-                                <Border BorderBrush="{DynamicResource HairlineSoft}" Padding="18,16">
-                                    <Border.Style>
-                                        <Style TargetType="Border">
-                                            <Setter Property="BorderThickness" Value="1,0,0,0" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsFirst}" Value="True">
-                                                    <Setter Property="BorderThickness" Value="0" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Border.Style>
-                                    <StackPanel>
-                                        <DockPanel>
-                                            <!-- Storage: one page per drive; the arrows step back and forth between them. -->
-                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,-6,-8,-6" Visibility="{Binding CanCycle, Converter={StaticResource Visible}}">
-                                                <Button Command="{Binding PreviousCommand}" AutomationProperties.Name="{Binding PreviousName}" ToolTip="Previous drive" Cursor="Hand" Focusable="False" Template="{StaticResource TileArrow}">
-                                                    <Button.Tag><StreamGeometry>M4.5,0 L0,4.5 L4.5,9</StreamGeometry></Button.Tag>
-                                                </Button>
-                                                <TextBlock Text="{Binding PageText}" FontSize="10.5" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="2,0" />
-                                                <Button Command="{Binding NextCommand}" AutomationProperties.Name="{Binding NextName}" ToolTip="Next drive" Cursor="Hand" Focusable="False" Template="{StaticResource TileArrow}">
-                                                    <Button.Tag><StreamGeometry>M0,0 L4.5,4.5 L0,9</StreamGeometry></Button.Tag>
-                                                </Button>
-                                            </StackPanel>
-                                            <TextBlock Text="{Binding Label}" Style="{StaticResource Eyebrow}" VerticalAlignment="Center" />
-                                        </DockPanel>
-                                        <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Serif}" FontWeight="Medium" FontSize="19"
-                                                   Foreground="{StaticResource TextBright}" Margin="0,5,0,3" TextWrapping="Wrap" />
-                                        <TextBlock Text="{Binding Note}" FontSize="12" TextWrapping="Wrap">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Foreground" Value="{StaticResource Body}" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding NeedsAttention}" Value="True">
-                                                            <Setter Property="Foreground" Value="{StaticResource Amber}" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Border>
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SpecsSheet}" Focusable="False" />
 
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -387,121 +681,7 @@
 
                     <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource DoctorCard}" VerticalAlignment="Top" />
 
-                    <StackPanel Grid.Column="2">
-                        <Border Style="{StaticResource Card}" Margin="0,0,0,16">
-                            <StackPanel>
-                                <TextBlock Text="Proof" Style="{StaticResource H3}" />
-                                <Grid Margin="0,12,0,0">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Margin="0,0,14,0">
-                                        <TextBlock Text="START-UP" Style="{StaticResource Eyebrow}" />
-                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
-                                            <TextBlock Text="{Binding Proof.StartupShort}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
-                                        </Viewbox>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Margin="0,0,14,0">
-                                        <TextBlock Text="GB/S" Style="{StaticResource Eyebrow}" />
-                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
-                                            <TextBlock Text="{Binding Proof.MemoryShort}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
-                                        </Viewbox>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" Margin="0">
-                                        <TextBlock Text="RENDER" Style="{StaticResource Eyebrow}" />
-                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
-                                            <TextBlock Text="{Binding Proof.RenderShort}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
-                                        </Viewbox>
-                                    </StackPanel>
-                                </Grid>
-                                <TextBlock Margin="0,12,0,8" Text="{Binding Proof.CardText}" TextWrapping="Wrap" FontSize="13" LineHeight="19">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="{StaticResource Body}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Proof.SuggestAnother}" Value="True"><Setter Property="Foreground" Value="{DynamicResource GoldLight}" /></DataTrigger>
-                                                <DataTrigger Binding="{Binding Proof.IsRunning}" Value="True"><Setter Property="Foreground" Value="{DynamicResource GoldLight}" /></DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <Button Content="TAKE ANOTHER READING" Style="{StaticResource PrimaryButton}" Command="{Binding TakeAnotherCommand}" Margin="0,4,0,10" HorizontalAlignment="Left"
-                                        AutomationProperties.Name="Take another reading" Visibility="{Binding Proof.SuggestAnother, Converter={StaticResource Visible}}" />
-                                <Button Content="SEE BEFORE AND AFTER" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="proof" />
-                            </StackPanel>
-                        </Border>
-
-                        <!-- This week: the weekly recap in short, and the picture to share. -->
-                        <Border Style="{StaticResource Card}" Margin="0,0,0,16">
-                            <StackPanel>
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Text="LAST 7 DAYS" FontSize="10" Foreground="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="0,0,0,5" />
-                                    <TextBlock Text="This week" Style="{StaticResource H3}" />
-                                </DockPanel>
-                                <Grid Margin="0,12,0,0">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="1.5*" />
-                                        <ColumnDefinition Width="1.1*" />
-                                        <ColumnDefinition Width="0.9*" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Margin="0,0,14,0">
-                                        <TextBlock Text="PLAY" Style="{StaticResource Eyebrow}" />
-                                        <!-- Shrinks a long value ("112 h 30 min") to its column instead of running into the next one. -->
-                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
-                                            <TextBlock Text="{Binding WeekPlay}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
-                                        </Viewbox>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Margin="0,0,14,0">
-                                        <TextBlock Text="FREED" Style="{StaticResource Eyebrow}" />
-                                        <!-- Shrinks a long value ("112 h 30 min") to its column instead of running into the next one. -->
-                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
-                                            <TextBlock Text="{Binding WeekFreed}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
-                                        </Viewbox>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" Margin="0">
-                                        <TextBlock Text="CHANGES" Style="{StaticResource Eyebrow}" />
-                                        <!-- Shrinks a long value ("112 h 30 min") to its column instead of running into the next one. -->
-                                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Height="30">
-                                            <TextBlock Text="{Binding WeekChanges}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource TextBright}" />
-                                        </Viewbox>
-                                    </StackPanel>
-                                </Grid>
-                                <TextBlock Style="{StaticResource BodyText}" Margin="0,12,0,8" Text="{Binding WeekText}" />
-                                <Button Content="SHARE MY WEEK" Style="{StaticResource LinkButton}" Command="{Binding ShareWeekCommand}"
-                                        AutomationProperties.Name="Share weekly recap" ToolTip="Your week on this PC as a picture, in marble and gold." />
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource Card}" Margin="0,0,0,16">
-                            <StackPanel>
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" FontSize="10" Foreground="{StaticResource Sage}" VerticalAlignment="Bottom" Margin="0,0,0,5"
-                                               Visibility="{Binding HasWorkModeApp, Converter={StaticResource Visible}}">
-                                        <Run Text="{Binding WorkModeBadge, Mode=OneWay}" />
-                                    </TextBlock>
-                                    <TextBlock Text="{Binding ModeTitle}" Style="{StaticResource H3}" />
-                                </DockPanel>
-                                <TextBlock Style="{StaticResource BodyText}" Margin="0,10,0,8" Text="{Binding WorkModeText}" />
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Content="{Binding ModeLink}" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="mode" />
-                                    <Button Content="{Binding SideLink}" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="{Binding SideKey}" Margin="22,0,0,0" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource Card}" Padding="22,16">
-                            <DockPanel>
-                                <Path Data="M12,3 L4,6 L4,12 C4,17 7.5,20 12,21 C16.5,20 20,17 20,12 L20,6 Z M9,12 L11,14 L15,10"
-                                      Stroke="{DynamicResource Gold}" StrokeThickness="1.3" Width="20" Height="20" Stretch="Uniform" Margin="0,0,14,0" />
-                                <StackPanel>
-                                    <TextBlock Text="A restore point is kept before every change." FontSize="12" Foreground="{StaticResource Soft}" TextWrapping="Wrap" />
-                                    <Button Content="UNDO CHANGES" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="restore" Margin="0,4,0,0" />
-                                </StackPanel>
-                            </DockPanel>
-                        </Border>
-                    </StackPanel>
+                    <ContentControl Grid.Column="2" Content="{Binding}" ContentTemplate="{StaticResource HomeSideCards}" Focusable="False" />
                 </Grid>
             </StackPanel>
         </ScrollViewer>

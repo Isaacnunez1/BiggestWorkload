@@ -57,8 +57,10 @@ public sealed class MainViewModel : ObservableObject
 
         // Two worlds: the Arena (gaming) and the Studio (creative). Each has its own home, its own tools and its own
         // Tune-up; nothing on screen is shared but Suggestions and Settings. Switching is a step at the foot of the sidebar.
-        Add("lobby", Overview);
-        Add("atelier", Overview);
+        Lobby = new WorldHomeViewModel(true, services, Overview, Drivers, Ping, Navigate);
+        Atelier = new WorldHomeViewModel(false, services, Overview, Drivers, Ping, Navigate);
+        Add("lobby", WorldHomes ? Lobby : Overview);
+        Add("atelier", WorldHomes ? Atelier : Overview);
         Add("play", new SectionPage("play",
         [
             Tab("gamemode", "Game mode", GameMode),
@@ -162,6 +164,14 @@ public sealed class MainViewModel : ObservableObject
                 }
             }
     }
+
+    /// <summary>
+    /// The Lobby and the Atelier, each leading with its own world. False brings back the home page as it was before
+    /// (one page for both worlds, "Your machine, refined."), which is kept as it was.
+    /// </summary>
+    public const bool WorldHomes = true;
+    public WorldHomeViewModel Lobby { get; }
+    public WorldHomeViewModel Atelier { get; }
 
     public AppServices Services { get; }
     public OverviewViewModel Overview { get; }
@@ -288,6 +298,7 @@ public sealed class MainViewModel : ObservableObject
         if (shown is CleanupViewModel c) _ = c.OpenAsync();
         if (shown is WorkModesViewModel w) w.Open();
         if (shown is OverviewViewModel) Overview.ShowSide(IsGaming);
+        if (shown is WorldHomeViewModel home) { Overview.ShowSide(IsGaming); _ = Proof.CheckChangesAsync(); home.Refresh(); }
         if (shown is SnapshotsViewModel sn) sn.Open();
         if (shown is StartupAppsViewModel st) st.Open();
         if (shown is QuietWindowsViewModel qw) qw.Open();

@@ -190,11 +190,18 @@ Click-Button $root 'Gaming door'
 Start-Sleep -Seconds 1
 Expect-Shown $root 'Play'
 Save-Shot $p 'home-gaming'
+# Each world's home leads with its own world: the Lobby with games, the Atelier with projects.
+Expect-Text $root 'READY TO PLAY'
+Expect-Text $root 'Fixes for games'
+Expect-Text $root 'LAST GAME'
 Switch-To $root 'Creative'
 Start-Sleep -Seconds 1
 Expect-Shown $root 'Create'
 Expect-Hidden $root 'Play'
 Save-Shot $p 'home-creative'
+Expect-Text $root 'READY TO CREATE'
+Expect-Text $root 'Fixes for your work'
+Expect-Text $root 'Pavilion facade.3dm'
 Switch-To $root 'Gaming'
 Start-Sleep -Milliseconds 500
 Go-Tool $root 'Drivers'

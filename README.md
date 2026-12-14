@@ -6,11 +6,13 @@ Noctera has two worlds: the **Arena** (gaming) and the **Studio** (creative). Ea
 
 | World | Section | Tabs |
 | --- | --- | --- |
-| Arena | Lobby | Your games at a glance: specs, fixes waiting, before-and-after, this week, Game mode, undo · Hallmark |
+| Arena | Lobby | Ready to play (Game mode, Game Ready driver, temperature, ping) · last game, FPS gained, hours played · fixes for games only · proof, this week, Game mode · your machine · Hallmark |
 | Arena | Play | Game mode · Game settings · Game reports · FPS history |
 | Arena | Network | Ping check · Wi-Fi |
 | Arena | Tune-up | Refine (Fixes · Start-up apps · Quiet Windows) · Health (Drivers · Heat check) · History (Before and after · Undo changes) |
-| Studio | Atelier | Your work at a glance: the same, with Work mode · Hallmark |
+| Studio | Atelier | Ready to create (Work mode, Studio driver, temperature, drive space) · your auto-saved projects and their last copy, copies this week, space freed · fixes for creative work only · proof, this week, Work mode · your machine · Hallmark |
+
+The home page from before the Lobby and Atelier (one page for both worlds) is kept: `MainViewModel.WorldHomes = false` brings it back, and the branch `claude/classic-home` holds the app as it was.
 | Studio | Create | Work mode · Your projects (auto-save, snapshots) · Recover |
 | Studio | Files | Storage · Duplicates |
 | Studio | Tune-up | Refine (Fixes · Clean up · Start-up apps) · Health (Drivers · Heat check) · History (Before and after · Undo changes) |

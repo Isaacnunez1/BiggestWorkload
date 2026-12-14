@@ -143,6 +143,9 @@ public sealed class OverviewViewModel : ObservableObject
 
     // This week, for the Home card.
     private Noctera.Core.Recap.WeeklyRecap? _week;
+    public Noctera.Core.Recap.WeeklyRecap? Week => _week;
+    /// <summary>Raised when the week's figures are read again, for the Lobby and the Atelier.</summary>
+    public event Action? WeekChanged;
     public string WeekPlay => _week is { PlayTime.TotalMinutes: >= 1 } w ? Format.Duration(w.PlayTime) : "–";
     public string WeekFreed => _week is { BytesFreed: > 0 } w ? Format.Bytes(w.BytesFreed) : "–";
     public string WeekChanges => _week?.Changes.ToString() ?? "–";
@@ -152,6 +155,7 @@ public sealed class OverviewViewModel : ObservableObject
     {
         try { _week = await Platform.Recaps.BuildAsync(_services); }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { return; }
+        WeekChanged?.Invoke();
         Raise(nameof(WeekPlay));
         Raise(nameof(WeekFreed));
         Raise(nameof(WeekChanges));
