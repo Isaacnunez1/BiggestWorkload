@@ -17,6 +17,7 @@ public static class Win {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
     public struct RECT { public int Left, Top, Right, Bottom; }
 }
 "@
@@ -39,6 +40,21 @@ function Save-Window([IntPtr] $hwnd, [string] $name) {
 }
 
 function Save-Shot([System.Diagnostics.Process] $p, [string] $name) { Save-Window $p.MainWindowHandle $name }
+
+# For the download page: nudge the window's size and back first, so WPF draws every part of it afresh.
+# PrintWindow can otherwise hand back parts of an earlier frame (a sidebar from another world) after many page changes.
+function Save-Fresh([System.Diagnostics.Process] $p, [string] $name) {
+    $h = $p.MainWindowHandle
+    $r = New-Object Win+RECT
+    [Win]::GetWindowRect($h, [ref] $r) | Out-Null
+    $w = $r.Right - $r.Left; $ht = $r.Bottom - $r.Top
+    # 0x0002 no move, 0x0004 no z-order, 0x0010 no activate
+    [Win]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, $w + 1, $ht, 0x16) | Out-Null
+    Start-Sleep -Milliseconds 400
+    [Win]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, $w, $ht, 0x16) | Out-Null
+    Start-Sleep -Milliseconds 900
+    Save-Window $h $name
+}
 
 # A window of Noctera's other than the main one (the Hallmark), found by its title.
 function Find-Window([string] $title) {
@@ -646,22 +662,29 @@ Save-Shot $p 'settings-english-again'
 # Pictures for the download page: the same tour in English and in Spanish, from the top of each page.
 function Site-Tour([string] $suffix) {
     $pics = Join-Path $env:TEMP "Noctera-demo-$($p.Id)\Pictures"
-    Click-Button $root 'Tune-up'; Start-Sleep -Seconds 1
+    # Each world's home: the Lobby (also the page's first picture) and the Atelier.
+    Switch-To $root 'Gaming'; Click-Button $root 'Tune-up'; Start-Sleep -Seconds 1
     Go-Home $root; Start-Sleep -Seconds 3
-    Save-Shot $p "site-home$suffix"
+    Save-Fresh $p "site-home$suffix"
+    Switch-To $root 'Creative'; Start-Sleep -Seconds 1
+    Go-Home $root; Start-Sleep -Seconds 3
+    Save-Fresh $p "site-atelier$suffix"
+    Go $root 'Create' 'Your projects'; Start-Sleep -Seconds 2
+    Show-Element $root 'Crash guard switch'; Start-Sleep -Seconds 1
+    Save-Fresh $p "site-auto-save$suffix"
     foreach ($place in @(@('Create', 'Work mode', 'work-mode'), @('Your PC', 'Quiet Windows', 'quiet-windows'),
                          @('Your PC', 'Heat check', 'heat-check'), @('Create', 'Your projects', 'snapshots'),
                          @('Play', 'Game settings', 'game-settings'), @('Your PC', 'Start-up apps', 'startup-apps'),
                          @('Your PC', 'Fixes', 'fixes'))) {
         Go $root $place[0] $place[1]
         Start-Sleep -Seconds 2
-        Save-Shot $p "site-$($place[2])$suffix"
+        Save-Fresh $p "site-$($place[2])$suffix"
     }
     Go $root 'Play' 'Game reports'
     Start-Sleep -Seconds 1
     Toggle-Box $root 'FPS overlay'
     Start-Sleep -Seconds 2
-    Save-Shot $p "site-game-reports$suffix"
+    Save-Fresh $p "site-game-reports$suffix"
     Toggle-Box $root 'FPS overlay'
     foreach ($kind in @(@('Hallmark', 'Share Hallmark', 'pc-card'), @('Weekly recap', 'Share weekly recap', 'weekly-recap'))) {
         Go-Home $root; Start-Sleep -Seconds 1
