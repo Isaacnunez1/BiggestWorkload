@@ -126,7 +126,10 @@ public sealed class SnapshotsViewModel : ObservableObject
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Error = "Could not add the plug-in to Rhino: " + e.Message;
+            // Rhino keeps the plug-in it is running locked, so an update needs Rhino closed.
+            Error = System.Diagnostics.Process.GetProcessesByName("Rhino").Length > 0
+                ? "Rhino is using the plug-in right now. Close Rhino, then click this again."
+                : "Could not add the plug-in to Rhino: " + e.Message;
         }
         RefreshRhino();
     }

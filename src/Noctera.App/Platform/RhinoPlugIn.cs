@@ -11,7 +11,7 @@ namespace Noctera.App.Platform;
 /// </summary>
 public static class RhinoPlugIn
 {
-    public const string Version = "1.1.0";
+    public const string Version = "1.2.1";
     private static string Roaming => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
     /// <summary>The Rhino versions installed on this PC, e.g. "7.0", "8.0".</summary>

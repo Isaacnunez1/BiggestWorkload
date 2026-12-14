@@ -1694,7 +1694,9 @@
   "No changes since {0} at {1}. The next change is copied on your timer.": "Sin cambios desde {0} a las {1}. El próximo cambio se copia según tu temporizador.",
   "No changes since {0} at {1}. Copied again after you save it.": "Sin cambios desde {0} a las {1}. Se copia de nuevo después de que lo guardes.",
   "Saved since {0}: copied again within {1}.": "Guardado desde {0}: se copia de nuevo en menos de {1}.",
-  "Last copy {0} at {1}": "Última copia {0} a las {1}"
+  "Last copy {0} at {1}": "Última copia {0} a las {1}",
+  "Rhino plug-in 1.2.1: if the plug-in that set itself up had turned Rhino's own AutoSave off, Update turns it back on. Close Rhino before you click Update.": "Complemento de Rhino 1.2.1: si el complemento que se instaló solo había desactivado el AutoSave propio de Rhino, Actualizar lo vuelve a activar. Cierra Rhino antes de hacer clic en Actualizar.",
+  "Rhino is using the plug-in right now. Close Rhino, then click this again.": "Rhino está usando el complemento ahora mismo. Cierra Rhino y vuelve a hacer clic aquí."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",

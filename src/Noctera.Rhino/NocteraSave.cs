@@ -107,6 +107,24 @@ namespace NocteraSave
             _poll = new System.Threading.Timer(_ => { foreach (var f in SafeFiles(Requests, "*.txt")) Enqueue(f); }, null, 3000, 3000);
             WriteBeat();
             RhinoApp.WriteLine("Noctera Save is on: copies of your work go to Noctera (Create › Your projects).");
+            RestoreRhinoAutoSave();
+        }
+
+        /// <summary>
+        /// Plug-in 1.2.0 turned Rhino's own AutoSave off and left a note saying so. That is undone here: Rhino's AutoSave
+        /// is the person's to set, so it goes back on as it was.
+        /// </summary>
+        private static void RestoreRhinoAutoSave()
+        {
+            try
+            {
+                var marker = Path.Combine(Folder, "rhino-autosave-was-on.txt");
+                if (!File.Exists(marker)) return;
+                Rhino.ApplicationSettings.FileSettings.AutoSaveEnabled = true;
+                File.Delete(marker);
+                RhinoApp.WriteLine("Noctera Save: Rhino's AutoSave is back on, as it was.");
+            }
+            catch (Exception e) { RhinoApp.WriteLine("Noctera Save: could not turn Rhino's AutoSave back on: " + e.Message); }
         }
 
         public static void Stop()
