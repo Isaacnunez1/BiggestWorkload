@@ -125,7 +125,9 @@ public sealed class OverviewViewModel : ObservableObject
     public ICommand ShareWeekCommand { get; }
     public ICommand WrappedCommand { get; }
     /// <summary>The year Wrapped is for: shown from 1 December to 15 January, and always in the demo.</summary>
-    private int? WrappedYear => Noctera.Core.Recap.Wrapped.SeasonYear(DateTime.Today) ?? (_services.IsDemo ? DateTime.Today.Year : null);
+    /// <summary>Wrapped is switched off for now (it felt out of place); the code stays for a better version later.</summary>
+    public const bool WrappedOn = false;
+    private int? WrappedYear => !WrappedOn ? null : Noctera.Core.Recap.Wrapped.SeasonYear(DateTime.Today) ?? (_services.IsDemo ? DateTime.Today.Year : null);
     public bool HasWrapped => WrappedYear is not null;
     public string WrappedText => WrappedYear is { } y ? string.Format(Noctera.Core.Localization.Translator.T("{0} WRAPPED"), y) : "";
 

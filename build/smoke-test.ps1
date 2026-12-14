@@ -226,6 +226,9 @@ Click-Button $root 'Home'
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-with-proof'
 
+# Noctera Wrapped is switched off for now: Home shows no Wrapped banner.
+Expect-Hidden $root 'Noctera Wrapped'
+<#
 # Noctera Wrapped (always offered in the demo, with a sample year): both pictures saved, for a look in the screenshots.
 Expect-Text $root 'NOCTERA WRAPPED'
 Click-Button $root 'Noctera Wrapped'
@@ -237,6 +240,7 @@ $wpics = Join-Path $env:TEMP "Noctera-demo-$($p.Id)\Pictures"
 Copy-Item (Get-ChildItem $wpics -Filter 'Noctera Wrapped * story.png' | Select-Object -First 1).FullName (Join-Path $Out 'wrapped-story.png')
 Copy-Item (Get-ChildItem $wpics -Filter 'Noctera Wrapped ????.png' | Select-Object -First 1).FullName (Join-Path $Out 'wrapped-wide.png')
 Click-Button $ww 'Close Wrapped'
+#>
 Start-Sleep -Seconds 1
 
 # Weekly tune-up: switched on (in the demo the sample PC is rendering, so it waits for a quiet moment).
