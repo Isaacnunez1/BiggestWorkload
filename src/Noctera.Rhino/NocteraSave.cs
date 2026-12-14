@@ -194,7 +194,7 @@ namespace NocteraSave
             _watcher.Renamed += (s, e) => Enqueue(e.FullPath);
             _poll = new System.Threading.Timer(_ => { foreach (var f in SafeFiles(Requests, "*.txt")) Enqueue(f); }, null, 3000, 3000);
             WriteBeat();
-            RhinoApp.WriteLine("Noctera Save is on: copies of your work go to Noctera (Create › Your projects).");
+            RhinoApp.WriteLine("Noctera Save is on: copies of your work go to Noctera (Create › Auto-save).");
             RestoreRhinoAutoSave();
         }
 

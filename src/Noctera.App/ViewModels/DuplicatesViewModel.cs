@@ -42,7 +42,7 @@ public sealed class DuplicatesViewModel : ObservableObject
     {
         foreach (var (_, folder) in Places) yield return Environment.GetFolderPath(folder);
         yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-        // Project folders chosen in Your projects, on this PC's own drives (network shares would be slow to read whole).
+        // Project folders chosen in Auto-save, on this PC's own drives (network shares would be slow to read whole).
         foreach (var f in _snapshots.Settings.Folders.Where(f => !f.StartsWith(@"\\", StringComparison.Ordinal))) yield return f;
     }
 

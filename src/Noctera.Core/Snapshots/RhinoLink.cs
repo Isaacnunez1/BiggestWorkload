@@ -121,7 +121,7 @@ public static class RhinoLink
 
     /// <summary>
     /// The file a copy belongs to. A model that was never saved has no path: its copies are kept under
-    /// "Rhino (not saved yet)" in the snapshot folder, by name, so they still show in Your projects.
+    /// "Rhino (not saved yet)" in the snapshot folder, by name, so they still show in Auto-save.
     /// </summary>
     public static string SourceFor(Copy copy, string snapshotRoot) =>
         copy.Source.Length > 0 ? copy.Source : NotSaved(snapshotRoot, copy.Name);

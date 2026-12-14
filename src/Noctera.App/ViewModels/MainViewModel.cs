@@ -45,7 +45,6 @@ public sealed class MainViewModel : ObservableObject
         Storage = new StorageViewModel(services.IsDemo);
         Duplicates = new DuplicatesViewModel(services.IsDemo, services.Snapshots);
         SharedDrives = new SharedDrivesViewModel(services.IsDemo, services.Snapshots);
-        Recover = new RecoverViewModel(services.IsDemo, System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"Noctera-demo-{Environment.ProcessId}", "Recover"));
         Proof = new ProofViewModel(services, () => Overview.Profile);
         Suggestions = new SuggestionsViewModel(
             new Noctera.Core.Suggestions.SuggestionOutbox(services.IsDemo
@@ -84,8 +83,7 @@ public sealed class MainViewModel : ObservableObject
         Add("create", new SectionPage("create",
         [
             Tab("workmodes", "Work mode", WorkModes),
-            Tab("snapshots", "Your projects", Snapshots),
-            Tab("recover", "Recover", Recover),
+            Tab("snapshots", "Auto-save", Snapshots),
         ]));
         Add("files", new SectionPage("files",
         [
@@ -111,7 +109,7 @@ public sealed class MainViewModel : ObservableObject
             new("network", "Network", "Ping and Wi-Fi, for online games", "M2,9.5 A15,15 0 0 1 22,9.5 M5.2,13 A10.5,10.5 0 0 1 18.8,13 M8.4,16.5 A5.5,5.5 0 0 1 15.6,16.5 M12,20 L12,20.1", Side.Gaming),
             new("arena-tune", "Tune-up", "Fixes, drivers, heat, history", tune, Side.Gaming),
             new("atelier", "Atelier", "Your work at a glance", home, Side.Creative),
-            new("create", "Create", "Work mode, your projects, recover", "M4,20 L4,16 L15,5 L19,9 L8,20 Z M13,7 L17,11 M4,20 L8,20", Side.Creative),
+            new("create", "Create", "Work mode, auto-save", "M4,20 L4,16 L15,5 L19,9 L8,20 Z M13,7 L17,11 M4,20 L8,20", Side.Creative),
             new("files", "Files", "Storage and duplicates", "M3,6 L10,6 L12,8 L21,8 L21,19 L3,19 Z", Side.Creative),
             new("studio-tune", "Tune-up", "Clean up, drivers, heat, history", tune, Side.Creative),
         ];
@@ -198,7 +196,6 @@ public sealed class MainViewModel : ObservableObject
     public TuneUpViewModel TuneUp { get; }
     public GameReportsViewModel Reports { get; }
     public FpsHistoryViewModel FpsHistory { get; }
-    public RecoverViewModel Recover { get; }
     public SharedDrivesViewModel SharedDrives { get; }
     public StorageViewModel Storage { get; }
     public DuplicatesViewModel Duplicates { get; }
@@ -316,7 +313,6 @@ public sealed class MainViewModel : ObservableObject
         if (shown is GamesViewModel g) g.Open(); else Games.Leave();
         if (shown is GameReportsViewModel gr) gr.Refresh();
         if (shown is FpsHistoryViewModel fh) _ = fh.LoadAsync();
-        if (shown is RecoverViewModel rv) _ = rv.LoadAsync();
         if (shown is SharedDrivesViewModel sd) _ = sd.CheckAsync();
         if (shown is HeatViewModel h) h.Open(); else Heat.Leave();
         CurrentKey = where.Section;

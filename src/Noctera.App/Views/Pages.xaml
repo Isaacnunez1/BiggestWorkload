@@ -554,7 +554,6 @@
                             </UniformGrid>
                             <WrapPanel Margin="0,18,0,0">
                                 <Button Content="AUTO-SAVE" Command="{Binding GoCommand}" CommandParameter="snapshots" Style="{StaticResource LinkButton}" Margin="0,0,20,0" />
-                                <Button Content="RECOVER" Command="{Binding GoCommand}" CommandParameter="recover" Style="{StaticResource LinkButton}" Margin="0,0,20,0" />
                                 <Button Content="STORAGE" Command="{Binding GoCommand}" CommandParameter="storage" Style="{StaticResource LinkButton}" />
                             </WrapPanel>
                         </StackPanel>
@@ -1147,46 +1146,6 @@
 
                 <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,16,16,0" Foreground="{StaticResource Muted}"
                            Text="Only real measurements from this PC, never estimates. The first reading is taken automatically the first time Noctera opens. Game frame rates are in Play › Game reports." />
-            </StackPanel>
-        </ScrollViewer>
-    </DataTemplate>
-
-    <DataTemplate DataType="{x:Type vm:RecoverViewModel}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-            <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Recover" /> <Run Text="after a crash" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
-                <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="680" HorizontalAlignment="Left"
-                           Text="Rhino, ZBrush, Blender, Photoshop and Illustrator save your work by themselves every few minutes. Here are those saves, so a crash costs minutes, not hours." />
-                <DockPanel Margin="0,0,0,16">
-                    <Button DockPanel.Dock="Right" Content="LOOK AGAIN" Style="{StaticResource SmallOutline}" Command="{Binding RefreshCommand}" AutomationProperties.Name="Look again for autosaves" />
-                    <TextBlock Text="{Binding Summary}" Style="{StaticResource BodyText}" VerticalAlignment="Center" Margin="0,0,24,0" />
-                </DockPanel>
-                <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="{x:Type vm:AutosaveItem}">
-                            <Border Style="{StaticResource Card}" Padding="22,16" Margin="0,0,0,12">
-                                <StackPanel>
-                                    <DockPanel>
-                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Button Content="OPEN" Style="{StaticResource SmallPrimary}" Command="{Binding OpenCommand}" AutomationProperties.Name="{Binding OpenName}" />
-                                            <Button Content="KEEP A COPY" Style="{StaticResource SmallOutline}" Margin="10,0,0,0" Command="{Binding KeepCommand}" AutomationProperties.Name="{Binding KeepName}" />
-                                            <Button Content="SHOW" Style="{StaticResource SmallOutline}" Margin="10,0,0,0" Command="{Binding ShowCommand}" />
-                                        </StackPanel>
-                                        <StackPanel Margin="0,0,20,0">
-                                            <TextBlock FontFamily="{StaticResource Serif}" FontSize="19" Foreground="{StaticResource TextBright}" TextTrimming="CharacterEllipsis">
-                                                <Run Text="{Binding Name, Mode=OneWay}" /><Run Text="  ·  " Foreground="{StaticResource Muted}" /><Run Text="{Binding App, Mode=OneWay}" Foreground="{DynamicResource GoldLight}" />
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding When}" FontSize="12" Foreground="{StaticResource Sage}" Margin="0,4,0,0" />
-                                            <TextBlock Text="{Binding Folder}" FontSize="11" Foreground="{StaticResource Faint}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
-                                    </DockPanel>
-                                    <TextBlock Text="{Binding Message}" Foreground="{DynamicResource GoldLight}" Margin="0,8,0,0" TextWrapping="Wrap"
-                                               Visibility="{Binding HasMessage, Converter={StaticResource Visible}}" />
-                                </StackPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

@@ -353,13 +353,6 @@ Click-Button $root 'Turn on frame-rate measurement'
 Start-Sleep -Seconds 1
 Save-Shot $p 'game-reports-fps-on'
 
-# Recover: the sample autosaves, newest first; keep a copy of one.
-Go $root 'Create' 'Recover'
-Start-Sleep -Seconds 2
-Click-Button $root 'Keep a copy of Pavilion facade.3dm'
-Start-Sleep -Seconds 1
-Save-Shot $p 'recover'
-
 # Two work modes, both automatic. Game mode (Gaming side) waits for a game; Work mode (Creative side) has already
 # started for the sample PC's open creative app, with no question asked.
 Go $root 'Play' 'Game mode'
@@ -399,7 +392,9 @@ Go-Home $root
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-work-mode-active'
 
-Go $root 'Create' 'Your projects'
+Go $root 'Create' 'Auto-save'
+# Recover is gone: crash backups live in Auto-save.
+Expect-Hidden $root 'Recover'
 Start-Sleep -Seconds 1
 Click-Button $root 'Show copies of Pavilion facade.3dm'
 Start-Sleep -Seconds 1
@@ -723,11 +718,11 @@ function Site-Tour([string] $suffix) {
     Go-Home $root; Start-Sleep -Seconds 3
     Save-Fresh $p "site-atelier$suffix"
     if ($suffix -eq '-es') { Expect-Contains $root 'Siguiente: Controlador Studio' }
-    Go $root 'Create' 'Your projects'; Start-Sleep -Seconds 2
+    Go $root 'Create' 'Auto-save'; Start-Sleep -Seconds 2
     Show-Element $root 'Files I have open switch'; Start-Sleep -Seconds 1
     Save-Fresh $p "site-auto-save$suffix"
     foreach ($place in @(@('Create', 'Work mode', 'work-mode'), @('Your PC', 'Quiet Windows', 'quiet-windows'),
-                         @('Your PC', 'Heat check', 'heat-check'), @('Create', 'Your projects', 'snapshots'),
+                         @('Your PC', 'Heat check', 'heat-check'), @('Create', 'Auto-save', 'snapshots'),
                          @('Play', 'Game settings', 'game-settings'), @('Your PC', 'Start-up apps', 'startup-apps'),
                          @('Your PC', 'Fixes', 'fixes'))) {
         Go $root $place[0] $place[1]
@@ -759,7 +754,7 @@ Click-Button $root 'Español'; Start-Sleep -Seconds 1
 Site-Tour '-es'
 # The rest of the app in Spanish, to check nothing is left in English.
 foreach ($place in @(@('Your PC', 'Clean up', 'clean-up'), @('Your PC', 'Before and after', 'before-after'),
-                     @('Create', 'Recover', 'recover'), @('Files', 'Storage', 'storage'), @('Your PC', 'Undo changes', 'undo'),
+                     @('Files', 'Storage', 'storage'), @('Your PC', 'Undo changes', 'undo'),
                      @('Your PC', 'Drivers', 'drivers'), @('Play', 'FPS history', 'fps-history'), @('Files', 'Duplicates', 'duplicates'),
                      @('Network', 'Ping check', 'ping-check'), @('Network', 'Wi-Fi', 'wifi'))) {
     Go $root $place[0] $place[1]
