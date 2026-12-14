@@ -34,6 +34,9 @@ public sealed class SnapshotsViewModel : ObservableObject
     private SnapshotSettings S => _service.Settings;
 
     public ObservableCollection<SnapshotFileItem> Files { get; } = [];
+    /// <summary>Rhino crash backups, kept apart from the auto-save copies.</summary>
+    public ObservableCollection<SnapshotFileItem> CrashFiles { get; } = [];
+    public bool HasCrashFiles => CrashFiles.Count > 0;
     public bool HasFiles => Files.Count > 0;
     public string RootText => _demo ? @"C:\Users\you\AppData\Local\Noctera\Snapshots" : _service.Store.Root;
     public string BudgetText => $"{S.BudgetGb} GB";
@@ -68,15 +71,22 @@ public sealed class SnapshotsViewModel : ObservableObject
         : AutoFiles.Count == 0
             ? "Turn on Files I have open, or add the files you're working on. Noctera copies them on a timer, like Rhino's AutoSave, and skips a copy when nothing changed."
             : $"{Format.Count(AutoFiles.Count)} {(AutoFiles.Count == 1 ? "file is" : "files are")} copied every {IntervalText(IntervalMinutes)} while {(AutoFiles.Count == 1 ? "it changes" : "they change")}.";
-    public string GuardText => _service.LastGuard is { } g ? "Last copy: " + g : "Nothing unusual so far.";
+    public string GuardText => _service.LastGuard is { } g ? "Last backup: " + g : "Nothing unusual so far.";
     public ICommand AddFilesCommand { get; }
 
     // The Rhino plug-in: copies unsaved work, and keeps a copy before heavy commands.
     private IReadOnlyList<string> _rhinos = [];
+    private bool _rhinoRunning;
+
+    /// <summary>A Rhino model never saved: its copies are listed from "Rhino (not saved yet)" in the copies folder.</summary>
+    private bool IsNotSaved(string? path) =>
+        path is not null && path.StartsWith(Path.Combine(_service.Store.Root, "Rhino (not saved yet)"), StringComparison.OrdinalIgnoreCase);
     private bool _rhinoAdded;
     public bool HasRhino => _rhinos.Count > 0;
     public bool CanAddToRhino => HasRhino && !_rhinoAdded && (_demo || RhinoPlugIn.IsCarried);
-    public string RhinoTitle => _rhinoAdded ? "Rhino plug-in" : "Save unsaved Rhino work too";
+    private bool _rhinoOlder;
+    public string RhinoTitle => _rhinoAdded ? "Rhino plug-in" : _rhinoOlder ? "Update the Rhino plug-in" : "Save unsaved Rhino work too";
+    public string AddToRhinoText => _rhinoOlder ? "UPDATE" : "ADD TO RHINO";
     public string RhinoText { get; private set; } = "";
     public ICommand AddToRhinoCommand { get; }
 
@@ -91,15 +101,18 @@ public sealed class SnapshotsViewModel : ObservableObject
     {
         _rhinos = _demo ? ["7.0", "8.0"] : RhinoPlugIn.RhinoVersions();
         var running = _service.RhinoRunning();
+        _rhinoRunning = running.Count > 0;
         _rhinoAdded = _demo ? _service.DemoRhinoAdded : _rhinos.Count > 0 && _rhinos.All(RhinoPlugIn.IsInstalled);
-        var heavy = "Noctera also copies the open model, unsaved work included, and keeps a copy just before heavy commands like Booleans, Make2D and meshing.";
+        _rhinoOlder = !_demo && !_rhinoAdded && _rhinos.Any(RhinoPlugIn.HasOlder);
+        var heavy = "It copies every open model, unsaved work and new models included, and saves a crash backup just before heavy commands like Booleans, Make2D and meshing.";
         RhinoText = !HasRhino ? ""
             : running.FirstOrDefault() is { } r ? $"Connected to Rhino {r.Rhino}. {heavy}"
             : _rhinoAdded && System.Diagnostics.Process.GetProcessesByName("Rhino").Length > 0 ? "Added. Close Rhino and open it again to finish."
             : _rhinoAdded ? $"Added to Rhino {Versions(_rhinos)}. It starts with Rhino. {heavy}"
+            : _rhinoOlder ? "A newer plug-in is ready: it copies models you haven't saved yet, even new ones, and numbers each copy. Click Update, then close Rhino and open it again."
             : !_demo && !RhinoPlugIn.IsCarried ? "This copy of Noctera was built without the Rhino plug-in."
-            : $"A small plug-in for Rhino {Versions(_rhinos)} lets Noctera copy work you haven't saved yet, and keep a copy just before heavy commands like Booleans and Make2D. Rhino's Package Manager can remove it.";
-        foreach (var n in new[] { nameof(HasRhino), nameof(CanAddToRhino), nameof(RhinoTitle), nameof(RhinoText) }) Raise(n);
+            : $"A small plug-in for Rhino {Versions(_rhinos)} lets Noctera copy work you haven't saved yet, even a new model that has no name, and save a crash backup just before heavy commands like Booleans and Make2D. Rhino's Package Manager can remove it.";
+        foreach (var n in new[] { nameof(HasRhino), nameof(CanAddToRhino), nameof(RhinoTitle), nameof(RhinoText), nameof(AddToRhinoText) }) Raise(n);
     }
 
     private void AddToRhino()
@@ -141,19 +154,23 @@ public sealed class SnapshotsViewModel : ObservableObject
         foreach (var o in _service.OpenNow)
         {
             var skipped = o.Path is { } p && S.AutoSaveSkipped.Contains(p, StringComparer.OrdinalIgnoreCase);
+            var byPlugIn = o.App == "Rhino" && (_rhinoRunning || _demo);
             var status = o.Path is null ? "Save it once and Noctera finds where it is."
                 : skipped ? "Skipped. Not copied while it's open."
                 : kept.TryGetValue(o.Path, out var k) && k.Versions.Count > 0 ? $"Copied {Format.Ago(k.Versions[0].TakenAt)}"
+                : byPlugIn ? "Copied once you change it"
                 : "First copy in a moment";
-            OpenFiles.Add(new OpenFileItem(o, status, skipped, () => Skip(o, !skipped)));
+            OpenFiles.Add(new OpenFileItem(o, status, skipped, IsNotSaved(o.Path), () => Skip(o, !skipped)));
         }
         Files.Clear();
-        foreach (var f in files) Files.Add(new SnapshotFileItem(f, Restore, Forget, _demo));
+        foreach (var f in files) Files.Add(new SnapshotFileItem(f, Restore, Forget, _demo, IsNotSaved(f.Source)));
+        CrashFiles.Clear();
+        foreach (var f in _service.CrashStore.List()) CrashFiles.Add(new SnapshotFileItem(f, Restore, Forget, _demo, IsNotSaved(f.Source), crash: true));
         var size = files.Sum(f => f.Size);
         var copies = files.Sum(f => f.Versions.Count);
         Summary = files.Count == 0 ? "No copies yet." : $"{copies} copies of {Format.Count(files.Count).ToLowerInvariant()} files, using {Format.Bytes(size)}.";
 
-        foreach (var n in new[] { nameof(HasFiles), nameof(RootText), nameof(BudgetText), nameof(Summary),
+        foreach (var n in new[] { nameof(HasFiles), nameof(HasCrashFiles), nameof(RootText), nameof(BudgetText), nameof(Summary),
                      nameof(HasAutoFiles), nameof(AutoSaveOpen), nameof(ShowOpenFiles), nameof(ShowNothingOpen), nameof(IntervalMinutes), nameof(CrashGuard), nameof(AutoSummary), nameof(GuardText) }) Raise(n);
         CommandManager.InvalidateRequerySuggested();
     }
@@ -220,7 +237,7 @@ public sealed class SnapshotsViewModel : ObservableObject
 
     private void Restore(SnapshotFile file, SnapshotVersion version)
     {
-        if (_demo) { Message = $"Demo mode: would put {file.Name} from {version.TakenAt:d MMM HH:mm} next to the original."; return; }
+        if (_demo) { Message = $"Demo mode: would put {Path.GetFileName(version.Path)} next to the original."; return; }
         try
         {
             var path = _service.Store.RestoreCopy(file, version);
@@ -255,13 +272,14 @@ public sealed class IntervalItem(int minutes, SnapshotsViewModel owner) : Observ
 }
 
 /// <summary>A file open in a creative app now, with its last copy, and a way to skip it.</summary>
-public sealed class OpenFileItem(OpenFile file, string status, bool skipped, Action toggle)
+public sealed class OpenFileItem(OpenFile file, string status, bool skipped, bool notSaved, Action toggle)
 {
     public string Name { get; } = file.Name;
-    public string Where { get; } = file.Path is { } p ? $"{file.App} · {System.IO.Path.GetDirectoryName(p)}" : $"{file.App} · not saved where Noctera can see yet";
+    public string Where { get; } = notSaved ? $"{file.App} · new model, not saved yet"
+        : file.Path is { } p ? $"{file.App} · {System.IO.Path.GetDirectoryName(p)}" : $"{file.App} · not saved where Noctera can see yet";
     public string Status { get; } = status;
     public bool IsSkipped { get; } = skipped;
-    public bool CanSkip { get; } = file.Path is not null;
+    public bool CanSkip { get; } = file.Path is not null && !notSaved;
     public string Action { get; } = skipped ? "INCLUDE" : "SKIP";
     public string ActionName { get; } = $"{(skipped ? "Include" : "Skip")} {file.Name}";
     public ICommand Command { get; } = new RelayCommand(toggle);
@@ -280,21 +298,24 @@ public sealed class SnapshotFileItem : ObservableObject
     private bool _expanded;
 
     private bool _confirmDelete;
+    private readonly string _kind;
 
-    public SnapshotFileItem(SnapshotFile file, Action<SnapshotFile, SnapshotVersion> restore, Action<SnapshotFile> forget, bool demo)
+    public SnapshotFileItem(SnapshotFile file, Action<SnapshotFile, SnapshotVersion> restore, Action<SnapshotFile> forget, bool demo, bool notSaved = false, bool crash = false)
     {
+        _kind = crash ? "crash backups" : "copies";
         // Two clicks: the first asks, the second deletes.
         DeleteCommand = new RelayCommand(() => { if (_confirmDelete) forget(file); else { _confirmDelete = true; Raise(nameof(DeleteText)); } });
         Name = file.Name;
-        Folder = System.IO.Path.GetDirectoryName(file.Source) ?? "";
+        Folder = notSaved ? "New Rhino model, not saved yet" : System.IO.Path.GetDirectoryName(file.Source) ?? "";
         var latest = file.Versions[0].TakenAt;
         Latest = latest.Date == DateTime.Today ? $"Last kept {latest:HH:mm} today"
             : latest.Date == DateTime.Today.AddDays(-1) ? $"Last kept {latest:HH:mm} yesterday"
             : $"Last kept {latest:d MMM}";
-        CountText = $"{file.Versions.Count} {(file.Versions.Count == 1 ? "copy" : "copies")} · {Format.Bytes(file.Size)}";
-        Versions = file.Versions.Select(v => new VersionItem(
+        CountText = crash ? $"{file.Versions.Count} {(file.Versions.Count == 1 ? "backup" : "backups")} · {Format.Bytes(file.Size)}"
+            : $"{file.Versions.Count} {(file.Versions.Count == 1 ? "copy" : "copies")} · {Format.Bytes(file.Size)}";
+        Versions = file.Versions.Select(v => new VersionItem(System.IO.Path.GetFileName(v.Path),
             v.TakenAt.Date == DateTime.Today ? $"Today {v.TakenAt:HH:mm}" : v.TakenAt.Date == DateTime.Today.AddDays(-1) ? $"Yesterday {v.TakenAt:HH:mm}" : v.TakenAt.ToString("ddd d MMM · HH:mm"),
-            Format.Bytes(v.Size), () => restore(file, v), $"Restore {Name} from {v.TakenAt:d MMM HH:mm}")).ToList();
+            Format.Bytes(v.Size), () => restore(file, v), $"Restore {System.IO.Path.GetFileName(v.Path)}")).ToList();
         ToggleCommand = new RelayCommand(() => IsExpanded = !IsExpanded);
         OpenFolderCommand = new RelayCommand(() =>
         {
@@ -308,16 +329,16 @@ public sealed class SnapshotFileItem : ObservableObject
     public string CountText { get; }
     public IReadOnlyList<VersionItem> Versions { get; }
     public bool IsExpanded { get => _expanded; set { Set(ref _expanded, value); Raise(nameof(ToggleText)); } }
-    public string ToggleText => IsExpanded ? "HIDE COPIES" : "SHOW COPIES";
-    public string ToggleName => $"Show copies of {Name}";
+    public string ToggleText => IsExpanded ? "HIDE" : "SHOW";
+    public string ToggleName => $"Show {_kind} of {Name}";
     public ICommand DeleteCommand { get; }
-    public string DeleteText => _confirmDelete ? "CLICK AGAIN TO DELETE" : "DELETE COPIES";
-    public string DeleteName => $"Delete copies of {Name}";
+    public string DeleteText => _confirmDelete ? "CLICK AGAIN TO DELETE" : "DELETE";
+    public string DeleteName => $"Delete {_kind} of {Name}";
     public ICommand ToggleCommand { get; }
     public ICommand OpenFolderCommand { get; }
 }
 
-public sealed record VersionItem(string When, string Size, Action Restore, string RestoreName)
+public sealed record VersionItem(string Copy, string When, string Size, Action Restore, string RestoreName)
 {
     public ICommand RestoreCommand { get; } = new RelayCommand(Restore);
 }

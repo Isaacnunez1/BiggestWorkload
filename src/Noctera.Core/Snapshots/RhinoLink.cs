@@ -6,9 +6,11 @@ namespace Noctera.Core.Snapshots;
 /// How Noctera and its Rhino plug-in talk: small text files in one folder, so it works the same in Rhino 7, 8 and 9
 /// and on either .NET runtime. Each file is "key: value" lines.
 /// <list type="bullet">
-/// <item>requests\*.txt: Noctera asks for copies ("reason", then any number of "only" paths; none means every open model).</item>
-/// <item>copies\*.3dm with copies\*.txt beside it ("source", "name", "reason", "at", "rhino"): a copy the plug-in made. The .txt is written last.</item>
-/// <item>plugin-PID.txt: a plug-in that is running ("pid", "rhino", "runtime", then a "doc" line per open model). Removed when Rhino closes.</item>
+/// <item>requests\*.txt: Noctera asks for copies ("reason"; "kind": auto or crash; any number of "only" paths, none meaning
+/// every open model, models never saved included; any number of "skip" paths).</item>
+/// <item>copies\*.3dm with copies\*.txt beside it ("source", "name", "reason", "kind", "at", "rhino"): a copy the plug-in made. The .txt is written last.</item>
+/// <item>plugin-PID.txt: a plug-in that is running ("pid", "rhino", "runtime", a "doc" line per open model and a "new" line,
+/// with its name, per model never saved). Removed when Rhino closes.</item>
 /// </list>
 /// </summary>
 public static class RhinoLink
@@ -28,20 +30,25 @@ public static class RhinoLink
             .ToLookup(l => l.Key, l => l.Value);
 
     /// <summary>Writes a request so it appears whole: written under another name, then renamed.</summary>
-    public static string WriteRequest(string folder, string reason, IEnumerable<string> only, DateTime now)
+    public static string WriteRequest(string folder, string reason, IEnumerable<string> only, DateTime now, bool crash = false, IEnumerable<string>? skip = null)
     {
         var dir = Requests(folder);
         Directory.CreateDirectory(dir);
         var name = $"{now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}";
         var path = Path.Combine(dir, name + ".txt");
-        var lines = new List<(string, string)> { ("reason", reason) };
+        var lines = new List<(string, string)> { ("reason", reason), ("kind", crash ? "crash" : "auto") };
         lines.AddRange(only.Select(o => ("only", o)));
+        lines.AddRange((skip ?? []).Select(o => ("skip", o)));
         File.WriteAllText(path + ".part", Format(lines));
         File.Move(path + ".part", path);
         return path;
     }
 
-    public sealed record PlugIn(int Pid, string Rhino, string Runtime, IReadOnlyList<string> Docs);
+    public sealed record PlugIn(int Pid, string Rhino, string Runtime, IReadOnlyList<string> Docs)
+    {
+        /// <summary>Models open in this Rhino that were never saved, by name ("Untitled.3dm").</summary>
+        public IReadOnlyList<string> New { get; init; } = [];
+    }
 
     /// <summary>The plug-ins whose Rhino is still running.</summary>
     public static IReadOnlyList<PlugIn> Running(string folder, Func<int, bool> alive)
@@ -55,14 +62,18 @@ public static class RhinoLink
                 var l = Parse(File.ReadAllText(f));
                 if (!int.TryParse(l["pid"].FirstOrDefault(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var pid)) continue;
                 if (!alive(pid)) { File.Delete(f); continue; } // Rhino crashed or was closed without saying so
-                found.Add(new PlugIn(pid, l["rhino"].FirstOrDefault() ?? "", l["runtime"].FirstOrDefault() ?? "", l["doc"].ToList()));
+                found.Add(new PlugIn(pid, l["rhino"].FirstOrDefault() ?? "", l["runtime"].FirstOrDefault() ?? "", l["doc"].ToList()) { New = l["new"].ToList() });
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
         return found;
     }
 
-    public sealed record Copy(string File, string Source, string Name, string Reason, DateTime At);
+    public sealed record Copy(string File, string Source, string Name, string Reason, DateTime At)
+    {
+        /// <summary>Made because Rhino looked like it might crash (Noctera's crash guard, or just before a heavy command).</summary>
+        public bool Crash { get; init; }
+    }
 
     /// <summary>Finished copies waiting to be moved into the snapshot store, oldest first.</summary>
     public static IReadOnlyList<Copy> Waiting(string folder)
@@ -78,7 +89,8 @@ public static class RhinoLink
                 var file = Path.ChangeExtension(note, ".3dm");
                 if (!File.Exists(file)) continue;
                 var at = DateTime.TryParse(l["at"].FirstOrDefault(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var a) ? a.ToLocalTime() : File.GetLastWriteTime(file);
-                found.Add(new Copy(file, l["source"].FirstOrDefault() ?? "", l["name"].FirstOrDefault() ?? "Untitled.3dm", l["reason"].FirstOrDefault() ?? "", at));
+                found.Add(new Copy(file, l["source"].FirstOrDefault() ?? "", l["name"].FirstOrDefault() ?? "Untitled.3dm", l["reason"].FirstOrDefault() ?? "", at)
+                    { Crash = string.Equals(l["kind"].FirstOrDefault(), "crash", StringComparison.OrdinalIgnoreCase) });
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }
@@ -90,7 +102,11 @@ public static class RhinoLink
     /// "Rhino (not saved yet)" in the snapshot folder, by name, so they still show in Your projects.
     /// </summary>
     public static string SourceFor(Copy copy, string snapshotRoot) =>
-        copy.Source.Length > 0 ? copy.Source : Path.Combine(snapshotRoot, "Rhino (not saved yet)", string.IsNullOrWhiteSpace(copy.Name) ? "Untitled.3dm" : copy.Name);
+        copy.Source.Length > 0 ? copy.Source : NotSaved(snapshotRoot, copy.Name);
+
+    /// <summary>Where the copies of a model never saved are listed from: "Rhino (not saved yet)\Untitled.3dm".</summary>
+    public static string NotSaved(string snapshotRoot, string name) =>
+        Path.Combine(snapshotRoot, "Rhino (not saved yet)", string.IsNullOrWhiteSpace(name) ? "Untitled.3dm" : name);
 
     /// <summary>Which Rhino versions the plug-in is made for, and the package folder each loads it from.</summary>
     public static readonly IReadOnlyList<string> Versions = ["7.0", "8.0", "9.0"];

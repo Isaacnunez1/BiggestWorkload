@@ -134,13 +134,13 @@ public sealed record SnapshotFile(string Source, string Folder, IReadOnlyList<Sn
 public enum SnapshotOutcome { Taken, Replaced, Unchanged, Busy, Missing }
 
 /// <summary>
-/// Keeps timed copies of project files: a folder per file, a copy per version named by its time.
+/// Keeps copies of project files: a folder per file, each copy numbered ("Tower_001.3dm") and dated by its file time.
+/// Copies from before the numbering are named by their time, and still listed.
 /// Never touches the original files except to read them.
 /// </summary>
 public sealed class SnapshotStore(string root)
 {
     private const string TimeFormat = "yyyy-MM-dd HH-mm-ss";
-    public static readonly TimeSpan Burst = TimeSpan.FromMinutes(10);
 
     public static string DefaultRoot => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Noctera", "Snapshots");
@@ -148,11 +148,10 @@ public sealed class SnapshotStore(string root)
     public string Root { get; } = root;
 
     /// <summary>
-    /// Copies the file. Saves within ten minutes of the last copy replace it, so each ten minutes keeps its latest save.
-    /// A file the app is still writing is reported Busy, to be tried again shortly.
+    /// Copies the file as the next numbered copy ("Tower_001.3dm", "Tower_002.3dm"…). A file that has not changed since
+    /// its last copy is skipped. A file the app is still writing is reported Busy, to be tried again shortly.
     /// </summary>
-    /// <param name="keep">Keep this copy even if another was taken minutes ago (auto-save and crash-guard copies).</param>
-    public async Task<SnapshotOutcome> TakeAsync(string source, DateTime now, CancellationToken ct = default, bool keep = false)
+    public async Task<SnapshotOutcome> TakeAsync(string source, DateTime now, CancellationToken ct = default)
     {
         var info = new FileInfo(source);
         if (!info.Exists) return SnapshotOutcome.Missing;
@@ -164,7 +163,7 @@ public sealed class SnapshotStore(string root)
         var written = info.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture);
         if (File.Exists(stamp) && await File.ReadAllTextAsync(stamp, ct) == written) return SnapshotOutcome.Unchanged;
 
-        var target = Path.Combine(folder, now.ToString(TimeFormat, CultureInfo.InvariantCulture) + info.Extension.ToLowerInvariant());
+        var target = NextName(folder, source, info.Extension);
         var partial = target + ".partial";
         try
         {
@@ -175,6 +174,7 @@ public sealed class SnapshotStore(string root)
             info.Refresh();
             if (info.LastWriteTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture) != written) { File.Delete(partial); return SnapshotOutcome.Busy; }
             File.Move(partial, target, overwrite: true);
+            File.SetLastWriteTime(target, now);
         }
         catch (IOException)
         {
@@ -183,18 +183,12 @@ public sealed class SnapshotStore(string root)
         }
 
         await File.WriteAllTextAsync(stamp, written, ct);
-        var previous = Versions(folder).Where(v => v.Path != target).FirstOrDefault();
-        if (!keep && previous is not null && now - previous.TakenAt < Burst && now >= previous.TakenAt)
-        {
-            File.Delete(previous.Path);
-            return SnapshotOutcome.Replaced;
-        }
         return SnapshotOutcome.Taken;
     }
 
     /// <summary>
-    /// Moves a copy made elsewhere (by the Rhino plug-in, with work not yet saved) in as a version of <paramref name="source"/>.
-    /// The file is moved, not copied; the original is never touched.
+    /// Moves a copy made elsewhere (by the Rhino plug-in, with work not yet saved) in as the next numbered copy of
+    /// <paramref name="source"/>. The file is moved, not copied; the original is never touched.
     /// </summary>
     public SnapshotOutcome Adopt(string source, string copy, DateTime now)
     {
@@ -202,13 +196,35 @@ public sealed class SnapshotStore(string root)
         var folder = FolderFor(source);
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, "source.txt"), source);
-        var extension = Path.GetExtension(source) is { Length: > 0 } e ? e.ToLowerInvariant() : Path.GetExtension(copy).ToLowerInvariant();
-        var target = Path.Combine(folder, now.ToString(TimeFormat, CultureInfo.InvariantCulture) + extension);
-        for (var i = 1; File.Exists(target); i++)
-            target = Path.Combine(folder, now.AddSeconds(i).ToString(TimeFormat, CultureInfo.InvariantCulture) + extension);
+        var extension = Path.GetExtension(source) is { Length: > 0 } e ? e : Path.GetExtension(copy);
+        var target = NextName(folder, source, extension);
         File.Move(copy, target);
+        File.SetLastWriteTime(target, now);
         return SnapshotOutcome.Taken;
     }
+
+    /// <summary>"Tower_001.3dm", then one past the highest number in the folder, so a number is never used twice.</summary>
+    public static string NextName(string folder, string source, string extension)
+    {
+        var stem = Stem(source);
+        var highest = Directory.Exists(folder)
+            ? Directory.GetFiles(folder).Select(f => Number(Path.GetFileNameWithoutExtension(f), stem)).DefaultIfEmpty(0).Max()
+            : 0;
+        return Path.Combine(folder, $"{stem}_{highest + 1:000}{extension.ToLowerInvariant()}");
+    }
+
+    /// <summary>The file's name without its extension, made safe for a file name.</summary>
+    public static string Stem(string source)
+    {
+        var stem = Path.GetFileNameWithoutExtension(source.Replace('\\', '/'));
+        foreach (var c in Path.GetInvalidFileNameChars()) stem = stem.Replace(c, '_');
+        return stem.Length == 0 ? "Untitled" : stem;
+    }
+
+    /// <summary>3 for "Tower_003"; 0 for anything else.</summary>
+    private static int Number(string name, string stem) =>
+        name.Length > stem.Length + 1 && name.StartsWith(stem + "_", StringComparison.OrdinalIgnoreCase)
+        && int.TryParse(name[(stem.Length + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0;
 
     public IReadOnlyList<SnapshotFile> List()
     {
@@ -260,17 +276,18 @@ public sealed class SnapshotStore(string root)
         return freed;
     }
 
-    /// <summary>Puts a copy of a version next to the original, named so it never replaces it.</summary>
+    /// <summary>Puts a copy of a version next to the original under the copy's own name ("Tower_003.3dm"), never replacing a file.</summary>
     public string RestoreCopy(SnapshotFile file, SnapshotVersion version)
     {
         var dir = Path.GetDirectoryName(file.Source);
         if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir))
             dir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-        var name = Path.GetFileNameWithoutExtension(file.Source);
-        var ext = Path.GetExtension(file.Source);
-        var label = version.TakenAt.ToString("d MMM HH-mm", CultureInfo.InvariantCulture);
-        var target = Path.Combine(dir, $"{name} (snapshot {label}){ext}");
-        for (var i = 2; File.Exists(target); i++) target = Path.Combine(dir, $"{name} (snapshot {label}) {i}{ext}");
+        var ext = Path.GetExtension(file.Source) is { Length: > 0 } e ? e : Path.GetExtension(version.Path);
+        var name = Path.GetFileNameWithoutExtension(version.Path);
+        if (!name.StartsWith(Stem(file.Source) + "_", StringComparison.OrdinalIgnoreCase)) // a copy from before the numbering
+            name = $"{Stem(file.Source)} ({version.TakenAt.ToString("d MMM HH-mm", CultureInfo.InvariantCulture)})";
+        var target = Path.Combine(dir, name + ext);
+        for (var i = 2; File.Exists(target); i++) target = Path.Combine(dir, $"{name} ({i}){ext}");
         File.Copy(version.Path, target);
         return target;
     }
@@ -283,15 +300,22 @@ public sealed class SnapshotStore(string root)
         return Path.Combine(Root, $"{name}-{hash}");
     }
 
-    private static List<SnapshotVersion> Versions(string folder) =>
-        Directory.GetFiles(folder)
-            .Select(f => (Path: f, Name: Path.GetFileNameWithoutExtension(f)))
-            .Where(f => !f.Path.EndsWith(".txt") && !f.Path.EndsWith(".partial"))
-            .Select(f => DateTime.TryParseExact(f.Name, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)
-                ? new SnapshotVersion(f.Path, t, new FileInfo(f.Path).Length) : null)
+    private static List<SnapshotVersion> Versions(string folder)
+    {
+        var stem = File.Exists(Path.Combine(folder, "source.txt")) ? Stem(File.ReadAllText(Path.Combine(folder, "source.txt")).Trim()) : "";
+        return Directory.GetFiles(folder)
+            .Where(f => !f.EndsWith(".txt") && !f.EndsWith(".partial"))
+            .Select(f =>
+            {
+                var name = Path.GetFileNameWithoutExtension(f);
+                if (Number(name, stem) > 0) return new SnapshotVersion(f, File.GetLastWriteTime(f), new FileInfo(f).Length);
+                return DateTime.TryParseExact(name, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var t)
+                    ? new SnapshotVersion(f, t, new FileInfo(f).Length) : null;
+            })
             .OfType<SnapshotVersion>()
-            .OrderByDescending(v => v.TakenAt)
+            .OrderByDescending(v => v.TakenAt).ThenByDescending(v => Number(Path.GetFileNameWithoutExtension(v.Path), stem))
             .ToList();
+    }
 
     private static long Delete(SnapshotVersion v)
     {

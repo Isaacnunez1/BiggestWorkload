@@ -11,7 +11,7 @@ namespace Noctera.App.Platform;
 /// </summary>
 public static class RhinoPlugIn
 {
-    public const string Version = "1.0.0";
+    public const string Version = "1.1.0";
     private static string Roaming => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
 
     /// <summary>The Rhino versions installed on this PC, e.g. "7.0", "8.0".</summary>
@@ -37,6 +37,13 @@ public static class RhinoPlugIn
 
     public static bool IsInstalled(string rhinoVersion) =>
         Directory.Exists(Path.Combine(RhinoLink.PackageFolder(Roaming, rhinoVersion), Version));
+
+    /// <summary>An earlier version of the plug-in is in this Rhino: adding it again updates it.</summary>
+    public static bool HasOlder(string rhinoVersion)
+    {
+        var root = RhinoLink.PackageFolder(Roaming, rhinoVersion);
+        return Directory.Exists(root) && Directory.GetDirectories(root).Any(d => Path.GetFileName(d) != Version);
+    }
 
     /// <summary>Writes the plug-in for each Rhino version given. Returns the versions it was installed for.</summary>
     public static IReadOnlyList<string> Install(IEnumerable<string> rhinoVersions)

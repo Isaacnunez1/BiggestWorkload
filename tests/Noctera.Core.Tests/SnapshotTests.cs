@@ -59,14 +59,43 @@ public class SnapshotTests : IDisposable
     }
 
     [Fact]
-    public async Task Saves_within_ten_minutes_keep_only_the_latest()
+    public async Task Copies_are_numbered_and_a_number_is_never_used_twice()
     {
-        var file = Save("Head.zpr", "a", T0.AddHours(-1));
+        var file = Save("Tower massing.3dm", "a", T0.AddHours(-1));
         await _store.TakeAsync(file, T0);
         File.WriteAllText(file, "b");
         File.SetLastWriteTimeUtc(file, T0.ToUniversalTime());
-        Assert.Equal(SnapshotOutcome.Replaced, await _store.TakeAsync(file, T0.AddMinutes(4)));
-        Assert.Equal(["b"], _store.List()[0].Versions.Select(v => File.ReadAllText(v.Path)));
+        Assert.Equal(SnapshotOutcome.Taken, await _store.TakeAsync(file, T0.AddMinutes(4)));
+        var copy = Path.Combine(_dir, "from-rhino.3dm");
+        File.WriteAllText(copy, "c");
+        _store.Adopt(file, copy, T0.AddMinutes(10));
+
+        var kept = _store.List()[0];
+        Assert.Equal(["Tower massing_003.3dm", "Tower massing_002.3dm", "Tower massing_001.3dm"], kept.Versions.Select(v => Path.GetFileName(v.Path)));
+        Assert.Equal(T0.AddMinutes(10), kept.Versions[0].TakenAt);
+
+        File.Delete(kept.Versions[0].Path.Replace("_003", "_001"));
+        Assert.EndsWith("Tower massing_004.3dm", SnapshotStore.NextName(kept.Folder, file, ".3dm"));
+    }
+
+    [Fact]
+    public void A_model_never_saved_is_numbered_as_Untitled()
+    {
+        var copy = Path.Combine(_dir, "from-rhino.3dm");
+        File.WriteAllText(copy, "c");
+        _store.Adopt(Path.Combine(_store.Root, "Rhino (not saved yet)", "Untitled.3dm"), copy, T0);
+        Assert.Equal("Untitled_001.3dm", Path.GetFileName(_store.List()[0].Versions[0].Path));
+    }
+
+    [Fact]
+    public void Copies_from_before_the_numbering_still_count()
+    {
+        var folder = Path.Combine(_store.Root, "Pavilion.3dm-OLD");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "source.txt"), Path.Combine(_projects, "Pavilion.3dm"));
+        File.WriteAllText(Path.Combine(folder, "2026-12-10 09-30-00.3dm"), "old");
+        var v = Assert.Single(_store.List()[0].Versions);
+        Assert.Equal(new DateTime(2026, 12, 10, 9, 30, 0), v.TakenAt);
     }
 
     [Fact]
@@ -135,7 +164,7 @@ public class SnapshotTests : IDisposable
         Assert.Equal("new", File.ReadAllText(file));
         Assert.Equal("old", File.ReadAllText(restored));
         Assert.Equal(_projects, Path.GetDirectoryName(restored));
-        Assert.StartsWith("Pavilion (snapshot ", Path.GetFileName(restored));
+        Assert.Equal("Pavilion_001.3dm", Path.GetFileName(restored));
         Assert.NotEqual(restored, _store.RestoreCopy(kept, kept.Versions[0])); // a second restore gets its own name
     }
 

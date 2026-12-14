@@ -2250,6 +2250,40 @@
     <DataTemplate DataType="{x:Type vm:SnapshotsViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
+                <StackPanel.Resources>
+                                <DataTemplate x:Key="CopyFileTemplate" DataType="{x:Type vm:SnapshotFileItem}">
+                                    <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,14">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Content="{Binding DeleteText}" Command="{Binding DeleteCommand}" Style="{StaticResource LinkButton}"
+                                                        AutomationProperties.Name="{Binding DeleteName}" VerticalAlignment="Center" Margin="24,0,0,0" Foreground="{StaticResource Muted}" />
+                                                <Button DockPanel.Dock="Right" Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" Style="{StaticResource LinkButton}"
+                                                        AutomationProperties.Name="{Binding ToggleName}" VerticalAlignment="Center" />
+                                                <StackPanel Margin="0,0,24,0">
+                                                    <TextBlock Text="{Binding Name}" FontFamily="{StaticResource Serif}" FontSize="19" Foreground="{StaticResource TextBright}" />
+                                                    <TextBlock FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
+                                                        <Run Text="{Binding Latest, Mode=OneWay}" Foreground="{StaticResource Sage}" /><Run Text="   ·   " /><Run Text="{Binding CountText, Mode=OneWay}" /><Run Text="   ·   " /><Run Text="{Binding Folder, Mode=OneWay}" />
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <ItemsControl ItemsSource="{Binding Versions}" Margin="0,10,0,0" Visibility="{Binding IsExpanded, Converter={StaticResource Visible}}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="{x:Type vm:VersionItem}">
+                                                        <DockPanel Margin="18,4,0,4">
+                                                            <Button DockPanel.Dock="Right" Content="RESTORE A COPY" Command="{Binding RestoreCommand}" Style="{StaticResource LinkButton}"
+                                                                    AutomationProperties.Name="{Binding RestoreName}" />
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,24,0" VerticalAlignment="Center" />
+                                                            <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.Name="{Binding Copy}">
+                                                                <Run Text="{Binding Copy, Mode=OneWay}" Foreground="{StaticResource TextBright}" /><Run Text="   ·   " Foreground="{StaticResource Muted}" /><Run Text="{Binding When, Mode=OneWay}" Foreground="{StaticResource Soft}" />
+                                                            </TextBlock>
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                </StackPanel.Resources>
                 <TextBlock Style="{StaticResource Display}"><Run Text="Auto-" /><Run Text="save" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="700" HorizontalAlignment="Left"
                            Text="For when an app crashes or you forget to save: Noctera keeps copies of what you have open, and you can go back to any of them." />
@@ -2340,18 +2374,8 @@
                         <Button Content="ADD A FILE THAT ISN'T OPEN" Command="{Binding AddFilesCommand}" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,12,0,0"
                                 AutomationProperties.Name="Add files to auto-save" />
 
-                        <DockPanel Margin="0,16,0,0">
-                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding CrashGuard}" VerticalAlignment="Center"
-                                      AutomationProperties.Name="Crash guard switch" />
-                            <StackPanel Margin="0,0,18,0">
-                                <TextBlock Text="Crash guard" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" />
-                                <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap"
-                                           Text="Saves a copy straight away when a creative app stops responding, works far longer than usual, eats memory fast, or the PC overheats." />
-                                <TextBlock Text="{Binding GuardText}" FontSize="12" Foreground="{StaticResource Sage}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </DockPanel>
                         <DockPanel Margin="0,18,0,0" Visibility="{Binding HasRhino, Converter={StaticResource Visible}}">
-                            <Button DockPanel.Dock="Right" Content="ADD TO RHINO" Command="{Binding AddToRhinoCommand}" Style="{StaticResource OutlineButton}" VerticalAlignment="Center"
+                            <Button DockPanel.Dock="Right" Content="{Binding AddToRhinoText}" Command="{Binding AddToRhinoCommand}" Style="{StaticResource OutlineButton}" VerticalAlignment="Center"
                                     Visibility="{Binding CanAddToRhino, Converter={StaticResource Visible}}" AutomationProperties.Name="Add Noctera to Rhino" />
                             <StackPanel Margin="0,0,18,0">
                                 <TextBlock Text="{Binding RhinoTitle}" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" />
@@ -2360,6 +2384,24 @@
                         </DockPanel>
                         <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,14,0,0" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left"
                                    Text="Without a plug-in, Noctera copies what is on disk: your last save and the app's own autosave. Turn on your apps' own autosave too (in Rhino: Options › Files › AutoSave)." />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,22">
+                    <StackPanel>
+                        <TextBlock Text="CRASH BACKUP" Style="{StaticResource Eyebrow}" Margin="0,0,0,8" />
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding CrashGuard}" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Crash guard switch" />
+                            <StackPanel Margin="0,0,18,0">
+                                <TextBlock Text="Back up Rhino when it may crash" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" />
+                                <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left"
+                                           Text="When Rhino stops responding, works far longer than usual, eats memory fast, or the PC overheats, Noctera saves a backup straight away, numbered like auto-save copies, in its own Crash backups folder." />
+                                <TextBlock Text="{Binding GuardText}" FontSize="12" Foreground="{StaticResource Sage}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding CrashFiles}" ItemTemplate="{StaticResource CopyFileTemplate}" Margin="0,12,0,0"
+                                      Visibility="{Binding HasCrashFiles, Converter={StaticResource Visible}}" />
                     </StackPanel>
                 </Border>
 
@@ -2397,46 +2439,13 @@
 
                 <Border Style="{StaticResource Card}" Padding="24,6" Visibility="{Binding HasFiles, Converter={StaticResource Visible}}">
                     <StackPanel>
-                        <TextBlock Text="YOUR COPIES" Style="{StaticResource Eyebrow}" Margin="0,14,0,4" />
-                        <ItemsControl ItemsSource="{Binding Files}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="{x:Type vm:SnapshotFileItem}">
-                                    <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,14">
-                                        <StackPanel>
-                                            <DockPanel>
-                                                <Button DockPanel.Dock="Right" Content="{Binding DeleteText}" Command="{Binding DeleteCommand}" Style="{StaticResource LinkButton}"
-                                                        AutomationProperties.Name="{Binding DeleteName}" VerticalAlignment="Center" Margin="24,0,0,0" Foreground="{StaticResource Muted}" />
-                                                <Button DockPanel.Dock="Right" Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" Style="{StaticResource LinkButton}"
-                                                        AutomationProperties.Name="{Binding ToggleName}" VerticalAlignment="Center" />
-                                                <StackPanel Margin="0,0,24,0">
-                                                    <TextBlock Text="{Binding Name}" FontFamily="{StaticResource Serif}" FontSize="19" Foreground="{StaticResource TextBright}" />
-                                                    <TextBlock FontSize="12" Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
-                                                        <Run Text="{Binding Latest, Mode=OneWay}" Foreground="{StaticResource Sage}" /><Run Text="   ·   " /><Run Text="{Binding CountText, Mode=OneWay}" /><Run Text="   ·   " /><Run Text="{Binding Folder, Mode=OneWay}" />
-                                                    </TextBlock>
-                                                </StackPanel>
-                                            </DockPanel>
-                                            <ItemsControl ItemsSource="{Binding Versions}" Margin="0,10,0,0" Visibility="{Binding IsExpanded, Converter={StaticResource Visible}}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate DataType="{x:Type vm:VersionItem}">
-                                                        <DockPanel Margin="18,4,0,4">
-                                                            <Button DockPanel.Dock="Right" Content="RESTORE A COPY" Command="{Binding RestoreCommand}" Style="{StaticResource LinkButton}"
-                                                                    AutomationProperties.Name="{Binding RestoreName}" />
-                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,24,0" VerticalAlignment="Center" />
-                                                            <TextBlock Text="{Binding When}" Foreground="{StaticResource Text}" VerticalAlignment="Center" />
-                                                        </DockPanel>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <TextBlock Text="AUTO-SAVE COPIES" Style="{StaticResource Eyebrow}" Margin="0,14,0,4" />
+                        <ItemsControl ItemsSource="{Binding Files}" ItemTemplate="{StaticResource CopyFileTemplate}" />
                     </StackPanel>
                 </Border>
 
                 <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,16,0,0" Foreground="{StaticResource Muted}"
-                           Text="Restoring puts the copy next to your file with the time in its name; your file is never replaced. Kept: Rhino, Grasshopper, ZBrush, Blender, Maya, 3ds Max, Cinema 4D, Houdini, SketchUp, Substance, KeyShot, Photoshop, Illustrator, Premiere Pro and After Effects files. Works while Noctera is running, including from the tray." />
+                           Text="Restoring puts the copy next to your file under its numbered name, like Tower massing_003.3dm; your file is never replaced. Kept: Rhino, Grasshopper, ZBrush, Blender, Maya, 3ds Max, Cinema 4D, Houdini, SketchUp, Substance, KeyShot, Photoshop, Illustrator, Premiere Pro and After Effects files. Works while Noctera is running, including from the tray." />
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

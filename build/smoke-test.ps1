@@ -400,6 +400,19 @@ Go $root 'Create' 'Your projects'
 Start-Sleep -Seconds 1
 Click-Button $root 'Show copies of Pavilion facade.3dm'
 Start-Sleep -Seconds 1
+# Copies are numbered, oldest first; a new Rhino model never saved is copied too; crash backups have their own list.
+Expect-Text $root 'Pavilion facade_006.3dm'
+Expect-Text $root 'Pavilion facade_001.3dm'
+Expect-Text $root 'Untitled.3dm'
+Expect-Contains $root 'new model, not saved yet'
+Expect-Text $root 'CRASH BACKUP'
+Click-Button $root 'Show crash backups of Pavilion facade.3dm'
+Start-Sleep -Milliseconds 500
+Expect-Text $root 'Pavilion facade_002.3dm'
+Click-Button $root 'Restore Pavilion facade_002.3dm'
+Start-Sleep -Milliseconds 500
+Expect-Text $root 'Demo mode: would put Pavilion facade_002.3dm next to the original.'
+Show-Element $root 'Show copies of Pavilion facade.3dm'
 Save-Shot $p 'snapshots'
 Click-Button $root 'Delete copies of Bust study.zpr'
 Click-Button $root 'Delete copies of Bust study.zpr'

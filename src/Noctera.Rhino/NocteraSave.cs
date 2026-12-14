@@ -16,9 +16,10 @@ using Rhino.PlugIns;
 namespace NocteraSave
 {
     /// <summary>
-    /// Noctera Save: writes a copy of the open model, unsaved work included, when Noctera asks (on the auto-save timer,
-    /// or when its crash guard sees trouble) and on its own just before commands that often crash Rhino.
-    /// Copies go to Noctera's folder; your .3dm, its name and its "modified" state are never touched.
+    /// Noctera Save: writes a copy of each open model, unsaved work and models never saved included, when Noctera asks
+    /// (on the auto-save timer, or as a crash backup when its crash guard sees trouble) and, as a crash backup, on its own
+    /// just before commands that often crash Rhino. Copies go to Noctera's folder, which numbers them (Tower_001.3dm,
+    /// Tower_002.3dm…); your .3dm, its name and its "modified" state are never touched.
     /// </summary>
     public sealed class NocteraSavePlugIn : PlugIn
     {
@@ -43,7 +44,7 @@ namespace NocteraSave
 
         protected override Result RunCommand(RhinoDoc doc, RunMode mode)
         {
-            var ok = Saver.WriteCopy(doc, "You asked (NocteraCopy)");
+            var ok = Saver.WriteCopy(doc, "You asked (NocteraCopy)", false);
             return ok ? Result.Success : Result.Failure;
         }
     }
@@ -61,7 +62,9 @@ namespace NocteraSave
         private static readonly TimeSpan BeforeHeavyGap = TimeSpan.FromMinutes(3);
         private static readonly TimeSpan HeartbeatGap = TimeSpan.FromSeconds(20);
 
+        // Changes not yet in an auto-save copy, and not yet in a crash backup: each kind keeps its own copy of the latest work.
         private static readonly HashSet<uint> Dirty = new HashSet<uint>();
+        private static readonly HashSet<uint> CrashDirty = new HashSet<uint>();
         private static readonly Dictionary<uint, DateTime> LastCopy = new Dictionary<uint, DateTime>();
         private static readonly Queue<string> Pending = new Queue<string>();
         private static FileSystemWatcher _watcher;
@@ -91,8 +94,8 @@ namespace NocteraSave
             RhinoDoc.ReplaceRhinoObject += (s, e) => MarkDirty(e.Document);
             RhinoDoc.ModifyObjectAttributes += (s, e) => MarkDirty(e.Document);
             RhinoDoc.LayerTableEvent += (s, e) => MarkDirty(e.Document);
-            RhinoDoc.EndSaveDocument += (s, e) => { if (!e.ExportSelected && e.Document != null) lock (Dirty) Dirty.Remove(e.Document.RuntimeSerialNumber); };
-            RhinoDoc.CloseDocument += (s, e) => { if (e.Document != null) lock (Dirty) { Dirty.Remove(e.Document.RuntimeSerialNumber); LastCopy.Remove(e.Document.RuntimeSerialNumber); } };
+            RhinoDoc.EndSaveDocument += (s, e) => { if (!e.ExportSelected && e.Document != null) lock (Dirty) { Dirty.Remove(e.Document.RuntimeSerialNumber); CrashDirty.Remove(e.Document.RuntimeSerialNumber); } };
+            RhinoDoc.CloseDocument += (s, e) => { if (e.Document != null) lock (Dirty) { Dirty.Remove(e.Document.RuntimeSerialNumber); CrashDirty.Remove(e.Document.RuntimeSerialNumber); LastCopy.Remove(e.Document.RuntimeSerialNumber); } };
             RhinoDoc.EndOpenDocument += (s, e) => _lastBeat = DateTime.MinValue;
             Command.BeginCommand += BeforeCommand;
             RhinoApp.Idle += OnIdle;
@@ -116,12 +119,12 @@ namespace NocteraSave
         private static void MarkDirty(RhinoDoc doc)
         {
             if (doc == null) return;
-            lock (Dirty) Dirty.Add(doc.RuntimeSerialNumber);
+            lock (Dirty) { Dirty.Add(doc.RuntimeSerialNumber); CrashDirty.Add(doc.RuntimeSerialNumber); }
         }
 
-        private static bool IsDirty(RhinoDoc doc)
+        private static bool IsDirty(RhinoDoc doc, bool crash)
         {
-            lock (Dirty) return Dirty.Contains(doc.RuntimeSerialNumber);
+            lock (Dirty) return (crash ? CrashDirty : Dirty).Contains(doc.RuntimeSerialNumber);
         }
 
         private static void BeforeCommand(object sender, CommandEventArgs e)
@@ -129,9 +132,9 @@ namespace NocteraSave
             var name = e.CommandEnglishName;
             if (name == null || !Heavy.Contains(name)) return;
             var doc = RhinoDoc.ActiveDoc;
-            if (doc == null || !IsDirty(doc)) return;
+            if (doc == null || !IsDirty(doc, true)) return;
             if (LastCopy.TryGetValue(doc.RuntimeSerialNumber, out var last) && DateTime.UtcNow - last < BeforeHeavyGap) return;
-            WriteCopy(doc, "Before " + name);
+            WriteCopy(doc, "Before " + name, true);
         }
 
         private static void Enqueue(string path)
@@ -168,7 +171,9 @@ namespace NocteraSave
                 catch (UnauthorizedAccessException) { continue; }
 
                 var reason = "Noctera asked";
+                var crash = false;
                 var only = new List<string>();
+                var skip = new List<string>();
                 foreach (var line in text.Split('\n'))
                 {
                     var i = line.IndexOf(": ", StringComparison.Ordinal);
@@ -176,13 +181,16 @@ namespace NocteraSave
                     var key = line.Substring(0, i).Trim().ToLowerInvariant();
                     var value = line.Substring(i + 2).Trim();
                     if (key == "reason") reason = value;
+                    else if (key == "kind") crash = string.Equals(value, "crash", StringComparison.OrdinalIgnoreCase);
                     else if (key == "only") only.Add(value);
+                    else if (key == "skip") skip.Add(value);
                 }
                 foreach (var doc in OpenDocs())
                 {
                     if (only.Count > 0 && !only.Any(o => string.Equals(o, doc.Path, StringComparison.OrdinalIgnoreCase))) continue;
-                    if (!IsDirty(doc)) continue; // nothing new since the last save or copy
-                    WriteCopy(doc, reason);
+                    if (skip.Any(o => string.Equals(o, doc.Path, StringComparison.OrdinalIgnoreCase))) continue;
+                    if (!IsDirty(doc, crash)) continue; // nothing new since the last save or copy of this kind
+                    WriteCopy(doc, reason, crash);
                 }
             }
         }
@@ -199,7 +207,7 @@ namespace NocteraSave
         /// Writes the whole model as it is now to Noctera's folder. Like Export, it leaves the model's own file,
         /// name and modified state as they were. The note beside the copy is written last, so Noctera never takes a half-written copy.
         /// </summary>
-        public static bool WriteCopy(RhinoDoc doc, string reason)
+        public static bool WriteCopy(RhinoDoc doc, string reason, bool crash)
         {
             if (doc == null) return false;
             try
@@ -218,16 +226,17 @@ namespace NocteraSave
                     .Append("source: ").Append(doc.Path ?? "").Append('\n')
                     .Append("name: ").Append(name).Append('\n')
                     .Append("reason: ").Append(reason.Replace('\n', ' ')).Append('\n')
+                    .Append("kind: ").Append(crash ? "crash" : "auto").Append('\n')
                     .Append("at: ").Append(DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture)).Append('\n')
                     .Append("rhino: ").Append(RhinoApp.Version.ToString()).Append('\n');
                 File.WriteAllText(Path.Combine(Copies, id + ".part"), note.ToString());
                 File.Move(Path.Combine(Copies, id + ".part"), Path.Combine(Copies, id + ".txt"));
                 lock (Dirty)
                 {
-                    Dirty.Remove(doc.RuntimeSerialNumber);
+                    (crash ? CrashDirty : Dirty).Remove(doc.RuntimeSerialNumber);
                     LastCopy[doc.RuntimeSerialNumber] = DateTime.UtcNow;
                 }
-                RhinoApp.WriteLine($"Noctera kept a copy of {name} ({reason}).");
+                RhinoApp.WriteLine(crash ? $"Noctera kept a crash backup of {name} ({reason})." : $"Noctera auto-saved a copy of {name} ({reason}).");
                 return true;
             }
             catch (Exception e)
@@ -255,6 +264,7 @@ namespace NocteraSave
                     .Append("runtime: ").Append(Runtime).Append('\n');
                 foreach (var doc in OpenDocs())
                     if (!string.IsNullOrEmpty(doc.Path)) sb.Append("doc: ").Append(doc.Path).Append('\n');
+                    else sb.Append("new: ").Append(string.IsNullOrEmpty(doc.Name) ? "Untitled.3dm" : doc.Name).Append('\n');
                 File.WriteAllText(Beat + ".part", sb.ToString());
                 if (File.Exists(Beat)) File.Delete(Beat);
                 File.Move(Beat + ".part", Beat);

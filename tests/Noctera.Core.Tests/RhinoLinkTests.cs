@@ -50,4 +50,26 @@ public class RhinoLinkTests : IDisposable
         var untitled = c with { Source = "", Name = "Untitled.3dm" };
         Assert.EndsWith(Path.Combine("Rhino (not saved yet)", "Untitled.3dm"), RhinoLink.SourceFor(untitled, store.Root));
     }
+
+    [Fact]
+    public void Crash_backups_skips_and_models_never_saved_go_both_ways()
+    {
+        var path = RhinoLink.WriteRequest(_dir, "Every 10 minutes", [], DateTime.Now, skip: [@"C:\p\Reference.3dm"]);
+        var l = RhinoLink.Parse(File.ReadAllText(path));
+        Assert.Equal("auto", Assert.Single(l["kind"]));
+        Assert.Equal(@"C:\p\Reference.3dm", Assert.Single(l["skip"]));
+        Assert.Empty(l["only"]);
+        Assert.Equal("crash", Assert.Single(RhinoLink.Parse(File.ReadAllText(RhinoLink.WriteRequest(_dir, "Rhino stopped responding", [], DateTime.Now, crash: true)))["kind"]));
+
+        File.WriteAllText(Path.Combine(_dir, "plugin-100.txt"), "pid: 100\nrhino: 8.26\nruntime: net7\nnew: Untitled.3dm\n");
+        Assert.Equal("Untitled.3dm", Assert.Single(Assert.Single(RhinoLink.Running(_dir, _ => true)).New));
+
+        var copies = RhinoLink.Copies(_dir);
+        Directory.CreateDirectory(copies);
+        File.WriteAllBytes(Path.Combine(copies, "c.3dm"), [1]);
+        File.WriteAllText(Path.Combine(copies, "c.txt"), RhinoLink.Format([("source", ""), ("name", "Untitled.3dm"), ("reason", "Before Make2D"), ("kind", "crash"), ("at", "2026-12-14T15:00:00Z")]));
+        var c = Assert.Single(RhinoLink.Waiting(_dir));
+        Assert.True(c.Crash);
+        Assert.Equal(RhinoLink.NotSaved(@"C:\Snapshots", "Untitled.3dm"), RhinoLink.SourceFor(c, @"C:\Snapshots"));
+    }
 }
