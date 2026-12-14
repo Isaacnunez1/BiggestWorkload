@@ -1617,7 +1617,8 @@
   "{0} of {1} ready.": "{0} de {1} listos.",
   "{0} of {1} ready. Still to check: {2}.": "{0} de {1} listos. Falta revisar: {2}.",
   "All four checks pass. Your PC is set for games.": "Las cuatro revisiones están bien. Tu PC está lista para jugar.",
-  "All four checks pass. Your PC is set for your work.": "Las cuatro revisiones están bien. Tu PC está lista para tu trabajo."
+  "All four checks pass. Your PC is set for your work.": "Las cuatro revisiones están bien. Tu PC está lista para tu trabajo.",
+  "{0} of {1} ready. Next: {2} — {3}.": "{0} de {1} listos. Siguiente: {2} — {3}."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",

@@ -84,9 +84,10 @@ public sealed class WorldHomeViewModel : ObservableObject
             var todo = Ready.Where(r => r.IsBad).ToList();
             if (known.Count == 0) return IsGaming ? "Checking your PC for games…" : "Checking your PC for your work…";
             var ready = $"{Ready.Count(r => r.IsGood)} of {Ready.Count} ready";
-            if (todo.Count > 0) return $"{ready}. Next: {todo[0].Label.ToLowerInvariant()}, {todo[0].Status.ToLowerInvariant()}.";
+            // Labels and statuses keep their own words (and capitals), so the Spanish screen can translate each.
+            if (todo.Count > 0) return $"{ready}. Next: {todo[0].Label} — {todo[0].Status}.";
             if (AllReady) return IsGaming ? "All four checks pass. Your PC is set for games." : "All four checks pass. Your PC is set for your work.";
-            var unchecked_ = Ready.Where(r => r.Good is null && !r.Neutral).Select(r => r.Label.ToLowerInvariant()).ToList();
+            var unchecked_ = Ready.Where(r => r.Good is null && !r.Neutral).Select(r => r.Label).ToList();
             return unchecked_.Count == 0 ? $"{ready}." : $"{ready}. Still to check: {string.Join(", ", unchecked_)}.";
         }
     }
