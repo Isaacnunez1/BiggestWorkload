@@ -55,7 +55,7 @@ public class WorkModeTests : IDisposable
     private WorkModeController Controller(bool enabled = true)
     {
         var c = new WorkModeController(_pc, new WorkModeStore(_folder));
-        c.UpdateSettings(c.Settings with { Enabled = enabled });
+        c.UpdateSettings(c.Settings with { Creative = enabled, Games = enabled });
         return c;
     }
 
@@ -274,7 +274,7 @@ public class WorkModeTests : IDisposable
         Assert.Contains(11, _pc.Efficient);
     }
 
-    private static readonly WorkModeSettings GamesOn = new() { Enabled = true, Games = true };
+    private static readonly WorkModeSettings GamesOn = new() { Creative = false, Games = true };
 
     [Theory]
     [InlineData("RobloxPlayerBeta.exe", @"C:\Users\isaac\AppData\Local\Roblox\Versions\version-1a2b\RobloxPlayerBeta.exe", "Roblox")]
@@ -330,42 +330,53 @@ public class WorkModeTests : IDisposable
         Assert.Equal("5d1f3c2a-0000-4000-8000-123456789abc", _pc.Plan);
     }
 
-    [Fact]
-    public void With_work_mode_off_it_offers_once_for_each_app_and_once_for_games()
+    [Theory]
+    [InlineData("RobloxStudioBeta.exe", "Roblox Studio", WorkModeKind.Creative)]
+    [InlineData("UnrealEditor.exe", "Unreal Engine", WorkModeKind.Creative)]
+    [InlineData("Unity.exe", "Unity", WorkModeKind.Creative)]
+    [InlineData("Rhino.exe", "Rhino", WorkModeKind.Creative)]
+    [InlineData("RobloxPlayerBeta.exe", "Roblox", WorkModeKind.Gaming)]
+    [InlineData("cs2.exe", "Counter-Strike 2", WorkModeKind.Gaming)]
+    public void Each_app_starts_only_its_own_work_mode(string exe, string name, WorkModeKind kind)
     {
-        var c = Controller(enabled: false);
-        var roblox = _pc.Run(40, "RobloxPlayerBeta.exe");
-        var zbrush = _pc.Run(10, "ZBrush.exe");
+        var both = new WorkModeSettings();
+        Assert.Equal((name, kind), WorkModeController.FindTrigger(both, [new RunningProcess(1, exe)]) is { } t ? (t.Name, t.Kind) : default);
+        // With that mode off, the app starts nothing, not even the other mode.
+        var off = kind == WorkModeKind.Creative ? both with { Creative = false } : both with { Games = false };
+        Assert.Null(WorkModeController.FindTrigger(off, [new RunningProcess(1, exe)]));
+    }
 
-        var offer = WorkModeController.OfferFor(c.Settings, [roblox, zbrush]);
-        Assert.Equal(new WorkModeOffer("ZBrush", "ZBrush", false), offer);
-        c.Answer(offer!, yes: false);
-        Assert.False(c.Settings.Enabled);
+    [Theory]
+    [InlineData("Discord.exe")]
+    [InlineData("obs64.exe")]
+    [InlineData("chrome.exe")]
+    [InlineData("msedge.exe")]
+    [InlineData("steam.exe")]
+    public void Discord_obs_browsers_and_launchers_start_neither_mode(string exe) =>
+        Assert.Null(WorkModeController.FindTrigger(new WorkModeSettings(), [new RunningProcess(1, exe)], fullScreenPid: 1));
 
-        offer = WorkModeController.OfferFor(c.Settings, [roblox, zbrush]);
-        Assert.Equal(new WorkModeOffer(WorkModeOffer.GamesKey, "Roblox", true), offer);
-        Assert.Equal("Roblox is open", offer!.Title);
-        c.Answer(offer, yes: true);
-        Assert.True(c.Settings.Enabled);
-        Assert.True(c.Settings.Games);
-
-        // Asked about both: nothing more, even if work mode is turned off again.
-        c.UpdateSettings(c.Settings with { Enabled = false });
-        Assert.Null(WorkModeController.OfferFor(c.Settings, [roblox, zbrush, _pc.Run(50, "cs2.exe")]));
-        Assert.Null(WorkModeController.OfferFor(c.Settings, [_pc.Run(60, "chrome.exe")]));
+    [Fact]
+    public void Both_modes_are_on_from_the_start()
+    {
+        var s = new WorkModeSettings();
+        Assert.True(s.Creative);
+        Assert.True(s.Games);
     }
 
     [Fact]
-    public void Yes_to_an_app_the_person_had_turned_off_turns_it_back_on()
+    public void Moving_from_a_creative_app_to_a_game_ends_one_mode_and_starts_the_other()
     {
-        var c = Controller(enabled: false);
-        c.UpdateSettings(c.Settings with { ExcludedApps = ["Rhino"], Games = false });
-        var offer = WorkModeController.OfferFor(c.Settings, [_pc.Run(10, "Rhino.exe")])!;
-        c.Answer(offer, yes: true);
-        Assert.True(c.Settings.Enabled);
-        Assert.False(c.Settings.Games);
-        Assert.Empty(c.Settings.ExcludedApps);
-        Assert.Null(WorkModeController.OfferFor(c.Settings, [_pc.Run(10, "Rhino.exe")]));
+        var c = Controller();
+        var rhino = _pc.Run(10, "Rhino.exe");
+        var roblox = _pc.Run(40, "RobloxPlayerBeta.exe");
+        c.Tick([rhino], T0);
+        Assert.Equal(WorkModeKind.Creative, c.Session?.Kind);
+        c.Tick([roblox], T0.AddMinutes(5));
+        Assert.Equal(WorkModeKind.Gaming, c.Session?.Kind);
+        Assert.Equal("Roblox", c.Session?.Trigger);
+        Assert.Equal(ProcessPriority.Normal, _pc.Processes[10].Priority);
+        var h = Assert.Single(c.History);
+        Assert.Equal(("Rhino", WorkModeKind.Creative), (h.Trigger, h.Kind));
     }
 
     [Theory]

@@ -26,7 +26,7 @@
         <Border Grid.Column="0" Background="{StaticResource Sidebar}" BorderBrush="{StaticResource HairlineSoft}" BorderThickness="0,0,1,0">
             <DockPanel Margin="18,30,18,22" LastChildFill="False">
 
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,0,30">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,0,24">
                     <!-- The mark: a crescent moon with a small north star. -->
                     <Canvas Width="26" Height="26" VerticalAlignment="Center">
                         <Path Data="M12.65,2.01 A11,11 0 1 0 23.29,16.90 A9.2,9.2 0 1 1 12.65,2.01 Z" Stroke="{StaticResource Gold}" StrokeThickness="1" StrokeLineJoin="Round" />
@@ -36,7 +36,17 @@
                                Foreground="{StaticResource TextBright}" Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
 
-                <!-- Four places, named for what people want. Pages inside them are tabs. -->
+                <!-- Gaming or Creative: one click switches the sidebar to that side's tools. -->
+                <Border DockPanel.Dock="Top" BorderBrush="{StaticResource HairlineStrong}" BorderThickness="1" CornerRadius="4" Padding="3" Margin="0,0,0,22">
+                    <UniformGrid Columns="2">
+                        <RadioButton Content="GAMING" GroupName="side" IsChecked="{Binding IsGaming}"
+                                     Style="{StaticResource SideToggle}" AutomationProperties.Name="Gaming side" />
+                        <RadioButton Content="CREATIVE" GroupName="side" IsChecked="{Binding IsCreative}"
+                                     Style="{StaticResource SideToggle}" AutomationProperties.Name="Creative side" />
+                    </UniformGrid>
+                </Border>
+
+                <!-- A few places, named for what people want. Pages inside them are tabs. -->
                 <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Sections}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -140,27 +150,6 @@
 
         <!-- Current page -->
         <ContentControl Grid.Column="1" Content="{Binding CurrentPage}" Focusable="False" />
-
-        <!-- First time an app or game is seen with Work mode off: one question, asked once. -->
-        <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,28" Width="380"
-                Background="{StaticResource PanelSolid}" BorderBrush="{StaticResource HairlineStrong}" BorderThickness="1" CornerRadius="6" Padding="20,18"
-                Visibility="{Binding WorkModes.HasOffer, Converter={StaticResource Visible}}" AutomationProperties.Name="Work mode offer">
-            <Border.Effect>
-                <DropShadowEffect BlurRadius="28" ShadowDepth="6" Opacity="0.55" Color="Black" />
-            </Border.Effect>
-            <StackPanel>
-                <TextBlock Text="WORK MODE" FontSize="11" Foreground="{StaticResource Gold}" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding WorkModes.Offer.Title}" FontFamily="{StaticResource Serif}" FontSize="22" Foreground="{StaticResource Text}"
-                           Margin="0,6,0,0" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding WorkModes.Offer.Question}" FontSize="13" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap" LineHeight="19" />
-                <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                    <Button Content="YES, USE WORK MODE" Style="{StaticResource SmallPrimary}" Command="{Binding WorkModes.AcceptOfferCommand}"
-                            AutomationProperties.Name="Use Work mode" />
-                    <Button Content="NOT NOW" Style="{StaticResource SmallOutline}" Margin="10,0,0,0" Command="{Binding WorkModes.DeclineOfferCommand}"
-                            AutomationProperties.Name="Not now" />
-                </StackPanel>
-            </StackPanel>
-        </Border>
 
         <!-- Caption buttons -->
         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">

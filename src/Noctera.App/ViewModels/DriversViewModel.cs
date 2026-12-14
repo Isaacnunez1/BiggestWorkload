@@ -31,7 +31,7 @@ public sealed class DriversViewModel : ObservableObject
         _nvidia = nvidia;
         _settings = settings;
         _profile = profile;
-        NvidiaUpdateCommand = new AsyncCommand(UpdateNvidiaAsync, () => !_nvidiaBusy && _check is { UpdateAvailable: true });
+        NvidiaUpdateCommand = new AsyncCommand(UpdateNvidiaAsync, () => CanUpdateNvidia);
         NvidiaCheckCommand = new AsyncCommand(() => CheckNvidiaAsync(), () => !_nvidiaBusy);
         SearchCommand = new AsyncCommand(SearchAsync, () => !_busy);
         InstallCommand = new AsyncCommand(InstallAsync, () => !_busy && Updates.Any(u => u.IsChosen));
@@ -61,6 +61,8 @@ public sealed class DriversViewModel : ObservableObject
             // Windows' details were read when Noctera started; after an install here, show what's in now.
             if (_installedNow is { } fresh && g.Vendor == GpuVendor.Nvidia && fresh != Noctera.Core.Doctor.NvidiaDriver.Release(g.DriverVersion))
                 (version, when) = ($"NVIDIA driver {fresh}", "installed just now");
+            if (g.Vendor == GpuVendor.Nvidia && InstalledStudio is { } studio && Installed is { } nv)
+                version = $"{(studio ? "Studio" : "Game Ready")} driver {nv}";
             var line = string.Join(" · ", new[] { version, when }.Where(s => s.Length > 0));
             var advice = g.Vendor switch
             {
@@ -94,8 +96,16 @@ public sealed class DriversViewModel : ObservableObject
     public string NvidiaStatus { get => _nvidiaStatus; private set => Set(ref _nvidiaStatus, value); }
     public string? NvidiaResult { get => _nvidiaResult; private set { Set(ref _nvidiaResult, value); Raise(nameof(HasNvidiaResult)); } }
     public bool HasNvidiaResult => NvidiaResult is not null;
-    public bool CanUpdateNvidia => !_nvidiaBusy && _check is { UpdateAvailable: true };
-    public string NvidiaUpdateText => _check?.Latest is { } l ? $"UPDATE TO {l.Version}" : "UPDATE";
+    public bool CanUpdateNvidia => !_nvidiaBusy && Step != NvidiaStep.UpToDate;
+    public string NvidiaUpdateText => _check?.Latest is { } l
+        ? Step == NvidiaStep.Switch ? $"SWITCH TO {(l.Studio ? "STUDIO" : "GAME READY")} {l.Version}" : $"UPDATE TO {l.Version}"
+        : "UPDATE";
+    /// <summary>Which kind is installed, when Noctera installed this very version; null when it can't know.</summary>
+    private bool? InstalledStudio => _settings.Current.NvidiaInstalledVersion is { } v && v == Installed ? _settings.Current.NvidiaInstalledStudio : null;
+    private NvidiaStep Step => _check?.Latest is { } l ? NvidiaCatalog.StepFor(l.Version, l.Studio, Installed, InstalledStudio) : NvidiaStep.UpToDate;
+    /// <summary>The Studio switch waits while a driver installs, so the kind can't change under it.</summary>
+    public bool CanChangeKind => !_installing;
+    private bool _installing;
     public ICommand NvidiaUpdateCommand { get; }
     public ICommand NvidiaCheckCommand { get; }
 
@@ -105,15 +115,31 @@ public sealed class DriversViewModel : ObservableObject
         get => _settings.Current.NvidiaStudio;
         set
         {
+            if (value == NvidiaStudio || _installing) return;
             _settings.Save(_settings.Current with { NvidiaStudio = value });
-            Raise(nameof(NvidiaStudio));
-            Raise(nameof(StudioText));
-            _ = CheckNvidiaAsync();
+            KindChanged();
         }
     }
+
+    /// <summary>Called when the side changes: Creative uses Studio drivers, Gaming uses Game Ready. Never installs by itself.</summary>
+    public void FollowSide(bool creative)
+    {
+        if (_installing || creative == NvidiaStudio) return;
+        _settings.Save(_settings.Current with { NvidiaStudio = creative });
+        KindChanged();
+    }
+
+    private void KindChanged()
+    {
+        _check = null; // the last answer was for the other kind
+        foreach (var n in new[] { nameof(NvidiaStudio), nameof(StudioText), nameof(CanUpdateNvidia), nameof(NvidiaUpdateText) }) Raise(n);
+        CommandManager.InvalidateRequerySuggested();
+        if (IsNvidia) _ = CheckNvidiaAsync();
+    }
+
     public string StudioText => NvidiaStudio
-        ? "Studio drivers: tested for Blender, Adobe and other creative apps, released a little after Game Ready. Games run the same."
-        : "Game Ready drivers: out first, with fixes for new games. Turn on Studio if creative apps matter more to you.";
+        ? "Studio drivers: tested for Blender, Adobe, Rhino and other creative apps, released a little after Game Ready. Games run the same. The Creative side uses these."
+        : "Game Ready drivers: out first, with fixes for new games. The Gaming side uses these. Turn on Studio if creative apps matter more to you.";
 
     private void NvidiaBusy(bool busy)
     {
@@ -122,25 +148,40 @@ public sealed class DriversViewModel : ObservableObject
         CommandManager.InvalidateRequerySuggested();
     }
 
-    /// <summary>Asks NVIDIA what's newest for this card. Returns the release when it's newer than the installed one.</summary>
+    /// <summary>Asks NVIDIA what's newest of the chosen kind. Returns the release when it's a newer driver (not a switch), for the note by the clock.</summary>
     public async Task<NvidiaRelease?> CheckNvidiaAsync()
     {
-        if (!IsNvidia || Gpu is not { } g || _nvidiaBusy) return null;
+        if (!IsNvidia || Gpu is not { } g) return null;
+        if (_nvidiaBusy) { _recheck = !_installing; return null; } // the kind changed mid-check: ask again when it ends
         NvidiaBusy(true);
-        NvidiaStatus = "Asking NVIDIA for the newest driver for this card…";
         try
         {
-            _check = await _nvidia.CheckAsync(g.Name, Installed, NvidiaStudio);
-            var kind = NvidiaStudio ? "Studio" : "Game Ready";
-            NvidiaStatus = _check switch
+            bool studio;
+            do
             {
-                { Problem: { } p } => p,
-                { UpdateAvailable: true, Latest: { } l } => $"New: {l.Name} {l.Version}" + (l.Released is { } r ? $", released {r}" : "") + (l.Size is { } z ? $" ({z})" : "")
+                _recheck = false;
+                studio = NvidiaStudio;
+                NvidiaStatus = $"Asking NVIDIA for the newest {(studio ? "Studio" : "Game Ready")} driver for this card…";
+                _check = await _nvidia.CheckAsync(g.Name, Installed, studio);
+            } while (_recheck || studio != NvidiaStudio);
+            var kind = studio ? "Studio" : "Game Ready";
+            var other = studio ? "Game Ready" : "Studio";
+            NvidiaStatus = (_check, Step) switch
+            {
+                ({ Problem: { } p }, _) => p,
+                ({ Latest: { } l }, NvidiaStep.Update) => $"New: {l.Name} {l.Version}" + (l.Released is { } r ? $", released {r}" : "") + (l.Size is { } z ? $" ({z})" : "")
                     + $". You have {Installed ?? "an older driver"}. One click downloads it from NVIDIA, checks NVIDIA's signature and installs it quietly, after a restore point.",
-                { Latest: { } l } => $"Up to date: {Installed} is NVIDIA's newest {kind} driver for this card ({l.Version}).",
+                ({ Latest: { } l }, NvidiaStep.Switch) when NvidiaCatalog.IsNewer(l.Version, Installed) =>
+                    $"Your driver {Installed} is {other}. One click switches to {l.Name} {l.Version}" + (l.Size is { } z ? $" ({z})" : "")
+                    + ", downloaded from NVIDIA and checked for NVIDIA's signature, after a restore point.",
+                ({ Latest: { } l }, NvidiaStep.Switch) =>
+                    $"NVIDIA's newest {kind} driver is {l.Version}, a little older than your {Installed}: {kind} drivers come out after Game Ready. "
+                    + $"One click switches to it with a clean install, after a restore point. NVIDIA Control Panel settings go back to their defaults.",
+                ({ Latest: { } l }, _) when l.Version == Installed => $"Up to date: {Installed} is NVIDIA's newest {kind} driver for this card.",
+                ({ Latest: { } l }, _) => $"Up to date: {Installed} is newer than NVIDIA's listed {kind} driver ({l.Version}), so it stays.",
                 _ => "NVIDIA had no answer for this card.",
             };
-            return _check.UpdateAvailable ? _check.Latest : null;
+            return Step == NvidiaStep.Update ? _check.Latest : null;
         }
         finally
         {
@@ -149,24 +190,34 @@ public sealed class DriversViewModel : ObservableObject
             NvidiaBusy(false);
         }
     }
+    private bool _recheck;
 
     private async Task UpdateNvidiaAsync()
     {
-        if (_check?.Latest is not { } release) return;
+        if (_check?.Latest is not { } release || release.Studio != NvidiaStudio) return;
+        var switching = Step == NvidiaStep.Switch;
+        _installing = true;
+        Raise(nameof(CanChangeKind));
         NvidiaBusy(true);
         NvidiaResult = null;
         try
         {
             var progress = new Progress<double>(f => NvidiaStatus = f < 1
-                ? $"Downloading {release.Title} from NVIDIA… {f:P0}"
+                ? $"{(switching ? "Switching" : "Updating")}: downloading {release.Title} from NVIDIA… {f:P0}"
                 : "Installing… Windows asks for permission once. The screen may go black a few times; close games first.");
             var stage = new Progress<string>(s => NvidiaStatus = s);
             var r = await _nvidia.InstallAsync(release, progress, stage);
             NvidiaResult = r.Message;
-            if (r.NowInstalled is { } now) _installedNow = now;
+            if (r.NowInstalled is { } now)
+            {
+                _installedNow = now;
+                if (now == release.Version) _settings.Save(_settings.Current with { NvidiaInstalledVersion = now, NvidiaInstalledStudio = release.Studio });
+            }
         }
         finally
         {
+            _installing = false;
+            Raise(nameof(CanChangeKind));
             NvidiaBusy(false);
         }
         Raise(nameof(GpuDetail));

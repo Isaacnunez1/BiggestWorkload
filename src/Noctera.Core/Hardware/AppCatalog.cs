@@ -36,6 +36,8 @@ public static class AppCatalog
         new("Marvelous Designer", AppCategory.ThreeD, @"^Marvelous Designer\b", ["Marvelous Designer.exe", "MarvelousDesigner.exe"]),
         new("Unreal Engine", AppCategory.ThreeD, @"^Unreal Engine\b", ["UnrealEditor.exe", "UE4Editor.exe"]),
         new("Unity", AppCategory.ThreeD, @"^Unity\b(?! Hub)", ["Unity.exe"]),
+        // Roblox Studio is where games are made: creative. The Roblox player is a game (see GameDetector).
+        new("Roblox Studio", AppCategory.ThreeD, @"^Roblox Studio\b", ["RobloxStudioBeta.exe"]),
         new("Twinmotion", AppCategory.ThreeD, @"^Twinmotion\b", ["Twinmotion.exe"]),
         new("Lumion", AppCategory.ThreeD, @"^Lumion\b", ["Lumion.exe"]),
         // Design

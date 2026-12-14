@@ -29,6 +29,11 @@ public sealed record AppSettings
     public bool SteadyWifi { get; init; }
     /// <summary>NVIDIA Studio drivers instead of Game Ready: the same driver tested for creative apps, released a little later.</summary>
     public bool NvidiaStudio { get; init; }
+    /// <summary>The NVIDIA driver Noctera last installed, and whether it was Studio, so the Drivers page knows which kind is in.</summary>
+    public string? NvidiaInstalledVersion { get; init; }
+    public bool? NvidiaInstalledStudio { get; init; }
+    /// <summary>"Gaming" or "Creative": which tools the sidebar shows. Null until the person answers the first-launch question.</summary>
+    public string? Side { get; init; }
     /// <summary>The NVIDIA driver version a note by the clock last announced, so each is announced once.</summary>
     public string? NvidiaNoted { get; init; }
     /// <summary>"en" or "es".</summary>

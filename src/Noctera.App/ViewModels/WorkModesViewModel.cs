@@ -7,68 +7,71 @@ using Noctera.Core.WorkModes;
 
 namespace Noctera.App.ViewModels;
 
-/// <summary>The Work modes page: one switch, which apps start it, what it does, and what it is doing now.</summary>
+/// <summary>
+/// One of the two Work mode pages. The Gaming one starts by itself for games only; the Creative one for creative apps only.
+/// Both share one controller, so only one mode runs at a time and everything it changed is put back when its app closes.
+/// </summary>
 public sealed class WorkModesViewModel : ObservableObject
 {
     private readonly WorkModeController _controller;
     private readonly Func<HardwareProfile?> _profile;
     private readonly bool _demo;
     private readonly IWindowInfo _windows;
+    private readonly SettingsViewModel _settings;
     private readonly Dictionary<int, (TimeSpan Cpu, DateTime At)> _lastCpu = [];
 
-    public WorkModesViewModel(AppServices services, Func<HardwareProfile?> profile)
+    public WorkModesViewModel(AppServices services, Func<HardwareProfile?> profile, WorkModeKind kind, SettingsViewModel settings, Action<string> navigate)
     {
+        Kind = kind;
         _controller = services.WorkModes;
         _profile = profile;
         _demo = services.IsDemo;
         _windows = services.Windows;
+        _settings = settings;
         _controller.Changed += () => Application.Current?.Dispatcher.BeginInvoke(Refresh);
-        services.Watcher.Changed += running =>
-        {
-            UpdateActivity(); // every few seconds: how busy each window is
-            _running = running;
-            UpdateOffer();
-        };
-        AcceptOfferCommand = new RelayCommand(_ => AnswerOffer(true));
-        DeclineOfferCommand = new RelayCommand(_ => AnswerOffer(false));
+        services.Watcher.Changed += _ => UpdateActivity(); // every few seconds: how busy each window is
+        DriversCommand = new RelayCommand(_ => navigate("drivers"));
+        ProjectsCommand = new RelayCommand(_ => navigate("snapshots"));
         Refresh();
     }
 
-    // The first time an app or game is seen while Work mode is off: "Roblox is open. Use Work mode for games?"
-    private IReadOnlyList<RunningProcess> _running = [];
-    private WorkModeOffer? _offer;
-    public WorkModeOffer? Offer { get => _offer; private set { if (Set(ref _offer, value)) Raise(nameof(HasOffer)); } }
-    public bool HasOffer => Offer is not null;
-    public ICommand AcceptOfferCommand { get; }
-    public ICommand DeclineOfferCommand { get; }
-    /// <summary>Raised when a new offer appears, so the tray can mention it while the window is hidden.</summary>
-    public event Action<WorkModeOffer>? OfferAppeared;
+    public WorkModeKind Kind { get; }
+    public bool IsCreative => Kind == WorkModeKind.Creative;
+    public bool IsGaming => Kind == WorkModeKind.Gaming;
+    public string TitleWord => IsGaming ? "Game" : "Work";
+    public string Intro => IsGaming
+        ? "When a game starts, it goes first and the rest of the PC steps aside: the fastest power plan, sync apps waiting, steady Wi-Fi. It starts by itself, only for games, and when the game closes everything returns exactly as it was."
+        : "When a creative app opens, it goes first and the rest of the PC steps aside, and you can put one open file ahead of the others. It starts by itself, only for creative apps, and when the app closes everything returns exactly as it was.";
+    public string SwitchName => IsGaming ? "Game mode switch" : "Work mode switch";
+    public ICommand DriversCommand { get; }
+    public ICommand ProjectsCommand { get; }
+    /// <summary>Which NVIDIA drivers suit this mode; the Drivers page follows the side.</summary>
+    public string DriverText => IsGaming
+        ? "Game Ready graphics drivers: out first, with fixes for new games. Drivers in Your PC follows this side."
+        : "Studio graphics drivers: tested for creative apps. Drivers in Your PC follows this side.";
 
-    private void UpdateOffer()
+    // The Gaming page also holds the switches that only matter while a game runs.
+    public bool SteadyWifi
     {
-        var offer = WorkModeController.OfferFor(S, _running);
-        if (offer == Offer) return;
-        Offer = offer;
-        if (offer is not null) OfferAppeared?.Invoke(offer);
+        get => _settings.Current.SteadyWifi;
+        set { _settings.Save(_settings.Current with { SteadyWifi = value }); Raise(); }
     }
-
-    private void AnswerOffer(bool yes)
+    public bool FpsOverlay
     {
-        if (Offer is not { } offer) return;
-        Offer = null;
-        _controller.Answer(offer, yes);
+        get => _settings.Current.FpsOverlay;
+        set { _settings.Save(_settings.Current with { FpsOverlay = value }); Raise(); }
     }
 
     /// <summary>The app's windows, when it has more than one (Rhino opens each file in its own).</summary>
     public ObservableCollection<FocusItem> Windows { get; } = [];
     public bool HasWindows => Windows.Count > 1;
-    public string FocusIntro => _controller.Session is { } s
+    public string FocusIntro => Mine is { } s
         ? $"{s.Trigger} has {Format.Count(Windows.Count).ToLowerInvariant()} windows open. Focus one and it gets the fastest cores; the others wait in Windows' efficiency mode until you release it or close that file."
         : "";
 
     private void RebuildWindows()
     {
-        var s = _controller.Session;
+        var s = IsCreative ? Mine : null;
         var procs = s?.AppProcesses ?? [];
         if (!procs.Select(p => p.Pid).SequenceEqual(Windows.Select(w => w.Pid)))
         {
@@ -113,17 +116,19 @@ public sealed class WorkModesViewModel : ObservableObject
 
     private WorkModeSettings S => _controller.Settings;
 
+    /// <summary>The session, when it is this page's kind.</summary>
+    private WorkModeSession? Mine => _controller.Session is { } s && s.Kind == Kind ? s : null;
+
     public bool Enabled
     {
-        get => S.Enabled;
+        get => IsGaming ? S.Games : S.Creative;
         set
         {
-            _controller.UpdateSettings(S with { Enabled = value });
-            if (!value) _ = Task.Run(_controller.Stop); // puts everything back straight away
+            _controller.UpdateSettings(IsGaming ? S with { Games = value } : S with { Creative = value });
+            if (!value && Mine is not null) _ = Task.Run(_controller.Stop); // puts everything back straight away
         }
     }
 
-    public bool Games { get => S.Games; set => _controller.UpdateSettings(S with { Games = value }); }
     public bool RaisePriority { get => S.RaisePriority; set => _controller.UpdateSettings(S with { RaisePriority = value }); }
     public bool PowerPlan { get => S.PowerPlan; set => _controller.UpdateSettings(S with { PowerPlan = value }); }
     public bool QuietBackground { get => S.QuietBackground; set => _controller.UpdateSettings(S with { QuietBackground = value }); }
@@ -132,7 +137,7 @@ public sealed class WorkModesViewModel : ObservableObject
     public ObservableCollection<string> Details { get; } = [];
     public ObservableCollection<WorkModeHistoryItem> History { get; } = [];
 
-    public bool IsActive => _controller.Session is not null;
+    public bool IsActive => Mine is not null;
     public bool HasApps => Apps.Count > 0;
     public bool HasHistory => History.Count > 0;
 
@@ -150,12 +155,11 @@ public sealed class WorkModesViewModel : ObservableObject
     {
         get
         {
-            if (_controller.Session is { } s) return $"Active for {s.Trigger} since {s.Since.LocalDateTime:HH:mm}.";
-            if (!Enabled) return "Off. Nothing changes when your apps open.";
+            if (Mine is { } s) return $"Active for {s.Trigger} since {s.Since.LocalDateTime:HH:mm}.";
+            if (!Enabled) return IsGaming ? "Off. Nothing changes when a game starts." : "Off. Nothing changes when your apps open.";
+            if (IsGaming) return "On. Starts by itself when a game runs.";
             var names = Apps.Where(a => a.IsOn).Select(a => a.Name).Take(3).ToList();
-            var what = names.Count == 0 ? (Games ? "a game" : "an app you choose below")
-                : string.Join(", ", names) + (Games ? " or a game" : "");
-            return $"On. Waiting for {what}.";
+            return names.Count == 0 ? "On. Waiting for a creative app you choose below." : $"On. Starts by itself for {string.Join(", ", names)}.";
         }
     }
 
@@ -164,7 +168,7 @@ public sealed class WorkModesViewModel : ObservableObject
 
     private void Refresh()
     {
-        var found = (_profile()?.Apps ?? []).Where(a => a.Category != AppCategory.Gaming).Select(a => a.Name).ToList();
+        var found = IsCreative ? (_profile()?.Apps ?? []).Where(a => a.Category != AppCategory.Gaming).Select(a => a.Name).ToList() : [];
         if (!found.SequenceEqual(Apps.Select(a => a.Name)))
         {
             Apps.Clear();
@@ -173,7 +177,7 @@ public sealed class WorkModesViewModel : ObservableObject
 
         RebuildWindows();
         Details.Clear();
-        if (_controller.Session is { } s)
+        if (Mine is { } s)
         {
             if (s.Raised.Count > 0) Details.Add($"{s.Trigger} runs ahead of your other programs (above-normal priority).");
             Details.Add(s.SetPlanName is { } plan
@@ -186,10 +190,9 @@ public sealed class WorkModesViewModel : ObservableObject
         }
 
         History.Clear();
-        foreach (var h in new WorkModeHistoryReader(_controller).Read()) History.Add(h);
+        foreach (var h in new WorkModeHistoryReader(_controller).Read(Kind)) History.Add(h);
 
-        UpdateOffer();
-        foreach (var n in new[] { nameof(Enabled), nameof(Games), nameof(RaisePriority), nameof(PowerPlan), nameof(QuietBackground),
+        foreach (var n in new[] { nameof(Enabled), nameof(SteadyWifi), nameof(FpsOverlay), nameof(RaisePriority), nameof(PowerPlan), nameof(QuietBackground),
                      nameof(IsActive), nameof(HasApps), nameof(HasHistory), nameof(HistoryHeading), nameof(SwitchText), nameof(Status) })
             Raise(n);
     }
@@ -237,7 +240,7 @@ public sealed record WorkModeHistoryItem(string Trigger, string When, string Len
 
 internal sealed class WorkModeHistoryReader(WorkModeController controller)
 {
-    public IEnumerable<WorkModeHistoryItem> Read() => controller.History.Take(8).Select(h =>
+    public IEnumerable<WorkModeHistoryItem> Read(WorkModeKind kind) => controller.History.Where(h => h.Kind == kind).Take(8).Select(h =>
     {
         var span = h.Ended - h.Started;
         var length = span.TotalMinutes < 1 ? "under a minute"

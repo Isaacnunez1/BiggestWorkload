@@ -3,9 +3,14 @@ using System.Windows.Input;
 
 namespace Noctera.App.ViewModels;
 
+/// <summary>The two sides of Noctera: tools for games, and tools for creative work.</summary>
+public enum Side { Gaming, Creative }
+
 /// <summary>One of the few places in the sidebar, named for what people want rather than for a feature.</summary>
-public sealed class NavSection(string key, string label, string subtitle, string icon) : ObservableObject
+/// <param name="side">The side it belongs to; null for places on both (Home, Your PC).</param>
+public sealed class NavSection(string key, string label, string subtitle, string icon, Side? side = null) : ObservableObject
 {
+    public Side? Side { get; } = side;
     private bool _attention;
     public string Key { get; } = key;
     public string Label { get; } = label;

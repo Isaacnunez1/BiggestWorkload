@@ -203,7 +203,11 @@ public sealed class WindowsNvidiaDrivers : INvidiaDrivers
             {
                 Stage("NVIDIA's installer is unpacking and installing the driver. It usually takes 5 to 10 minutes, and the screen goes black a few times while the driver switches.");
                 // -s: quiet, the same choices as Express. -noreboot: Windows asks for a restart only if it needs one.
-                using var p = Process.Start(new ProcessStartInfo(file, "-s -noreboot") { UseShellExecute = false, CreateNoWindow = true });
+                // Going to an older driver (a newer Game Ready to the newest Studio) is a clean install, so nothing of the newer one is left mixed in.
+                var before = InstalledRelease();
+                var clean = before is not null && version is not null && NvidiaCatalog.IsNewer(before, version);
+                Log($"Installed before: {before ?? "unknown"}.{(clean ? " Older driver: clean install." : "")}");
+                using var p = Process.Start(new ProcessStartInfo(file, clean ? "-s -noreboot -clean" : "-s -noreboot") { UseShellExecute = false, CreateNoWindow = true });
                 if (p is null) outcome = new(false, "NVIDIA's installer didn't start.");
                 else
                 {

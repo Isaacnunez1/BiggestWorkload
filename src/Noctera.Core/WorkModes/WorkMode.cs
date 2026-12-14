@@ -8,34 +8,28 @@ public enum ProcessPriority { Idle, BelowNormal, Normal, AboveNormal, High, Real
 /// <summary>A program running at one moment.</summary>
 public sealed record RunningProcess(int Pid, string ExeName, string? Path = null);
 
-/// <summary>What the person chose on the Work modes page.</summary>
+/// <summary>Which of the two work modes: Gaming starts only for games, Creative only for creative apps.</summary>
+public enum WorkModeKind { Gaming, Creative }
+
+/// <summary>What the person chose on the two Work mode pages. Both modes are on from the start and switch themselves on and off.</summary>
 public sealed record WorkModeSettings
 {
-    public bool Enabled { get; init; }
-    /// <summary>Creative apps the person turned off. Every other detected creative app starts a work mode.</summary>
+    /// <summary>The Creative work mode: starts by itself when a creative app opens (Rhino, Blender, Roblox Studio, Unreal Editor…).</summary>
+    public bool Creative { get; init; } = true;
+    /// <summary>Creative apps the person turned off. Every other detected creative app starts the Creative work mode.</summary>
     public HashSet<string> ExcludedApps { get; init; } = [];
+    /// <summary>The Gaming work mode: starts by itself when a game runs, never for creative apps, Discord, OBS or browsers.</summary>
     public bool Games { get; init; } = true;
     public bool RaisePriority { get; init; } = true;
     public bool PowerPlan { get; init; } = true;
     public bool QuietBackground { get; init; } = true;
-    /// <summary>What Noctera has already offered to turn Work mode on for ("games" or an app's name), so it asks once.</summary>
-    public HashSet<string> Offered { get; init; } = [];
-}
-
-/// <summary>A first-time offer: "Roblox is open. Use Work mode for games?"</summary>
-public sealed record WorkModeOffer(string Key, string Name, bool IsGame)
-{
-    public const string GamesKey = "games";
-    public string Title => $"{Name} is open";
-    public string Question => IsGame
-        ? "Use Work mode for games? Noctera gives the game your fastest power plan and puts background apps after it while you play, then puts everything back."
-        : $"Use Work mode for {Name}? Noctera gives it your fastest power plan and puts background apps after it while you work, then puts everything back.";
 }
 
 /// <summary>Everything a work mode changed, so all of it can be put back, even after a crash.</summary>
 public sealed record WorkModeSession
 {
     public string Trigger { get; init; } = "";
+    public WorkModeKind Kind { get; init; } = WorkModeKind.Creative;
     public DateTimeOffset Since { get; init; } = DateTimeOffset.Now;
     /// <summary>The plan that was active before, when Noctera switched it; null when it did not.</summary>
     public string? PreviousPlan { get; init; }
@@ -56,7 +50,7 @@ public sealed record WorkModeSession
 
 public sealed record PriorityChange(int Pid, string ExeName, ProcessPriority From, ProcessPriority To);
 
-public sealed record WorkModeHistoryEntry(string Trigger, DateTimeOffset Started, DateTimeOffset Ended);
+public sealed record WorkModeHistoryEntry(string Trigger, DateTimeOffset Started, DateTimeOffset Ended, WorkModeKind Kind = WorkModeKind.Creative);
 
 /// <summary>The parts of Windows a work mode touches.</summary>
 public interface IWorkModeSystem
@@ -274,51 +268,32 @@ public sealed class WorkModeController
         Changed?.Invoke();
     }
 
-    /// <summary>Which creative app or game should start a work mode, from what is running now.</summary>
-    public static (string Name, IReadOnlyList<RunningProcess> Processes)? FindTrigger(
+    /// <summary>
+    /// Which creative app or game should start a work mode, from what is running now. Creative apps only ever start the
+    /// Creative mode and games only the Gaming mode; launchers, Discord, OBS and browsers start neither.
+    /// </summary>
+    public static (string Name, IReadOnlyList<RunningProcess> Processes, WorkModeKind Kind)? FindTrigger(
+        WorkModeSettings s, IReadOnlyList<RunningProcess> running, int? fullScreenPid = null) =>
+        Candidates(s, running, fullScreenPid).FirstOrDefault() is { Name: not null } c ? c : null;
+
+    /// <summary>Every app or game that could start a work mode now, creative apps first.</summary>
+    public static IEnumerable<(string Name, IReadOnlyList<RunningProcess> Processes, WorkModeKind Kind)> Candidates(
         WorkModeSettings s, IReadOnlyList<RunningProcess> running, int? fullScreenPid = null)
     {
-        foreach (var group in running.GroupBy(p => AppCatalog.ByExe(p.ExeName)).Where(g => g.Key is not null))
-        {
-            var app = group.Key!;
-            if (app.Category == AppCategory.Gaming || s.ExcludedApps.Contains(app.Name)) continue;
-            return (app.Name, group.ToList());
-        }
-        if (s.Games)
-        {
-            var games = running.Where(GameDetector.IsGame).ToList();
-            if (games.Count > 0) return (GameDetector.NameOf(games[0]), games.Where(g => GameDetector.NameOf(g) == GameDetector.NameOf(games[0])).ToList());
-            // Any other program filling the screen, as games do.
-            if (running.FirstOrDefault(p => p.Pid == fullScreenPid) is { } full && GameDetector.IsFullScreenGame(full))
-                return (GameDetector.NameOf(full), running.Where(p => p.ExeName.Equals(full.ExeName, StringComparison.OrdinalIgnoreCase)).ToList());
-        }
-        return null;
-    }
-
-    /// <summary>
-    /// The first time a creative app or game is seen running while Work mode is off, offers to turn it on.
-    /// Each kind (every game counts as one) is offered once, whatever the answer.
-    /// </summary>
-    public static WorkModeOffer? OfferFor(WorkModeSettings s, IReadOnlyList<RunningProcess> running)
-    {
-        if (s.Enabled) return null;
-        var any = s with { Enabled = true, ExcludedApps = [] };
-        if (FindTrigger(any with { Games = false }, running) is { } app && !s.Offered.Contains(app.Name))
-            return new WorkModeOffer(app.Name, app.Name, false);
-        if (!s.Offered.Contains(WorkModeOffer.GamesKey) && running.FirstOrDefault(GameDetector.IsGame) is { } game)
-            return new WorkModeOffer(WorkModeOffer.GamesKey, GameDetector.NameOf(game), true);
-        return null;
-    }
-
-    /// <summary>Records the answer to an offer; yes turns Work mode on for that app, or for games.</summary>
-    public void Answer(WorkModeOffer offer, bool yes)
-    {
-        var s = Settings;
-        var offered = new HashSet<string>(s.Offered) { offer.Key };
-        if (!yes) { UpdateSettings(s with { Offered = offered }); return; }
-        var excluded = new HashSet<string>(s.ExcludedApps);
-        if (!offer.IsGame) excluded.Remove(offer.Name);
-        UpdateSettings(s with { Enabled = true, Games = s.Games || offer.IsGame, ExcludedApps = excluded, Offered = offered });
+        if (s.Creative)
+            foreach (var group in running.GroupBy(p => AppCatalog.ByExe(p.ExeName)).Where(g => g.Key is not null))
+            {
+                var app = group.Key!;
+                if (app.Category == AppCategory.Gaming || s.ExcludedApps.Contains(app.Name)) continue;
+                yield return (app.Name, group.ToList(), WorkModeKind.Creative);
+            }
+        if (!s.Games) yield break;
+        var games = running.Where(GameDetector.IsGame).ToList();
+        foreach (var name in games.Select(GameDetector.NameOf).Distinct())
+            yield return (name, games.Where(g => GameDetector.NameOf(g) == name).ToList(), WorkModeKind.Gaming);
+        // Any other program filling the screen, as games do.
+        if (games.Count == 0 && running.FirstOrDefault(p => p.Pid == fullScreenPid) is { } full && GameDetector.IsFullScreenGame(full))
+            yield return (GameDetector.NameOf(full), running.Where(p => p.ExeName.Equals(full.ExeName, StringComparison.OrdinalIgnoreCase)).ToList(), WorkModeKind.Gaming);
     }
 
     /// <summary>Called every few seconds with what is running.</summary>
@@ -335,14 +310,16 @@ public sealed class WorkModeController
             _fullScreenGames.RemoveWhere(exe => running.All(p => !p.ExeName.Equals(exe, StringComparison.OrdinalIgnoreCase)));
             if (fullScreenPid is null || running.All(p => p.Pid != fullScreenPid))
                 fullScreenPid = running.FirstOrDefault(p => _fullScreenGames.Contains(p.ExeName))?.Pid;
-            var trigger = Settings.Enabled ? FindTrigger(Settings, running, fullScreenPid) : null;
+            var trigger = FindTrigger(Settings, running, fullScreenPid);
             if (trigger is null)
             {
                 if (_session is not null) { End(now); changed = true; }
             }
-            else if (_session is null)
+            else if (_session is null || _session.Kind != trigger.Value.Kind)
             {
-                Start(trigger.Value.Name, trigger.Value.Processes, running, now);
+                // A different mode (a game after a creative app closed, say): the first ends and puts everything back, then the other starts.
+                if (_session is not null) End(now);
+                Start(trigger.Value.Name, trigger.Value.Kind, trigger.Value.Processes, running, now);
                 changed = true;
             }
             else
@@ -354,7 +331,7 @@ public sealed class WorkModeController
                     Unfocus(_session); // another app, or the focused file was closed
                     changed = true;
                 }
-                var s = _session with { Trigger = trigger.Value.Name, AppProcesses = app.ToList(), FocusPid = _session.FocusPid };
+                var s = _session with { Trigger = trigger.Value.Name, Kind = trigger.Value.Kind, AppProcesses = app.ToList(), FocusPid = _session.FocusPid };
                 changed |= s.Trigger != _session.Trigger || !s.AppProcesses.Select(p => p.Pid).SequenceEqual(_session.AppProcesses.Select(p => p.Pid));
                 changed |= Raise(s, app) | Quiet(s, running);
                 if (s.FocusPid is not null) changed |= Demote(s, app);
@@ -456,9 +433,9 @@ public sealed class WorkModeController
         || plan.Name.Equals("Balanced", StringComparison.OrdinalIgnoreCase)
         || plan.Name.Equals("Power saver", StringComparison.OrdinalIgnoreCase);
 
-    private void Start(string name, IReadOnlyList<RunningProcess> app, IReadOnlyList<RunningProcess> running, DateTimeOffset now)
+    private void Start(string name, WorkModeKind kind, IReadOnlyList<RunningProcess> app, IReadOnlyList<RunningProcess> running, DateTimeOffset now)
     {
-        var s = new WorkModeSession { Trigger = name, Since = now, AppProcesses = app.ToList() };
+        var s = new WorkModeSession { Trigger = name, Kind = kind, Since = now, AppProcesses = app.ToList() };
         if (Settings.PowerPlan && !_system.OnBattery && _system.ActivePowerPlan() is { } current && IsSlowPlan(current)
             && _system.FastPowerPlan() is { } fast && !string.Equals(current.Id, fast.Id, StringComparison.OrdinalIgnoreCase))
         {
@@ -512,7 +489,7 @@ public sealed class WorkModeController
         foreach (var c in s.Raised.Concat(s.Lowered))
             if (_system.GetPriority(c.Pid, c.ExeName) == c.To)
                 _system.SetPriority(c.Pid, c.ExeName, c.From);
-        _store.AddHistory(new WorkModeHistoryEntry(s.Trigger, s.Since, now));
+        _store.AddHistory(new WorkModeHistoryEntry(s.Trigger, s.Since, now, s.Kind));
         _store.ClearSession();
         _session = null;
     }

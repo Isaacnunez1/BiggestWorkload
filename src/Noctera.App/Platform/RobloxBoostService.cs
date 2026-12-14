@@ -158,7 +158,7 @@ public sealed class RobloxBoostService
         public string Action => RobloxBoostService.Action;
 
         public Task<RestorePoint> ApplyAsync(Finding finding, CancellationToken ct = default) =>
-            throw new NotSupportedException("Roblox is changed from Focus › Game settings.");
+            throw new NotSupportedException("Roblox is changed from Play › Game settings.");
 
         public Task UndoAsync(RestorePoint point, CancellationToken ct = default)
         {

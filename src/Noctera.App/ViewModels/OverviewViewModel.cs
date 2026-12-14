@@ -171,11 +171,30 @@ public sealed class OverviewViewModel : ObservableObject
     {
         get
         {
-            if (_services.WorkModes.Session is { } s) return $"Active for {s.Trigger} since {s.Since.LocalDateTime:HH:mm}. Everything returns as it was when it closes.";
-            return _services.WorkModes.Settings.Enabled
-                ? "On. When a game or creative app opens, it takes priority and the rest of the PC steps aside."
-                : "Off. Turn it on and your games and creative apps get priority whenever they're open. All restored on close.";
+            var w = _services.WorkModes;
+            var kind = _gaming ? Noctera.Core.WorkModes.WorkModeKind.Gaming : Noctera.Core.WorkModes.WorkModeKind.Creative;
+            var on = _gaming ? w.Settings.Games : w.Settings.Creative;
+            var text = w.Session is { } s && s.Kind == kind
+                ? $"Active for {s.Trigger} since {s.Since.LocalDateTime:HH:mm}. Everything returns as it was when it closes."
+                : _gaming
+                    ? on ? "On. When a game starts, it goes first: the fastest power plan, sync apps waiting, steady Wi-Fi. All restored when it closes." : "Off. Turn it on and your games go first whenever they run."
+                    : on ? "On. When a creative app opens, it goes first and the rest of the PC steps aside. All restored when it closes." : "Off. Turn it on and your creative apps go first whenever they're open.";
+            if (_gaming && _services.Sessions.History.FirstOrDefault(g => g.Frames is not null) is { Frames: { } f } last)
+                text += $" Last measured: {last.Game}, {f.AvgFps:0} FPS on average, {f.Smoothness.ToLowerInvariant()}.";
+            return text;
         }
+    }
+
+    // Home follows the side: the Gaming side shows Game mode and frame rates, the Creative side Work mode and your projects.
+    private bool _gaming = true;
+    public string ModeTitle => _gaming ? "Game mode" : "Work mode";
+    public string ModeLink => _gaming ? "ABOUT GAME MODE" : "ABOUT WORK MODE";
+    public string SideLink => _gaming ? "FPS HISTORY" : "YOUR PROJECTS";
+    public string SideKey => _gaming ? "fps" : "snapshots";
+    public void ShowSide(bool gaming)
+    {
+        _gaming = gaming;
+        foreach (var n in new[] { nameof(ModeTitle), nameof(ModeLink), nameof(SideLink), nameof(SideKey), nameof(WorkModeText) }) Raise(n);
     }
 
     private static string DaysAgo(DateTime d) => (DateTime.Today - d.Date).Days switch
@@ -309,7 +328,7 @@ public sealed class OverviewViewModel : ObservableObject
             HeadlineAccent = "in fine form.";
             Subline = Findings.Count == 0
                 ? "Nothing is holding this PC back. Scan again after new hardware or drivers."
-                : "Every refinement is made. Each one can be undone under Backups › Undo changes.";
+                : "Every refinement is made. Each one can be undone under Your PC › Undo changes.";
             return;
         }
         Headline = "Your machine,";

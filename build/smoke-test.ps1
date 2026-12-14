@@ -66,8 +66,30 @@ function Click-Button($root, [string] $name) {
     $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 
-# Goes to a sidebar section, then a tab inside it.
+# Radio buttons (the Gaming / Creative switch) are selected, not invoked.
+function Select-Item($root, [string] $name) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $name)
+    $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+    if (-not $el) { throw "'$name' not found." }
+    $el.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+}
+
+# Text that contains a phrase, for long messages with numbers in them.
+function Expect-Contains($root, [string] $part) {
+    for ($i = 0; $i -lt 10; $i++) {
+        $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+        foreach ($el in $all) { if ($el.Current.Name -like "*$part*") { return } }
+        Start-Sleep -Milliseconds 300
+    }
+    throw "Expected text containing '$part'."
+}
+
+# The sidebar shows one side's sections: Play and Network on the Gaming side, Create and Files on the Creative side.
+$Sides = @{ 'Play' = 'Gaming side'; 'Network' = 'Gaming side'; 'Create' = 'Creative side'; 'Files' = 'Creative side' }
+
+# Goes to a sidebar section, then a tab inside it, switching side first when the section is on the other one.
 function Go($root, [string] $section, [string] $tab) {
+    if ($Sides.ContainsKey($section)) { Select-Item $root $Sides[$section]; Start-Sleep -Milliseconds 500 }
     Click-Button $root $section
     Start-Sleep -Milliseconds 700
     if ($tab) { Click-Button $root $tab }
@@ -108,7 +130,20 @@ Start-Sleep -Seconds 4   # sample scan + marble texture
 Save-Shot $p 'overview'
 
 $root = [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
-foreach ($place in @(@('Speed up', 'Fixes'), @('Speed up', 'Clean up'), @('Backups', 'Undo changes'))) {
+# First launch: Home asks what the PC is mostly for. Gaming shows Play and Network; Creative shows Create and Files.
+Expect-Text $root 'What do you mostly use this PC for?'
+Save-Shot $p 'home-doors'
+Click-Button $root 'Gaming door'
+Start-Sleep -Seconds 1
+Expect-Text $root 'Play'
+Save-Shot $p 'home-gaming'
+Select-Item $root 'Creative side'
+Start-Sleep -Seconds 1
+Expect-Text $root 'Create'
+Save-Shot $p 'home-creative'
+Select-Item $root 'Gaming side'
+Start-Sleep -Milliseconds 500
+foreach ($place in @(@('Your PC', 'Fixes'), @('Your PC', 'Clean up'), @('Your PC', 'Undo changes'))) {
     Go $root $place[0] $place[1]
     Start-Sleep -Seconds 2
     Save-Shot $p (($place -join ' ') -replace ' ', '-').ToLower()
@@ -116,7 +151,7 @@ foreach ($place in @(@('Speed up', 'Fixes'), @('Speed up', 'Clean up'), @('Backu
 
 # Clean up asks before removing anything; in demo mode the clean only pretends.
 # Proof: the first reading is taken on its own when Noctera first opens; it should be done by now.
-Go $root 'Speed up' 'Before and after'
+Go $root 'Your PC' 'Before and after'
 Start-Sleep -Seconds 4
 Save-Shot $p 'proof-baseline'
 
@@ -128,7 +163,7 @@ Start-Sleep -Milliseconds 500
 Save-Shot $p 'overview-second-drive'
 Click-Button $root 'Previous storage'
 
-Go $root 'Speed up' 'Clean up'
+Go $root 'Your PC' 'Clean up'
 Start-Sleep -Seconds 1
 Click-Button $root 'CLEAN SELECTED'
 Start-Sleep -Milliseconds 500
@@ -149,7 +184,7 @@ Start-Sleep -Seconds 1
 Click-Button $root 'REFINE NOW'
 Start-Sleep -Seconds 2
 Save-Shot $p 'overview-after-refine'
-Go $root 'Backups' 'Undo changes'
+Go $root 'Your PC' 'Undo changes'
 Start-Sleep -Seconds 1
 Save-Shot $p 'restore-points-after-refine'
 
@@ -165,14 +200,14 @@ Start-Sleep -Seconds 1
 Save-Shot $p 'overview-with-proof'
 
 # Weekly tune-up: switched on (in the demo the sample PC is rendering, so it waits for a quiet moment).
-Go $root 'Speed up' 'Clean up'
+Go $root 'Your PC' 'Clean up'
 Start-Sleep -Seconds 2
 Toggle-Box $root 'Weekly tune-up'
 Start-Sleep -Seconds 1
 Save-Shot $p 'tune-up-on'
 
 # Storage map: measure the sample C: drive, open the user folder, recycle an old export (two clicks).
-Go $root 'Backups' 'Storage'
+Go $root 'Files' 'Storage'
 Start-Sleep -Seconds 1
 Click-Button $root 'Measure drive C:'
 Start-Sleep -Seconds 2
@@ -186,7 +221,7 @@ Start-Sleep -Seconds 1
 Save-Shot $p 'storage-map'
 
 # Game reports: the sample session (with a measured frame rate), then turn frame-rate measurement on (demo: no prompt).
-Go $root 'Focus' 'Game reports'
+Go $root 'Play' 'Game reports'
 Start-Sleep -Seconds 1
 Save-Shot $p 'game-reports'
 Click-Button $root 'Turn on frame-rate measurement'
@@ -198,25 +233,26 @@ Start-Sleep -Seconds 1
 Save-Shot $p 'game-reports-fps-on'
 
 # Recover: the sample autosaves, newest first; keep a copy of one.
-Go $root 'Backups' 'Recover'
+Go $root 'Create' 'Recover'
 Start-Sleep -Seconds 2
 Click-Button $root 'Keep a copy of Pavilion facade.3dm'
 Start-Sleep -Seconds 1
 Save-Shot $p 'recover'
 
-# Work modes: switched on, it starts for the sample PC's open ZBrush within a few seconds.
-Go $root 'Focus' 'Work mode'
+# Two work modes, both automatic. Game mode (Gaming side) waits for a game; Work mode (Creative side) has already
+# started for the sample PC's open creative app, with no question asked.
+Go $root 'Play' 'Game mode'
 Start-Sleep -Seconds 1
-Save-Shot $p 'work-modes-off'
-# With Work mode off, Noctera offers once to turn it on for the app that is open: say yes from the card.
-Save-Shot $p 'work-mode-offer'
-Click-Button $root 'Use Work mode'
+Expect-Text $root 'On. Starts by itself when a game runs.'
+Save-Shot $p 'game-mode'
+Go $root 'Create' 'Work mode'
 Start-Sleep -Seconds 5
-$offerCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Use Work mode')
-if ($root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $offerCond)) { throw 'The Work mode offer is still showing after Yes.' }
-Toggle-Box $root 'Work modes switch'
+Expect-Contains $root 'Active for'
+Toggle-Box $root 'Work mode switch'
 Start-Sleep -Seconds 1
-Toggle-Box $root 'Work modes switch'
+Expect-Text $root 'Off. Nothing changes when your apps open.'
+Save-Shot $p 'work-modes-off'
+Toggle-Box $root 'Work mode switch'
 Start-Sleep -Seconds 5
 Save-Shot $p 'work-modes-active'
 # The sample PC has three Rhino files open: focus the big one.
@@ -227,7 +263,7 @@ Click-Button $root 'Home'
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-work-mode-active'
 
-Go $root 'Backups' 'Your projects'
+Go $root 'Create' 'Your projects'
 Start-Sleep -Seconds 1
 Click-Button $root 'Show copies of Pavilion facade.3dm'
 Start-Sleep -Seconds 1
@@ -241,7 +277,7 @@ Start-Sleep -Seconds 1
 Save-Shot $p 'snapshots-everywhere'
 
 # Start-up apps: turning one off is a restore point; all-users ones explain they need Task Manager.
-Go $root 'Speed up' 'Start-up apps'
+Go $root 'Your PC' 'Start-up apps'
 Start-Sleep -Seconds 1
 Toggle-Box $root 'Start Steam with Windows'
 Toggle-Box $root 'Start Adobe Creative Cloud with Windows'
@@ -249,7 +285,7 @@ Start-Sleep -Seconds 1
 Save-Shot $p 'startup-apps'
 
 # Game settings: the demo Roblox file is matched to the sample PC.
-Go $root 'Focus' 'Game settings'
+Go $root 'Play' 'Game settings'
 Start-Sleep -Seconds 1
 Save-Shot $p 'game-settings'
 Click-Button $root 'Apply Roblox settings'
@@ -278,7 +314,7 @@ Start-Sleep -Milliseconds 700
 Save-Shot $p 'game-settings-fortnite-open'
 
 # FPS history: the demo month of Roblox and Fortnite, Fortnite with its settings change marked.
-Go $root 'Focus' 'FPS history'
+Go $root 'Play' 'FPS history'
 Start-Sleep -Seconds 2
 Save-Shot $p 'fps-history'
 Click-Button $root 'FPS history for Fortnite'
@@ -286,7 +322,7 @@ Start-Sleep -Seconds 1
 Save-Shot $p 'fps-history-fortnite'
 
 # Duplicates: the demo search finds four files kept more than once; one copy recycled (click, then confirm).
-Go $root 'Backups' 'Duplicates'
+Go $root 'Files' 'Duplicates'
 Start-Sleep -Seconds 1
 Click-Button $root 'Find duplicates'
 Start-Sleep -Seconds 3
@@ -297,7 +333,7 @@ Start-Sleep -Seconds 1
 Save-Shot $p 'duplicates-recycled'
 
 # Drivers: the demo search finds three; one is left out and the other two are installed.
-Go $root 'Speed up' 'Drivers'
+Go $root 'Your PC' 'Drivers'
 Start-Sleep -Seconds 3
 Save-Shot $p 'drivers'
 Toggle-Box $root 'Install AMD SMBus'
@@ -308,6 +344,28 @@ Save-Shot $p 'drivers-installed'
 Click-Button $root 'Update NVIDIA driver'
 Start-Sleep -Seconds 4
 Save-Shot $p 'drivers-nvidia-updated'
+# Game Ready and Studio follow the side. The newest Studio (572.70) is older than the Game Ready just installed (572.83),
+# so the Creative side offers a switch, made with a clean install, then the Gaming side offers the way back.
+Select-Item $root 'Creative side'
+Start-Sleep -Seconds 1
+Go $root 'Your PC' 'Drivers'
+Start-Sleep -Seconds 3
+Expect-Contains $root "NVIDIA's newest Studio driver is 572.70, a little older than your 572.83"
+Save-Shot $p 'drivers-switch-to-studio'
+Click-Button $root 'Update NVIDIA driver'
+Start-Sleep -Seconds 5
+Expect-Contains $root 'Studio driver 572.70'
+Expect-Contains $root "Up to date: 572.70 is NVIDIA's newest Studio driver"
+Save-Shot $p 'drivers-studio'
+Select-Item $root 'Gaming side'
+Start-Sleep -Seconds 1
+Go $root 'Your PC' 'Drivers'
+Start-Sleep -Seconds 3
+Expect-Contains $root 'Your driver 572.70 is Studio. One click switches to GeForce Game Ready Driver 572.83'
+Click-Button $root 'Update NVIDIA driver'
+Start-Sleep -Seconds 5
+Expect-Contains $root 'Game Ready driver 572.83'
+Save-Shot $p 'drivers-back-to-game-ready'
 
 # Ping check: the demo Wi-Fi is uneven to the router, so the Wi-Fi is named as the weak link.
 Go $root 'Network' 'Ping check'
@@ -335,7 +393,7 @@ Start-Sleep -Milliseconds 500
 Save-Shot $p 'wifi-router-steps'
 
 # Heat check: live readings, the sample heat alert with its steps; alerts switched off and on again.
-Go $root 'Focus' 'Heat check'
+Go $root 'Your PC' 'Heat check'
 Start-Sleep -Seconds 3
 Save-Shot $p 'temperatures'
 Toggle-Box $root 'Heat alerts'
@@ -343,7 +401,7 @@ Start-Sleep -Milliseconds 500
 Toggle-Box $root 'Heat alerts'
 
 # Clean up: the Recycle Bin option starts off; turn it on and off again.
-Go $root 'Speed up' 'Clean up'
+Go $root 'Your PC' 'Clean up'
 Start-Sleep -Seconds 1
 Toggle-Box $root 'Empty the Recycle Bin too'
 Start-Sleep -Milliseconds 500
@@ -354,14 +412,14 @@ Start-Sleep -Milliseconds 300
 Click-Button $root 'Select all'
 
 # Work mode: the recent list starts folded away.
-Go $root 'Focus' 'Work mode'
+Go $root 'Create' 'Work mode'
 Start-Sleep -Seconds 1
 Click-Button $root 'Show recent work modes'
 Start-Sleep -Milliseconds 500
 Save-Shot $p 'work-mode-recent'
 
 # Quiet Windows (demo registry): one switch, then everything; the widgets switch shows how a refused change looks.
-Go $root 'Speed up' 'Quiet Windows'
+Go $root 'Your PC' 'Quiet Windows'
 Start-Sleep -Seconds 1
 Toggle-Box $root 'Turn off Ads and suggestions in Start'
 Start-Sleep -Milliseconds 500
@@ -372,7 +430,7 @@ Toggle-Box $root 'Turn off Ads and suggestions in Start'
 Start-Sleep -Milliseconds 500
 
 # FPS overlay: off until turned on; turning it on shows a short preview in the chosen corner.
-Go $root 'Focus' 'Game reports'
+Go $root 'Play' 'Game reports'
 Start-Sleep -Seconds 1
 Toggle-Box $root 'FPS overlay'
 Click-Button $root 'Overlay top right'
@@ -413,7 +471,7 @@ if (-not $saved) { throw "The weekly recap was not saved." }
 Copy-Item $saved.FullName (Join-Path $Out 'weekly-recap-image.png')
 Click-Button $week 'Close Weekly recap'
 # Home from the top, for the download page.
-Click-Button $root 'Speed up'
+Click-Button $root 'Your PC'
 Start-Sleep -Seconds 1
 Click-Button $root 'Home'
 Start-Sleep -Seconds 3
@@ -446,7 +504,7 @@ Save-Shot $p 'settings-spanish'
 Click-Button $root 'Home'
 Start-Sleep -Seconds 1
 Save-Shot $p 'overview-spanish'
-Go $root 'Speed up' 'Clean up'
+Go $root 'Your PC' 'Clean up'
 Start-Sleep -Seconds 1
 Expect-Text $root 'SELECCIONADO PARA BORRAR'
 Save-Shot $p 'clean-up-spanish'
@@ -460,18 +518,18 @@ Save-Shot $p 'settings-english-again'
 # Pictures for the download page: the same tour in English and in Spanish, from the top of each page.
 function Site-Tour([string] $suffix) {
     $pics = Join-Path $env:TEMP "Noctera-demo-$($p.Id)\Pictures"
-    Click-Button $root 'Speed up'; Start-Sleep -Seconds 1
+    Click-Button $root 'Your PC'; Start-Sleep -Seconds 1
     Click-Button $root 'Home'; Start-Sleep -Seconds 3
     Save-Shot $p "site-home$suffix"
-    foreach ($place in @(@('Focus', 'Work mode', 'work-mode'), @('Speed up', 'Quiet Windows', 'quiet-windows'),
-                         @('Focus', 'Heat check', 'heat-check'), @('Backups', 'Your projects', 'snapshots'),
-                         @('Focus', 'Game settings', 'game-settings'), @('Speed up', 'Start-up apps', 'startup-apps'),
-                         @('Speed up', 'Fixes', 'fixes'))) {
+    foreach ($place in @(@('Create', 'Work mode', 'work-mode'), @('Your PC', 'Quiet Windows', 'quiet-windows'),
+                         @('Your PC', 'Heat check', 'heat-check'), @('Create', 'Your projects', 'snapshots'),
+                         @('Play', 'Game settings', 'game-settings'), @('Your PC', 'Start-up apps', 'startup-apps'),
+                         @('Your PC', 'Fixes', 'fixes'))) {
         Go $root $place[0] $place[1]
         Start-Sleep -Seconds 2
         Save-Shot $p "site-$($place[2])$suffix"
     }
-    Go $root 'Focus' 'Game reports'
+    Go $root 'Play' 'Game reports'
     Start-Sleep -Seconds 1
     Toggle-Box $root 'FPS overlay'
     Start-Sleep -Seconds 2
@@ -495,15 +553,15 @@ Click-Button $root 'Settings'; Start-Sleep -Seconds 1
 Click-Button $root 'Español'; Start-Sleep -Seconds 1
 Site-Tour '-es'
 # The rest of the app in Spanish, to check nothing is left in English.
-foreach ($place in @(@('Speed up', 'Clean up', 'clean-up'), @('Speed up', 'Before and after', 'before-after'),
-                     @('Backups', 'Recover', 'recover'), @('Backups', 'Storage', 'storage'), @('Backups', 'Undo changes', 'undo'),
-                     @('Speed up', 'Drivers', 'drivers'), @('Focus', 'FPS history', 'fps-history'), @('Backups', 'Duplicates', 'duplicates'),
+foreach ($place in @(@('Your PC', 'Clean up', 'clean-up'), @('Your PC', 'Before and after', 'before-after'),
+                     @('Create', 'Recover', 'recover'), @('Files', 'Storage', 'storage'), @('Your PC', 'Undo changes', 'undo'),
+                     @('Your PC', 'Drivers', 'drivers'), @('Play', 'FPS history', 'fps-history'), @('Files', 'Duplicates', 'duplicates'),
                      @('Network', 'Ping check', 'ping-check'), @('Network', 'Wi-Fi', 'wifi'))) {
     Go $root $place[0] $place[1]
     Start-Sleep -Seconds 2
     Save-Shot $p "es-check-$($place[2])"
 }
-Go $root 'Focus' 'Game settings'
+Go $root 'Play' 'Game settings'
 Start-Sleep -Seconds 2
 Start-Sleep -Milliseconds 300
 Save-Shot $p 'es-check-game-settings'

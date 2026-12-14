@@ -102,7 +102,7 @@ public sealed class HeatWatch
         [
             "Give the PC room to breathe: keep a few inches clear around its vents, and don't leave it in a closed cabinet.",
             "With the PC off, blow the dust out of the graphics card's fans and the case filters with compressed air.",
-            "In games, cap the frame rate at your screen's refresh rate (Focus › Game settings does this) so the card doesn't run flat out for frames you can't see.",
+            "In games, cap the frame rate at your screen's refresh rate (Play › Game settings does this) so the card doesn't run flat out for frames you can't see.",
             "If it keeps happening on a clean, well-aired PC, the card's fans or thermal paste may need a technician.",
         ]);
     }

@@ -122,7 +122,7 @@ public sealed class QuietWindows(IUserRegistry registry)
     public sealed record Saved(string Key, string Name, int? Value);
 }
 
-/// <summary>Undo for Quiet Windows changes, from Backups › Undo changes.</summary>
+/// <summary>Undo for Quiet Windows changes, from Your PC › Undo changes.</summary>
 public sealed class QuietWindowsFix(QuietWindows quiet) : IFixHandler
 {
     public string Action => QuietWindows.ActionName;

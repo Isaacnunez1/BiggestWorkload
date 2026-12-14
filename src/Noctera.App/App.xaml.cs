@@ -31,8 +31,8 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandled;
 
-        // The administrator copy that installs chosen drivers, started by Speed up › Drivers: no window, just the work.
-        // The administrator copy that installs an NVIDIA driver downloaded by Speed up › Drivers.
+        // The administrator copy that installs chosen drivers, started by Your PC › Drivers: no window, just the work.
+        // The administrator copy that installs an NVIDIA driver downloaded by Your PC › Drivers.
         if (e.Args.Any(a => a.Equals("--install-nvidia", StringComparison.OrdinalIgnoreCase)))
         {
             Shutdown(WindowsNvidiaDrivers.RunInstaller(e.Args));
@@ -84,21 +84,15 @@ public partial class App : Application
         MainWindow = _window;
 
         _tray = new Tray(ShowWindow,
-            () => services.WorkModes.Settings.Enabled,
-            on => _main.WorkModes.Enabled = on,
+            () => services.WorkModes.Settings.Games || services.WorkModes.Settings.Creative,
+            on => services.WorkModes.UpdateSettings(services.WorkModes.Settings with { Games = on, Creative = on }),
             Quit);
-
-        _main.WorkModes.OfferAppeared += offer =>
-        {
-            if (_window.IsVisible && _window.WindowState != WindowState.Minimized) return;
-            _tray.Note(offer.Title, offer.IsGame ? "Open Noctera to use Work mode for games." : $"Open Noctera to use Work mode for {offer.Name}.");
-        };
 
         _main.TuneUp.CreativeAppOpen = () => _creativeOpen;
         _main.TuneUp.Done += summary => _tray.Note("Weekly tune-up done", Translator.T(summary) + Translator.T(". Details in Noctera."));
         _main.Games.AutoMatched += names => _tray.Note(
             $"{string.Join(", ", names)} matched to this PC",
-            "Noctera set the game's own settings for this PC. To go back, use Backups › Undo changes.");
+            "Noctera set the game's own settings for this PC. To go back, use Your PC › Undo changes.");
 
         if (!background) _window.Show();
         _ = _main.Suggestions.FlushAsync(); // anything written while offline
@@ -151,7 +145,7 @@ public partial class App : Application
                 if (release is null || settings.Current.NvidiaNoted == release.Version || _tray is null) return;
                 settings.Save(settings.Current with { NvidiaNoted = release.Version });
                 _tray.Note($"NVIDIA driver {release.Version} is out",
-                    Translator.T("One click in Speed up › Drivers downloads and installs it."), () => { ShowWindow(); _main.Navigate("drivers"); });
+                    Translator.T("One click in Your PC › Drivers downloads and installs it."), () => { ShowWindow(); _main.Navigate("drivers"); });
             };
             _nvidiaTimer.Start();
         }

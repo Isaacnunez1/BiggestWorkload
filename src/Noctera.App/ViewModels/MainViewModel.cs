@@ -29,7 +29,8 @@ public sealed class MainViewModel : ObservableObject
         TuneUp = new TuneUpViewModel(services, Overview);
         Cleanup.TuneUp = TuneUp;
         Cleanup.Settings = settings;
-        WorkModes = new WorkModesViewModel(services, () => Overview.Profile);
+        GameMode = new WorkModesViewModel(services, () => Overview.Profile, Noctera.Core.WorkModes.WorkModeKind.Gaming, settings, Navigate);
+        WorkModes = new WorkModesViewModel(services, () => Overview.Profile, Noctera.Core.WorkModes.WorkModeKind.Creative, settings, Navigate);
         Snapshots = new SnapshotsViewModel(services.Snapshots, services.IsDemo);
         StartupApps = new StartupAppsViewModel(services);
         Quiet = new QuietWindowsViewModel(services);
@@ -54,50 +55,61 @@ public sealed class MainViewModel : ObservableObject
         _ = Proof.LoadAsync();
 
         Add("home", Overview);
-        Add("speed", new SectionPage("speed",
+        // Gaming tools and Creative tools live on two sides of the sidebar, so each can grow without crowding the other.
+        // Your PC is shared: what keeps the whole PC healthy, whichever side you're on.
+        Add("play", new SectionPage("play",
         [
-            Tab("doctor", "Fixes", new DoctorPage(Overview)),
-            Tab("cleanup", "Clean up", Cleanup),
-            Tab("startup", "Start-up apps", StartupApps),
-            Tab("quiet", "Quiet Windows", Quiet),
-            Tab("drivers", "Drivers", Drivers),
-            // Shared drives is switched off for now (see Features); its page stays in the code.
-            Tab("proof", "Before and after", Proof),
-        ]));
-        Add("focus", new SectionPage("focus",
-        [
-            Tab("workmodes", "Work mode", WorkModes),
+            Tab("gamemode", "Game mode", GameMode),
             Tab("games", "Game settings", Games),
             Tab("reports", "Game reports", Reports),
             Tab("fps", "FPS history", FpsHistory),
-            Tab("heat", "Heat check", Heat),
         ]));
         Add("network", new SectionPage("network",
         [
             Tab("ping", "Ping check", Ping),
             Tab("wifi", "Wi-Fi", Wifi),
         ]));
-        Add("backups", new SectionPage("backups",
+        Add("create", new SectionPage("create",
         [
+            Tab("workmodes", "Work mode", WorkModes),
             Tab("snapshots", "Your projects", Snapshots),
             Tab("recover", "Recover", Recover),
+        ]));
+        Add("files", new SectionPage("files",
+        [
             Tab("storage", "Storage", Storage),
             Tab("duplicates", "Duplicates", Duplicates),
+        ]));
+        Add("pc", new SectionPage("pc",
+        [
+            Tab("doctor", "Fixes", new DoctorPage(Overview)),
+            Tab("cleanup", "Clean up", Cleanup),
+            Tab("startup", "Start-up apps", StartupApps),
+            Tab("quiet", "Quiet Windows", Quiet),
+            Tab("drivers", "Drivers", Drivers),
+            Tab("heat", "Heat check", Heat),
+            // Shared drives is switched off for now (see Features); its page stays in the code.
+            Tab("proof", "Before and after", Proof),
             Tab("restore", "Undo changes", RestorePoints),
         ]));
         Add("settings", settings);
         Add("suggestions", Suggestions);
         _where["overview"] = ("home", null);
 
-        Sections =
+        _allSections =
         [
             new("home", "Home", "Your PC at a glance", "M3,11 L12,3 L21,11 M5.5,9 L5.5,21 L18.5,21 L18.5,9 M10,21 L10,15 L14,15 L14,21"),
-            new("speed", "Speed up", "Fixes, clean up, drivers, quiet Windows", "M13,2 L4,14 L11,14 L10,22 L20,9 L13,9 Z"),
-            new("focus", "Focus", "Your apps and games, at their best", "M12,3 A9,9 0 1 1 11.99,3 Z M12,8 A4,4 0 1 1 11.99,8 Z M12,11.2 A0.8,0.8 0 1 1 11.99,11.2 Z"),
-            new("network", "Network", "Ping and Wi-Fi, for online games", "M2,9.5 A15,15 0 0 1 22,9.5 M5.2,13 A10.5,10.5 0 0 1 18.8,13 M8.4,16.5 A5.5,5.5 0 0 1 15.6,16.5 M12,20 L12,20.1"),
-            new("backups", "Backups", "Copies, crash recovery, storage, duplicates, undo", "M8,3 L19,3 L19,16 L8,16 Z M5,7 L5,20 L15,20"),
+            new("play", "Play", "Game mode, game settings, FPS", "M6,8 L18,8 A4,4 0 0 1 22,12 L22,14 A3.5,3.5 0 0 1 15.5,15.5 L14.5,14 L9.5,14 L8.5,15.5 A3.5,3.5 0 0 1 2,14 L2,12 A4,4 0 0 1 6,8 Z M7,10 L7,13 M5.5,11.5 L8.5,11.5 M16,11 L16,11.1 M18,12.5 L18,12.6", Side.Gaming),
+            new("network", "Network", "Ping and Wi-Fi, for online games", "M2,9.5 A15,15 0 0 1 22,9.5 M5.2,13 A10.5,10.5 0 0 1 18.8,13 M8.4,16.5 A5.5,5.5 0 0 1 15.6,16.5 M12,20 L12,20.1", Side.Gaming),
+            new("create", "Create", "Work mode, your projects, recover", "M4,20 L4,16 L15,5 L19,9 L8,20 Z M13,7 L17,11 M4,20 L8,20", Side.Creative),
+            new("files", "Files", "Storage and duplicates", "M3,6 L10,6 L12,8 L21,8 L21,19 L3,19 Z", Side.Creative),
+            new("pc", "Your PC", "Fixes, clean up, drivers, heat, undo", "M3,4 L21,4 L21,16 L3,16 Z M9,20 L15,20 M12,16 L12,20"),
         ];
-        Overview.Findings.CollectionChanged += (_, _) => Sections[1].NeedsAttention = Overview.HasFindings;
+        Overview.Findings.CollectionChanged += (_, _) => _allSections.First(x => x.Key == "pc").NeedsAttention = Overview.HasFindings;
+        _side = settings.Current.Side == "Creative" ? Side.Creative : Side.Gaming;
+        Sections = [];
+        ShowSide();
+        ChooseSideCommand = new RelayCommand(p => ChooseSide(p as string == "Creative" ? Side.Creative : Side.Gaming));
 
         _current = Overview;
         NavigateCommand = new RelayCommand(p => Navigate(p as string ?? "home"));
@@ -122,7 +134,10 @@ public sealed class MainViewModel : ObservableObject
     public RestorePointsViewModel RestorePoints { get; }
     public CleanupViewModel Cleanup { get; }
     public ProofViewModel Proof { get; }
+    /// <summary>The Creative work mode page.</summary>
     public WorkModesViewModel WorkModes { get; }
+    /// <summary>The Gaming work mode page.</summary>
+    public WorkModesViewModel GameMode { get; }
     public SettingsViewModel Settings { get; }
     public SnapshotsViewModel Snapshots { get; }
     public StartupAppsViewModel StartupApps { get; }
@@ -141,7 +156,38 @@ public sealed class MainViewModel : ObservableObject
     public DuplicatesViewModel Duplicates { get; }
     public SuggestionsViewModel Suggestions { get; }
     public ICommand NavigateCommand { get; }
-    public IReadOnlyList<NavSection> Sections { get; }
+    /// <summary>The sidebar: Home, the chosen side's sections, then Your PC.</summary>
+    public ObservableCollection<NavSection> Sections { get; }
+    private readonly IReadOnlyList<NavSection> _allSections;
+
+    // Which side the sidebar shows. Remembered; the first launch asks on Home.
+    private Side _side;
+    public bool IsGaming { get => _side == Side.Gaming; set { if (value) ChooseSide(Side.Gaming); } }
+    public bool IsCreative { get => _side == Side.Creative; set { if (value) ChooseSide(Side.Creative); } }
+    /// <summary>The first-launch question "What do you mostly use this PC for?" is still waiting for an answer.</summary>
+    public bool NeedsSide => Settings.Current.Side is null;
+    public ICommand ChooseSideCommand { get; }
+    public event Action? SideChanged;
+
+    /// <summary>Switches the sidebar to Gaming or Creative tools, remembers it, and points the Drivers page at Game Ready or Studio.</summary>
+    public void ChooseSide(Side side)
+    {
+        var changed = side != _side;
+        _side = side;
+        Settings.Save(Settings.Current with { Side = side.ToString() });
+        Drivers.FollowSide(side == Side.Creative);
+        ShowSide();
+        if (changed && _where.TryGetValue(CurrentKey, out var w) && _allSections.FirstOrDefault(x => x.Key == w.Section) is { Side: { } own } && own != side)
+            Navigate("home");
+        foreach (var n in new[] { nameof(IsGaming), nameof(IsCreative), nameof(NeedsSide) }) Raise(n);
+        SideChanged?.Invoke();
+    }
+
+    private void ShowSide()
+    {
+        Sections.Clear();
+        foreach (var x in _allSections.Where(x => x.Side is null || x.Side == _side)) Sections.Add(x);
+    }
 
     public object CurrentPage { get => _current; private set => Set(ref _current, value); }
     /// <summary>The section shown, for the sidebar highlight.</summary>
@@ -150,6 +196,10 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Goes to a section ("speed") or straight to a page inside one ("cleanup").</summary>
     public void Navigate(string key)
     {
+        if (key == "mode") key = IsGaming ? "gamemode" : "workmodes"; // Home's Work mode card: this side's mode
+        // A link to the other side's tool (a tray note, a fix) switches the sidebar to that side.
+        if (_where.TryGetValue(key, out var target) && _allSections.FirstOrDefault(x => x.Key == target.Section) is { Side: { } side } && side != _side)
+            ChooseSide(side);
         if (!_where.TryGetValue(key, out var where) || !_pages.TryGetValue(where.Section, out var page)) return;
         var shown = page;
         if (page is SectionPage section)
@@ -163,6 +213,7 @@ public sealed class MainViewModel : ObservableObject
         if (shown is OverviewViewModel or ProofViewModel) _ = Proof.CheckChangesAsync();
         if (shown is CleanupViewModel c) _ = c.OpenAsync();
         if (shown is WorkModesViewModel w) w.Open();
+        if (shown is OverviewViewModel) Overview.ShowSide(IsGaming);
         if (shown is SnapshotsViewModel sn) sn.Open();
         if (shown is StartupAppsViewModel st) st.Open();
         if (shown is QuietWindowsViewModel qw) qw.Open();

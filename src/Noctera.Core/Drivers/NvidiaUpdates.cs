@@ -5,6 +5,9 @@ using System.Xml.Linq;
 
 namespace Noctera.Core.Drivers;
 
+/// <summary>What the Drivers page offers for NVIDIA: nothing, a newer driver, or a move to the other kind (Game Ready or Studio).</summary>
+public enum NvidiaStep { UpToDate, Update, Switch }
+
 /// <summary>A graphics card in NVIDIA's driver catalog: its series (psid) and product (pfid).</summary>
 public sealed record NvidiaProduct(string Name, int SeriesId, int ProductId);
 
@@ -100,6 +103,19 @@ public static class NvidiaCatalog
         if (installed is null) return true;
         return Parse(latest) is { } a && Parse(installed) is { } b && a > b;
         static decimal? Parse(string v) => decimal.TryParse(v.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var d) ? d : null;
+    }
+
+    /// <summary>
+    /// What to offer, given NVIDIA's newest driver of the chosen kind and the installed one. Game Ready and Studio
+    /// drivers of the same number are the same driver. Studio comes out a little after Game Ready, so the newest Studio
+    /// can be older than an installed Game Ready: then moving to it is a switch, offered but never automatic.
+    /// </summary>
+    /// <param name="installedStudio">Which kind Noctera last installed at this version, when it knows; null otherwise.</param>
+    public static NvidiaStep StepFor(string latest, bool studio, string? installed, bool? installedStudio)
+    {
+        if (installed is null || IsNewer(latest, installed)) return installedStudio is { } k && k != studio ? NvidiaStep.Switch : NvidiaStep.Update;
+        if (!IsNewer(installed, latest)) return NvidiaStep.UpToDate;            // the same number: the same driver
+        return installedStudio == studio ? NvidiaStep.UpToDate : NvidiaStep.Switch; // installed is newer: another kind, a hotfix or a beta
     }
 
     /// <summary>Only NVIDIA's own download servers, over https, are trusted for the installer.</summary>

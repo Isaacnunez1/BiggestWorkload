@@ -69,4 +69,21 @@ public class NvidiaUpdateTests
         Assert.Contains("&isWHQL=1&dch=1&upCRD=0", NvidiaCatalog.DriverUrl(card, 135, studio: false));
         Assert.Contains("psid=127&pfid=1015&osID=135", NvidiaCatalog.DriverUrl(card, 135, studio: false));
     }
+
+    [Theory]
+    // Game Ready 621.47 installed, Studio chosen, newest Studio older: a switch (a clean install of the older driver).
+    [InlineData("620.84", true, "621.47", null, NvidiaStep.Switch)]
+    [InlineData("620.84", true, "621.47", false, NvidiaStep.Switch)]
+    // The same number in both kinds is the same driver.
+    [InlineData("621.47", true, "621.47", false, NvidiaStep.UpToDate)]
+    [InlineData("621.47", false, "621.47", true, NvidiaStep.UpToDate)]
+    // Newer of the chosen kind: an update, or a switch when Noctera knows the other kind is in.
+    [InlineData("622.10", false, "621.47", null, NvidiaStep.Update)]
+    [InlineData("622.10", false, "621.47", false, NvidiaStep.Update)]
+    [InlineData("622.10", false, "620.84", true, NvidiaStep.Switch)]
+    // Already on the chosen kind, a hotfix newer than NVIDIA's listed one: left alone.
+    [InlineData("620.84", true, "620.90", true, NvidiaStep.UpToDate)]
+    [InlineData("620.84", false, null, null, NvidiaStep.Update)]
+    public void Switching_between_Game_Ready_and_Studio_offers_the_right_step(string latest, bool studio, string? installed, bool? installedStudio, NvidiaStep step) =>
+        Assert.Equal(step, NvidiaCatalog.StepFor(latest, studio, installed, installedStudio));
 }

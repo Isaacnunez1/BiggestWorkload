@@ -141,6 +141,31 @@
         </ControlTemplate.Triggers>
     </ControlTemplate>
 
+    <!-- A big choice on Home: Gaming or Creative. Its icon path comes in Tag. -->
+    <Style x:Key="DoorButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="box" Background="#0FFFFFFF" BorderBrush="{StaticResource HairlineStrong}" BorderThickness="1" CornerRadius="6" Padding="22,20">
+                        <DockPanel>
+                            <Path x:Name="icon" DockPanel.Dock="Left" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{StaticResource Gold}" StrokeThickness="1.3"
+                                  StrokeLineJoin="Round" Width="34" Height="34" Stretch="Uniform" VerticalAlignment="Top" Margin="0,4,18,0" />
+                            <ContentPresenter />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="box" Property="Background" Value="{StaticResource GoldWash}" />
+                            <Setter TargetName="box" Property="BorderBrush" Value="{StaticResource Gold}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- A sidebar section: its pages as tabs along the top. -->
     <DataTemplate DataType="{x:Type vm:SectionPage}">
         <DockPanel>
@@ -148,7 +173,7 @@
                  instead of landing on the window's drag area (where a double-click maximises). -->
             <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Tabs}" Margin="30,8,140,0" Focusable="False">
                 <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:SectionTab}">
@@ -194,6 +219,33 @@
                         <Button DockPanel.Dock="Right" Content="DISMISS" Style="{StaticResource LinkButton}" Command="{Binding DismissMessageCommand}" />
                         <TextBlock Text="{Binding Message}" Foreground="{StaticResource Amber}" TextWrapping="Wrap" VerticalAlignment="Center" />
                     </DockPanel>
+                </Border>
+
+                <!-- First launch: one question, then the sidebar shows that side's tools. Switching later is one click at the top of the sidebar. -->
+                <Border Style="{StaticResource Card}" Padding="28,24" Margin="0,0,0,26"
+                        Visibility="{Binding DataContext.NeedsSide, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}">
+                    <StackPanel>
+                        <TextBlock Text="WELCOME" Style="{StaticResource Eyebrow}" />
+                        <TextBlock FontFamily="{StaticResource Serif}" FontSize="28" Foreground="{StaticResource TextBright}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Text="What do you mostly use this PC for?" />
+                        <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,18" Text="Noctera shows the tools for that side first. Your PC's fixes, clean up and drivers are on both, and you can switch any time at the top of the sidebar." />
+                        <UniformGrid Columns="2">
+                            <Button Command="{Binding DataContext.ChooseSideCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="Gaming"
+                                    Style="{StaticResource DoorButton}" Margin="0,0,10,0" AutomationProperties.Name="Gaming door" Tag="M6,8 L18,8 A4,4 0 0 1 22,12 L22,14 A3.5,3.5 0 0 1 15.5,15.5 L14.5,14 L9.5,14 L8.5,15.5 A3.5,3.5 0 0 1 2,14 L2,12 A4,4 0 0 1 6,8 Z M7,10 L7,13 M5.5,11.5 L8.5,11.5 M16,11 L16,11.1 M18,12.5 L18,12.6">
+                                <StackPanel>
+                                    <TextBlock Text="Gaming" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource GoldLight}" />
+                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,0" Text="Game mode, game settings, FPS history, ping and Wi-Fi. Game Ready drivers." />
+                                </StackPanel>
+                            </Button>
+                            <Button Command="{Binding DataContext.ChooseSideCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="Creative"
+                                    Style="{StaticResource DoorButton}" Margin="10,0,0,0" AutomationProperties.Name="Creative door" Tag="M4,20 L4,16 L15,5 L19,9 L8,20 Z M13,7 L17,11 M4,20 L8,20">
+                                <StackPanel>
+                                    <TextBlock Text="Creative" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource GoldLight}" />
+                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,0" Text="Work mode, your projects, crash recovery, storage and duplicates. Studio drivers." />
+                                </StackPanel>
+                            </Button>
+                        </UniformGrid>
+                    </StackPanel>
                 </Border>
 
                 <!-- Headline and main actions -->
@@ -377,10 +429,13 @@
                                                Visibility="{Binding HasWorkModeApp, Converter={StaticResource Visible}}">
                                         <Run Text="{Binding WorkModeBadge, Mode=OneWay}" />
                                     </TextBlock>
-                                    <TextBlock Text="Work mode" Style="{StaticResource H3}" />
+                                    <TextBlock Text="{Binding ModeTitle}" Style="{StaticResource H3}" />
                                 </DockPanel>
                                 <TextBlock Style="{StaticResource BodyText}" Margin="0,10,0,8" Text="{Binding WorkModeText}" />
-                                <Button Content="ABOUT WORK MODE" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="workmodes" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="{Binding ModeLink}" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="mode" />
+                                    <Button Content="{Binding SideLink}" Style="{StaticResource LinkButton}" Command="{Binding GoCommand}" CommandParameter="{Binding SideKey}" Margin="22,0,0,0" />
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 
@@ -847,7 +902,7 @@
                 </Border>
 
                 <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,16,16,0" Foreground="{StaticResource Muted}"
-                           Text="Only real measurements from this PC, never estimates. The first reading is taken automatically the first time Noctera opens. Game frame rates are in Focus › Game reports." />
+                           Text="Only real measurements from this PC, never estimates. The first reading is taken automatically the first time Noctera opens. Game frame rates are in Play › Game reports." />
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>
@@ -1170,7 +1225,7 @@
                 <Border Style="{StaticResource Card}" Padding="24,14" Margin="0,-8,0,20" Visibility="{Binding IsNvidia, Converter={StaticResource Visible}}">
                     <StackPanel>
                         <DockPanel>
-                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding NvidiaStudio}" VerticalAlignment="Center" Margin="24,0,0,0"
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding NvidiaStudio}" IsEnabled="{Binding CanChangeKind}" VerticalAlignment="Center" Margin="24,0,0,0"
                                       AutomationProperties.Name="Use NVIDIA Studio drivers" />
                             <StackPanel>
                                 <TextBlock Text="Studio drivers" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" />
@@ -1517,16 +1572,16 @@
     <DataTemplate DataType="{x:Type vm:WorkModesViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
-                <TextBlock Style="{StaticResource Display}"><Run Text="Work" /> <Run Text="mode" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
+                <TextBlock Style="{StaticResource Display}"><Run Text="{Binding TitleWord, Mode=OneWay}" /> <Run Text="mode" FontStyle="Italic" Foreground="{StaticResource GoldLight}" /></TextBlock>
                 <TextBlock FontWeight="Light" FontSize="15" LineHeight="23" Foreground="{StaticResource Soft}" Margin="0,10,0,26" TextWrapping="Wrap" MaxWidth="680" HorizontalAlignment="Left"
-                           Text="When your creative app or a game opens, it goes first and the rest of the PC steps aside. When it closes, everything returns exactly as it was." />
+                           Text="{Binding Intro}" />
 
                 <Border Style="{StaticResource Card}" Padding="24,20" Margin="0,0,0,22">
                     <StackPanel>
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding SwitchText}" Style="{StaticResource Eyebrow}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Enabled}" AutomationProperties.Name="Work modes switch" />
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Enabled}" AutomationProperties.Name="{Binding SwitchName}" />
                             </StackPanel>
                             <TextBlock Text="{Binding Status}" FontFamily="{StaticResource Serif}" FontSize="22" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,24,0">
                                 <TextBlock.Style>
@@ -1615,7 +1670,7 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                    <Border Style="{StaticResource Card}" VerticalAlignment="Top" Visibility="{Binding IsCreative, Converter={StaticResource Visible}}">
                         <StackPanel>
                             <TextBlock Text="STARTS FOR" Style="{StaticResource Eyebrow}" Margin="0,0,0,14" />
                             <ItemsControl ItemsSource="{Binding Apps}">
@@ -1631,13 +1686,36 @@
                             <TextBlock Text="No creative apps found yet. Scan again after installing one." Style="{StaticResource BodyText}" Margin="0,0,0,12">
                                 <TextBlock.Visibility><Binding Path="HasApps" Converter="{StaticResource Hidden}" /></TextBlock.Visibility>
                             </TextBlock>
-                            <DockPanel Margin="0,4,0,0">
-                                <CheckBox DockPanel.Dock="Left" Style="{StaticResource GoldCheck}" IsChecked="{Binding Games}" VerticalAlignment="Top" Margin="0,1,16,0" AutomationProperties.Name="Games" />
+                            <TextBlock Text="Only creative apps start Work mode: games start Game mode on the Gaming side, and Discord, OBS and browsers start neither." Style="{StaticResource BodyText}" FontSize="12" />
+                            <TextBlock Text="{Binding DriverText}" Style="{StaticResource BodyText}" FontSize="12" Margin="0,10,0,0" />
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <Button Content="DRIVERS" Style="{StaticResource LinkButton}" Command="{Binding DriversCommand}" />
+                                <Button Content="AUTO-SAVE YOUR PROJECTS" Style="{StaticResource LinkButton}" Command="{Binding ProjectsCommand}" Margin="22,0,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" VerticalAlignment="Top" Visibility="{Binding IsGaming, Converter={StaticResource Visible}}">
+                        <StackPanel>
+                            <TextBlock Text="STARTS FOR" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
+                            <TextBlock Text="Games from Steam, Epic, GOG, EA, Xbox, Riot and Ubisoft, popular ones that install on their own (Roblox, Minecraft, Battle.net, Rockstar, League), and any other program that fills the screen like a game. Creative apps such as Roblox Studio, Unreal Editor and Unity start Work mode instead, and Discord, OBS and browsers start neither." Style="{StaticResource BodyText}" FontSize="12" />
+                            <TextBlock Text="ALSO WHILE YOU PLAY" Style="{StaticResource Eyebrow}" Margin="0,18,0,14" />
+                            <DockPanel Margin="0,0,0,14">
+                                <CheckBox DockPanel.Dock="Left" Style="{StaticResource GoldCheck}" IsChecked="{Binding SteadyWifi}" VerticalAlignment="Top" Margin="0,1,16,0" AutomationProperties.Name="Steady Wi-Fi in games" />
                                 <StackPanel>
-                                    <TextBlock Text="Games" Foreground="{StaticResource TextBright}" FontSize="14" />
-                                    <TextBlock Text="Games from Steam, Epic, GOG, EA, Xbox, Riot and Ubisoft, popular ones that install on their own (Roblox, Minecraft, Battle.net, Rockstar, League), and any other program that fills the screen like a game. Browsers and video players do not count." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
+                                    <TextBlock Text="Steady Wi-Fi" Foreground="{StaticResource TextBright}" FontSize="14" />
+                                    <TextBlock Text="No background network scans, the cause of a lag spike every minute or so on Wi-Fi." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
                                 </StackPanel>
                             </DockPanel>
+                            <DockPanel Margin="0,0,0,10">
+                                <CheckBox DockPanel.Dock="Left" Style="{StaticResource GoldCheck}" IsChecked="{Binding FpsOverlay}" VerticalAlignment="Top" Margin="0,1,16,0" AutomationProperties.Name="FPS overlay in games" />
+                                <StackPanel>
+                                    <TextBlock Text="FPS overlay" Foreground="{StaticResource TextBright}" FontSize="14" />
+                                    <TextBlock Text="A small frame-rate counter in a corner of the game." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <TextBlock Text="{Binding DriverText}" Style="{StaticResource BodyText}" FontSize="12" Margin="0,4,0,0" />
+                            <Button Content="DRIVERS" Style="{StaticResource LinkButton}" Command="{Binding DriversCommand}" HorizontalAlignment="Left" Margin="0,6,0,0" />
                         </StackPanel>
                     </Border>
 
@@ -1647,7 +1725,7 @@
                                 <DockPanel Margin="0,0,0,14">
                                     <CheckBox DockPanel.Dock="Left" Style="{StaticResource GoldCheck}" IsChecked="{Binding RaisePriority}" VerticalAlignment="Top" Margin="0,1,16,0" AutomationProperties.Name="Priority" />
                                     <StackPanel>
-                                        <TextBlock Text="Your app goes first" Foreground="{StaticResource TextBright}" FontSize="14" />
+                                        <TextBlock Text="It goes first" Foreground="{StaticResource TextBright}" FontSize="14" />
                                         <TextBlock Text="Windows runs it ahead of your other programs (above-normal priority, never higher)." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </DockPanel>
@@ -1661,7 +1739,7 @@
                                 <DockPanel Margin="0,0,0,4">
                                     <CheckBox DockPanel.Dock="Left" Style="{StaticResource GoldCheck}" IsChecked="{Binding QuietBackground}" VerticalAlignment="Top" Margin="0,1,16,0" AutomationProperties.Name="Background apps" />
                                     <StackPanel>
-                                        <TextBlock Text="Sync apps step aside" Foreground="{StaticResource TextBright}" FontSize="14" />
+                                        <TextBlock Text="Sync apps wait" Foreground="{StaticResource TextBright}" FontSize="14" />
                                         <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0"><Run Text="Lower priority, never closed: " /><Run Text="{Binding BackgroundList, Mode=OneWay}" /><Run Text="." /></TextBlock>
                                     </StackPanel>
                                 </DockPanel>
@@ -2160,7 +2238,7 @@
                 </Border>
 
                 <TextBlock Style="{StaticResource BodyText}" FontSize="12" Margin="0,16,0,0" Foreground="{StaticResource Muted}"
-                           Text="Switched on means turned off in Windows. Only your own Windows account is changed, so no administrator prompt. Most changes show straight away; a few show after you sign out and back in. Undo any of them here or in Backups › Undo changes." />
+                           Text="Switched on means turned off in Windows. Only your own Windows account is changed, so no administrator prompt. Most changes show straight away; a few show after you sign out and back in. Undo any of them here or in Your PC › Undo changes." />
             </StackPanel>
         </ScrollViewer>
     </DataTemplate>

@@ -160,7 +160,7 @@ public sealed class GameSettingsService
         public string Action => GameSettingsService.Action;
 
         public Task<RestorePoint> ApplyAsync(Finding finding, CancellationToken ct = default) =>
-            throw new NotSupportedException("Game settings are changed from Focus › Game settings.");
+            throw new NotSupportedException("Game settings are changed from Play › Game settings.");
 
         public Task UndoAsync(RestorePoint point, CancellationToken ct = default)
         {
