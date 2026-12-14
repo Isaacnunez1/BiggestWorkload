@@ -45,16 +45,3 @@ public class WindowLabelTests
         Assert.Equal(["Rhino window 1", "Chair.3dm", "Rhino window 2", "Untitled (new model) 1", "Untitled (new model) 2"], labels);
     }
 }
-
-public class RhinoAutosaveTests
-{
-    [Fact]
-    public void An_autosave_goes_to_the_model_it_names_or_the_only_one_open()
-    {
-        string[] two = [@"D:\Work\Pavilion.3dm", @"D:\Work\Pavilion facade.3dm"];
-        Assert.Equal(@"D:\Work\Pavilion facade.3dm", RhinoAutosaves.Owner(@"C:\AutoSave\Pavilion facade_autosave.3dm", two, 2));
-        Assert.Null(RhinoAutosaves.Owner(@"C:\AutoSave\RhinoAutosave.3dm", two, 1));
-        Assert.Equal(@"D:\Work\Tower.3dm", RhinoAutosaves.Owner(@"C:\AutoSave\RhinoAutosave.3dm", [@"D:\Work\Tower.3dm"], 1));
-        Assert.Null(RhinoAutosaves.Owner(@"C:\AutoSave\RhinoAutosave.3dm", [@"D:\Work\Tower.3dm"], 2));
-    }
-}

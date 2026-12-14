@@ -440,11 +440,10 @@ Show-Element $root 'Files I have open switch'
 Save-Shot $p 'auto-save-open'
 Show-Element $root 'Crash guard switch'
 Save-Shot $p 'auto-save'
-# The Rhino plug-in: offered for the demo's Rhino 7 and 8, then connected.
-Expect-Text $root 'Save unsaved Rhino work too'
-Click-Button $root 'Add Noctera to Rhino'
-Start-Sleep -Milliseconds 500
+# The Rhino plug-in: added by itself, nothing to click, and connected.
 Expect-Contains $root 'Connected to Rhino 8.26'
+Expect-Contains $root "Rhino's own AutoSave is never used"
+Expect-Hidden $root 'Add Noctera to Rhino'
 Show-Element $root 'Crash guard switch'
 Save-Shot $p 'auto-save-rhino'
 Select-Item $root 'Every 10 minutes'

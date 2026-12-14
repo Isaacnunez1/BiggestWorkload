@@ -1,5 +1,6 @@
+• Auto-save for Rhino is now Noctera's own: on your timer, the Rhino plug-in saves each open model as it is on screen (Name_001, Name_002…), unsaved work and new models included. Noctera adds the plug-in to Rhino by itself and turns Rhino's own AutoSave off, so nothing is taken from it; uninstalling Noctera turns it back on.
 • Auto-save and crash backup folders now hold only the numbered copies: Noctera's own notes moved to a hidden folder.
-• Auto-save works with Rhino 9 and finds the model you opened by double-clicking it. Without the Rhino plug-in, each new Rhino AutoSave is kept as the next numbered copy, so work you haven't saved is copied too; with the plug-in, a model you saved is copied as well.
+• Auto-save works with Rhino 9 and finds the model you opened by double-clicking it. A model you saved is copied too.
 • The FPS overlay now comes in three sizes: Small, Medium and Large. Large is easy to read on a laptop or smaller screen. Choose it under Game reports, beside the corner.
 • Work mode names each Rhino window by the file it has open, so with several files open you can see which one to focus. Rhino 9 titles, new models and Rhinos opened from a file are all named.
 • Noctera now has administrator rights without asking: Windows asks once, when you install, and never again. Start-up apps that start for every user, drivers and other PC-wide changes now just work. The Fixes item for an old NVIDIA driver installs the new one with one click, and laptops get NVIDIA's laptop driver.
