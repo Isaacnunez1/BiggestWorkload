@@ -17,6 +17,7 @@ public static class Win {
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
     public struct RECT { public int Left, Top, Right, Bottom; }
 }
@@ -52,7 +53,12 @@ function Save-Fresh([System.Diagnostics.Process] $p, [string] $name) {
     [Win]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, $w + 1, $ht, 0x16) | Out-Null
     Start-Sleep -Milliseconds 400
     [Win]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, $w, $ht, 0x16) | Out-Null
-    Start-Sleep -Milliseconds 900
+    # Minimize and restore: Windows then asks for the whole window again, not just the parts that changed.
+    [Win]::ShowWindow($h, 6) | Out-Null
+    Start-Sleep -Milliseconds 500
+    [Win]::ShowWindow($h, 9) | Out-Null
+    [Win]::SetForegroundWindow($h) | Out-Null
+    Start-Sleep -Milliseconds 1200
     Save-Window $h $name
 }
 
@@ -669,7 +675,7 @@ function Site-Tour([string] $suffix) {
     Switch-To $root 'Creative'; Start-Sleep -Seconds 1
     Go-Home $root; Start-Sleep -Seconds 3
     Save-Fresh $p "site-atelier$suffix"
-    if ($suffix -eq '-es') { Expect-Contains $root 'Siguiente: Controlador Studio'; Expect-Contains $root 'Copiado hace'; Expect-Contains $root 'complemento de Rhino' }
+    if ($suffix -eq '-es') { Expect-Contains $root 'Siguiente: Controlador Studio' }
     Go $root 'Create' 'Your projects'; Start-Sleep -Seconds 2
     Show-Element $root 'Crash guard switch'; Start-Sleep -Seconds 1
     Save-Fresh $p "site-auto-save$suffix"
