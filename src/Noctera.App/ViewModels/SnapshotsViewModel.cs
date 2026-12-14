@@ -281,7 +281,7 @@ public sealed class OpenFileItem(OpenFile file, string status, bool skipped, boo
     public bool IsSkipped { get; } = skipped;
     public bool CanSkip { get; } = file.Path is not null && !notSaved;
     public string Action { get; } = skipped ? "INCLUDE" : "SKIP";
-    public string ActionName { get; } = $"{(skipped ? "Include" : "Skip")} {file.Name}";
+    public string ActionName { get; } = SnapshotFileItem.ButtonName($"{(skipped ? "Include" : "Skip")} {file.Name}");
     public ICommand Command { get; } = new RelayCommand(toggle);
 }
 
@@ -289,7 +289,7 @@ public sealed class FolderItem(string path, string action, Action run)
 {
     public string Path { get; } = path;
     public string Action { get; } = action;
-    public string ActionName => $"{Action.ToLowerInvariant()} {Path}";
+    public string ActionName => SnapshotFileItem.ButtonName($"{Action.ToLowerInvariant()} {Path}");
     public ICommand Command { get; } = new RelayCommand(run);
 }
 
@@ -315,7 +315,7 @@ public sealed class SnapshotFileItem : ObservableObject
             : $"{file.Versions.Count} {(file.Versions.Count == 1 ? "copy" : "copies")} · {Format.Bytes(file.Size)}";
         Versions = file.Versions.Select(v => new VersionItem(System.IO.Path.GetFileName(v.Path),
             v.TakenAt.Date == DateTime.Today ? $"Today {v.TakenAt:HH:mm}" : v.TakenAt.Date == DateTime.Today.AddDays(-1) ? $"Yesterday {v.TakenAt:HH:mm}" : v.TakenAt.ToString("ddd d MMM · HH:mm"),
-            Format.Bytes(v.Size), () => restore(file, v), $"Restore {System.IO.Path.GetFileName(v.Path)}")).ToList();
+            Format.Bytes(v.Size), () => restore(file, v), ButtonName($"Restore {System.IO.Path.GetFileName(v.Path)}"))).ToList();
         ToggleCommand = new RelayCommand(() => IsExpanded = !IsExpanded);
         OpenFolderCommand = new RelayCommand(() =>
         {
@@ -330,10 +330,13 @@ public sealed class SnapshotFileItem : ObservableObject
     public IReadOnlyList<VersionItem> Versions { get; }
     public bool IsExpanded { get => _expanded; set { Set(ref _expanded, value); Raise(nameof(ToggleText)); } }
     public string ToggleText => IsExpanded ? "HIDE" : "SHOW";
-    public string ToggleName => $"Show {_kind} of {Name}";
+    public string ToggleName => ButtonName($"Show {_kind} of {Name}");
     public ICommand DeleteCommand { get; }
     public string DeleteText => _confirmDelete ? "CLICK AGAIN TO DELETE" : "DELETE";
-    public string DeleteName => $"Delete {_kind} of {Name}";
+    public string DeleteName => ButtonName($"Delete {_kind} of {Name}");
+
+    /// <summary>A button's name drops a single "_" as a keyboard-shortcut mark ("facade_002" would read "facade002"): doubled, it stays.</summary>
+    public static string ButtonName(string name) => name.Replace("_", "__");
     public ICommand ToggleCommand { get; }
     public ICommand OpenFolderCommand { get; }
 }

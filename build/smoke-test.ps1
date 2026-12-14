@@ -409,8 +409,6 @@ Expect-Text $root 'CRASH BACKUP'
 Click-Button $root 'Show crash backups of Pavilion facade.3dm'
 Start-Sleep -Milliseconds 500
 Expect-Text $root 'Pavilion facade_002.3dm'
-$all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
-foreach ($el in $all) { if ($el.Current.Name -like '*facade_00*' -or $el.Current.Name -like 'Restore*' -or $el.Current.Name -like '*RESTORE*') { Write-Host "UIA: [$($el.Current.ControlType.ProgrammaticName)] $($el.Current.Name)" } }
 Click-Button $root 'Restore Pavilion facade_002.3dm'
 Start-Sleep -Milliseconds 500
 Expect-Text $root 'Demo mode: would put Pavilion facade_002.3dm next to the original.'
