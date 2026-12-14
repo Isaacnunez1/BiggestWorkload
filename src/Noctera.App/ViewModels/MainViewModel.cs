@@ -126,7 +126,9 @@ public sealed class MainViewModel : ObservableObject
         SwitchSideCommand = new RelayCommand(() => ChooseSide(IsGaming ? Side.Creative : Side.Gaming));
         _currentKey = HomeKey;
 
-        _current = Overview;
+        // Open on this world's home (the Lobby or the Atelier), or the classic Overview when world homes are off.
+        _current = WorldHomes ? (IsGaming ? Lobby : Atelier) : Overview;
+        if (_current is WorldHomeViewModel world) world.Refresh();
         NavigateCommand = new RelayCommand(p => Navigate(p as string ?? "home"));
     }
 
