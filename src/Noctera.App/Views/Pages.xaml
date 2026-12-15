@@ -2429,10 +2429,11 @@
                                 <StackPanel>
                                     <TextBlock Text="{Binding Who}" Style="{StaticResource Eyebrow}" Margin="0,0,0,6" />
                                     <TextBox Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0" Background="Transparent" Padding="0"
-                                             FontSize="15" Cursor="IBeam" AutomationProperties.Name="{Binding Text}">
+                                             Cursor="IBeam" AutomationProperties.Name="{Binding Text}">
                                         <TextBox.Style>
                                             <Style TargetType="TextBox">
                                                 <Setter Property="Foreground" Value="{StaticResource Text}" />
+                                                <Setter Property="FontSize" Value="15" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsQuestion}" Value="True">
                                                         <Setter Property="Foreground" Value="{StaticResource TextBright}" />
