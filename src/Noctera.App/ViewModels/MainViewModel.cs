@@ -37,10 +37,16 @@ public sealed class MainViewModel : ObservableObject
         Quiet = new QuietWindowsViewModel(services);
         Checkup = new CheckupViewModel(services, Overview, StartupApps, Quiet)
         {
-            Graded = g =>
+            Graded = r =>
             {
-                Settings.Save(Settings.Current with { FirstGrade = Settings.Current.FirstGrade ?? g, LastGrade = g });
+                var before = (Settings.Current.LastGrade, Settings.Current.LastGradeReasons);
+                Settings.Save(Settings.Current with
+                {
+                    FirstGrade = Settings.Current.FirstGrade ?? r.Grade, LastGrade = r.Grade,
+                    LastGradeReasons = r.Reasons.Select(x => x.Text).ToArray(),
+                });
                 _ = Totals?.RefreshAsync();
+                Graded?.Invoke(r, before.LastGrade, before.LastGradeReasons);
             },
         };
         Totals = new AfinaTotalsViewModel(services, settings);
@@ -276,6 +282,8 @@ public sealed class MainViewModel : ObservableObject
     public bool NeedsSide => Settings.Current.Side is null;
     public ICommand ChooseSideCommand { get; }
     public event Action? SideChanged;
+    /// <summary>A checkup finished: the result, and the grade and reasons before it.</summary>
+    public event Action<Noctera.Core.Checkup.CheckupResult, string?, string[]?>? Graded;
 
     public ICommand SwitchSideCommand { get; }
     public string SideName => IsGaming ? "Arena" : "Studio";
@@ -384,7 +392,11 @@ public sealed class MainViewModel : ObservableObject
         if (shown is HeatViewModel h) h.Open(); else Heat.Leave();
         CurrentKey = where.Section;
         CurrentPage = page;
+        Opened?.Invoke(subKey ?? key);
     }
+
+    /// <summary>A page was opened, for the opt-in usage counts.</summary>
+    public event Action<string>? Opened;
 }
 
 public sealed class RestorePointsViewModel(AppServices services) : ObservableObject

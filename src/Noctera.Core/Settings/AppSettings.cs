@@ -47,6 +47,28 @@ public sealed record AppSettings
     public string? LastGrade { get; init; }
     /// <summary>A random id for Ask Noctera's free questions a day. Not tied to the person or the PC. Null until the first question.</summary>
     public string? AskInstall { get; init; }
+    /// <summary>A small card by the clock when a game or a work session ends.</summary>
+    public bool SessionCards { get; init; } = true;
+    /// <summary>A card when Afina finds a new game, or when a game's update undid the settings Afina matched to this PC.</summary>
+    public bool GameWatch { get; init; } = true;
+    /// <summary>Games already seen, so only new ones are announced. Null until the first look.</summary>
+    public string[]? KnownGames { get; init; }
+    /// <summary>A quiet checkup once a day, and a card when the grade drops, with why.</summary>
+    public bool GradeWatch { get; init; } = true;
+    /// <summary>When the quiet daily checkup last ran.</summary>
+    public DateTime? GradeCheckedOn { get; init; }
+    /// <summary>The reasons behind the latest grade, so a drop can say what is new.</summary>
+    public string[]? LastGradeReasons { get; init; }
+    /// <summary>Share frame rates anonymously to compare with similar PCs. Off until the person turns it on.</summary>
+    public bool CompareFps { get; init; }
+    /// <summary>The latest comparison for each game, shown in its report.</summary>
+    public Dictionary<string, Noctera.Core.Stats.SimilarPcs>? SimilarFps { get; init; }
+    /// <summary>A random id for the opt-in stats, apart from Ask Noctera's. Null until first used.</summary>
+    public string? StatsInstall { get; init; }
+    /// <summary>Send anonymous counts of which pages are used. Off until the person turns it on.</summary>
+    public bool ShareUsage { get; init; }
+    /// <summary>When usage counts were last sent.</summary>
+    public DateTime? UsageSentOn { get; init; }
     /// <summary>"en" or "es".</summary>
     public string Language { get; init; } = "en";
 }

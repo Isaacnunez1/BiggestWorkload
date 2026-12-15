@@ -701,6 +701,19 @@ Click-Button $root 'Settings'
 Start-Sleep -Seconds 1
 Save-Shot $p 'settings'
 
+# Session cards: "See an example card" shows the after-game card by the clock, in its own small window.
+Click-Button $root 'See an example card'
+$desk = [System.Windows.Automation.AutomationElement]::RootElement
+$cardCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Afina card')
+$card = $null
+for ($i = 0; $i -lt 20 -and -not $card; $i++) { Start-Sleep -Milliseconds 300; $card = $desk.FindFirst([System.Windows.Automation.TreeScope]::Children, $cardCond) }
+if (-not $card) { throw "The example card did not appear." }
+Expect-Contains $card 'Card title:'
+Start-Sleep -Milliseconds 800
+Save-Window ([IntPtr]$card.Current.NativeWindowHandle) 'session-card'
+Click-Button $card 'Close card'
+Start-Sleep -Milliseconds 500
+
 # Language: Spanish straight away, then back to English.
 Click-Button $root 'Español'
 Start-Sleep -Seconds 1

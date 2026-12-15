@@ -318,6 +318,9 @@ public sealed class WorkModeController
         return (name, chosen.SelectMany(c => c.Processes).ToList(), chosen[0].Kind, chosen.Select(c => c.Kind).Distinct().ToList(), sharing);
     }
     public event Action? Changed;
+    /// <summary>A work mode that just ended on its own (the app or game closed), with when. Raised after Changed, outside the lock.</summary>
+    public event Action<WorkModeSession, DateTimeOffset>? Ended;
+    private (WorkModeSession Session, DateTimeOffset At)? _ended;
 
     /// <summary>Puts back what a work mode left behind when Noctera last closed without finishing it.</summary>
     public bool Recover()
@@ -394,12 +397,12 @@ public sealed class WorkModeController
             _contenders = contenders;
             if (trigger is null)
             {
-                if (_session is not null) { End(now); changed = true; }
+                if (_session is not null) { _ended = (_session, now); End(now); changed = true; }
             }
             else if (_session is null || _session.Kind != trigger.Value.Kind)
             {
                 // A different mode (a game after a creative app closed, say): the first ends and puts everything back, then the other starts.
-                if (_session is not null) End(now);
+                if (_session is not null) { _ended = (_session, now); End(now); }
                 Start(trigger.Value.Name, trigger.Value.Kind, trigger.Value.Processes, running, now);
                 _session = _session! with { Kinds = trigger.Value.Kinds, Sharing = trigger.Value.Sharing };
                 _store.SaveSession(_session);
@@ -427,6 +430,9 @@ public sealed class WorkModeController
             }
         }
         if (changed) Changed?.Invoke();
+        (WorkModeSession Session, DateTimeOffset At)? ended;
+        lock (_gate) { ended = _ended; _ended = null; }
+        if (ended is { } e) Ended?.Invoke(e.Session, e.At);
     }
 
     /// <summary>

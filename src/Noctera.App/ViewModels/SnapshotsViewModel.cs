@@ -41,6 +41,9 @@ public sealed class SnapshotsViewModel : ObservableObject
     public string RootText => _demo ? @"C:\Users\you\AppData\Local\Noctera\Snapshots" : _service.Store.Root;
     public string BudgetText => $"{S.BudgetGb} GB";
     public string Summary { get; private set; } = "";
+    /// <summary>"This month: 42 copies kept · 1 file brought back". Empty before the first copy of the month.</summary>
+    public string MonthText { get; private set; } = "";
+    public bool HasMonth => MonthText.Length > 0;
     public string? Message { get => _message; private set { Set(ref _message, value); Raise(nameof(HasMessage)); } }
     public bool HasMessage => Message is not null;
     public string? Error { get => _error; private set { Set(ref _error, value); Raise(nameof(HasError)); } }
@@ -168,12 +171,14 @@ public sealed class SnapshotsViewModel : ObservableObject
         Files.Clear();
         foreach (var f in files) Files.Add(new SnapshotFileItem(f, Restore, Forget, _demo, IsNotSaved(f.Source)));
         CrashFiles.Clear();
-        foreach (var f in _service.CrashStore.List()) CrashFiles.Add(new SnapshotFileItem(f, Restore, Forget, _demo, IsNotSaved(f.Source), crash: true));
+        var crashFiles = _service.CrashStore.List();
+        foreach (var f in crashFiles) CrashFiles.Add(new SnapshotFileItem(f, Restore, Forget, _demo, IsNotSaved(f.Source), crash: true));
         var size = files.Sum(f => f.Size);
         var copies = files.Sum(f => f.Versions.Count);
         Summary = files.Count == 0 ? "No copies yet." : $"{copies} copies of {Format.Count(files.Count).ToLowerInvariant()} files, using {Format.Bytes(size)}.";
+        MonthText = SnapshotMonth.Line(files, crashFiles, S.Restores, DateTime.Now);
 
-        foreach (var n in new[] { nameof(HasFiles), nameof(HasCrashFiles), nameof(RootText), nameof(BudgetText), nameof(Summary),
+        foreach (var n in new[] { nameof(HasFiles), nameof(HasCrashFiles), nameof(RootText), nameof(BudgetText), nameof(Summary), nameof(MonthText), nameof(HasMonth),
                      nameof(HasAutoFiles), nameof(AutoSaveOpen), nameof(ShowOpenFiles), nameof(ShowNothingOpen), nameof(IntervalMinutes), nameof(CrashGuard), nameof(AutoSummary), nameof(GuardText) }) Raise(n);
         CommandManager.InvalidateRequerySuggested();
     }
@@ -261,6 +266,7 @@ public sealed class SnapshotsViewModel : ObservableObject
         try
         {
             var path = _service.Store.RestoreCopy(file, version);
+            _service.Update(S with { Restores = SnapshotMonth.WithRestore(S.Restores, DateTime.Now) });
             Error = null;
             Message = $"Restored as \"{Path.GetFileName(path)}\" next to the original, which is unchanged.";
             Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });

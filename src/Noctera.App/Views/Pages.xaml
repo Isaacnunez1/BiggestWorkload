@@ -2042,6 +2042,8 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                     <TextBlock Text="{Binding Explanation}" Foreground="{StaticResource Text}" FontSize="14" LineHeight="21" Margin="0,4,0,0" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left" />
+                                    <TextBlock Text="{Binding Similar}" Foreground="{DynamicResource GoldLight}" FontSize="13" FontStyle="Italic" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left"
+                                               AutomationProperties.Name="Similar PCs" Visibility="{Binding HasSimilar, Converter={StaticResource Visible}}" />
                                     <ItemsControl ItemsSource="{Binding Facts}" Margin="0,12,0,0" Focusable="False">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -2329,6 +2331,43 @@
                             <StackPanel>
                                 <TextBlock Text="Weekly recap" Foreground="{StaticResource TextBright}" FontSize="15" />
                                 <TextBlock Text="A note on Sunday evening with your week: games, space freed and changes made." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,16">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding SessionCards}" VerticalAlignment="Center" Margin="24,0,0,0" AutomationProperties.Name="Session cards" />
+                            <Button DockPanel.Dock="Right" Content="SEE AN EXAMPLE" Command="{Binding PreviewCardCommand}" Style="{StaticResource LinkButton}" VerticalAlignment="Center" Margin="24,0,0,0"
+                                    AutomationProperties.Name="See an example card" />
+                            <StackPanel>
+                                <TextBlock Text="Cards after each game and work session" Foreground="{StaticResource TextBright}" FontSize="15" />
+                                <TextBlock Text="When a game closes: how long you played, your frame rate against your usual, how hot it ran. When you finish working: the copies Auto-save kept." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,16">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding GameWatch}" VerticalAlignment="Center" Margin="24,0,0,0" AutomationProperties.Name="Game watch" />
+                            <StackPanel>
+                                <TextBlock Text="Game watch" Foreground="{StaticResource TextBright}" FontSize="15" />
+                                <TextBlock Text="A card when Afina finds a new game, and when a game's update puts back the settings Afina matched to this PC." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,16">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding GradeWatch}" VerticalAlignment="Center" Margin="24,0,0,0" AutomationProperties.Name="Grade watch" />
+                            <StackPanel>
+                                <TextBlock Text="Keep an eye on the grade" Foreground="{StaticResource TextBright}" FontSize="15" />
+                                <TextBlock Text="A quiet checkup once a day. If the grade drops, a card says why, with one click to fix it." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,16">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding CompareFps}" VerticalAlignment="Center" Margin="24,0,0,0" AutomationProperties.Name="Compare with similar PCs" />
+                            <StackPanel>
+                                <TextBlock Text="Compare with similar PCs" Foreground="{StaticResource TextBright}" FontSize="15" />
+                                <TextBlock Text="After each game, shares its frame rate with your graphics card and screen resolution, and nothing else, to show what PCs like yours get. Off until you turn it on." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,16">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding ShareUsage}" VerticalAlignment="Center" Margin="24,0,0,0" AutomationProperties.Name="Share usage counts" />
+                            <StackPanel>
+                                <TextBlock Text="Help make Afina better" Foreground="{StaticResource TextBright}" FontSize="15" />
+                                <TextBlock Text="Once a week, sends how many days Afina was opened and which pages were used. Just counts: no names, files or anything about you. Off until you turn it on." Style="{StaticResource BodyText}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" />
                             </StackPanel>
                         </DockPanel>
                         <DockPanel Margin="0,0,0,16">
@@ -2743,6 +2782,8 @@
                 <Border Style="{StaticResource Card}" Margin="0,0,0,22">
                     <StackPanel>
                         <TextBlock Text="{Binding Summary}" FontFamily="{StaticResource Serif}" FontSize="18" Foreground="{StaticResource TextBright}" TextWrapping="Wrap" Margin="0,0,0,16" />
+                        <TextBlock Text="{Binding MonthText}" FontSize="13" Foreground="{StaticResource Sage}" TextWrapping="Wrap" Margin="0,-10,0,16"
+                                   AutomationProperties.Name="This month" Visibility="{Binding HasMonth, Converter={StaticResource Visible}}" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />

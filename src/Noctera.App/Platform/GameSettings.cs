@@ -79,6 +79,43 @@ public sealed class GameSettingsService
 
     public IReadOnlyList<IGameProfile> Profiles { get; }
 
+    /// <summary>
+    /// Games matched for this PC whose settings no longer match it in several places (a game update reset them, or they
+    /// were changed in the game), not said before. Each is remembered as said, so it comes up once per change.
+    /// </summary>
+    public IReadOnlyList<(IGameProfile Game, int Settings)> Drifted(GamingPower pc, ISet<string> runningExes)
+    {
+        var found = new List<(IGameProfile, int)>();
+        foreach (var game in Profiles)
+        {
+            if (game.ExeNames.Any(runningExes.Contains)) continue;
+            try
+            {
+                if (game.FindFile(Places) is not { } file) continue;
+                var read = Read(file);
+                var plan = game.Plan(file, read, pc);
+                if (!Auto.HasDrifted(game.Id, pc, plan)) continue;
+                var print = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(read)))[..16];
+                if (Auto.DriftNoted.GetValueOrDefault(game.Id) == print) continue;
+                SaveAuto(Auto.WithDriftNoted(game.Id, print));
+                found.Add((game, plan.Settings.Count(s => s.Changes)));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException or InvalidOperationException or System.Xml.XmlException)
+            {
+                Debug.WriteLine($"Checking {game.Name} skipped: {e.Message}");
+            }
+        }
+        return found;
+    }
+
+    /// <summary>Matches one game to this PC again, now. Returns the restore point to save.</summary>
+    public RestorePoint PutBack(IGameProfile game, GamingPower pc)
+    {
+        var file = game.FindFile(Places) ?? throw new InvalidOperationException($"{game.Name}'s settings were not found.");
+        var read = Read(file);
+        return Apply(game, game.Plan(file, read, pc), read);
+    }
+
     /// <summary>Roblox's Fast Flags: written with its settings at Balanced and Max FPS, and kept after Roblox updates.</summary>
     public RobloxBoostService Boost { get; }
 

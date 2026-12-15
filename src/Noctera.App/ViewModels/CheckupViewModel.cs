@@ -115,12 +115,12 @@ public sealed class CheckupViewModel : ObservableObject
         Reasons.Clear();
         foreach (var r in _result.Reasons) Reasons.Add(r);
         Status = "";
-        Graded?.Invoke(_result.Grade);
+        Graded?.Invoke(_result);
         RaiseAll();
     }
 
     /// <summary>Remembers the grade (for the home and "What Afina did for you").</summary>
-    public Action<string>? Graded { get; set; }
+    public Action<CheckupResult>? Graded { get; set; }
 
     private async Task FixEverythingAsync()
     {

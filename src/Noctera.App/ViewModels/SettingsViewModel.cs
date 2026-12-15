@@ -56,6 +56,15 @@ public sealed class SettingsViewModel : ObservableObject
 
     public bool CloseToTray { get => _s.CloseToTray; set => Save(_s with { CloseToTray = value }); }
     public bool WeeklyRecap { get => _s.WeeklyRecap; set => Save(_s with { WeeklyRecap = value }); }
+    public bool SessionCards { get => _s.SessionCards; set => Save(_s with { SessionCards = value }); }
+    public bool GameWatch { get => _s.GameWatch; set => Save(_s with { GameWatch = value }); }
+    public bool GradeWatch { get => _s.GradeWatch; set => Save(_s with { GradeWatch = value }); }
+    public bool CompareFps { get => _s.CompareFps; set => Save(_s with { CompareFps = value }); }
+    public bool ShareUsage { get => _s.ShareUsage; set => Save(_s with { ShareUsage = value }); }
+    /// <summary>Shows an example of the card after a game. Set by the app, which owns the cards.</summary>
+    public Action? PreviewCard { get; set; }
+    public ICommand PreviewCardCommand => _preview ??= new RelayCommand(() => PreviewCard?.Invoke());
+    private ICommand? _preview;
     public bool CheckForUpdates { get => _s.CheckForUpdates; set => Save(_s with { CheckForUpdates = value }); }
     /// <summary>The language Noctera is shown in. Changes straight away.</summary>
     public bool IsSpanish
@@ -106,6 +115,7 @@ public sealed class SettingsViewModel : ObservableObject
         try { _store.Save(s); } catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { Error = "Could not save settings: " + e.Message; }
         Raise(nameof(CloseToTray));
         Raise(nameof(WeeklyRecap));
+        foreach (var n in new[] { nameof(SessionCards), nameof(GameWatch), nameof(GradeWatch), nameof(CompareFps), nameof(ShareUsage) }) Raise(n);
         Raise(nameof(CheckForUpdates));
         Raise(nameof(IsSpanish));
     }

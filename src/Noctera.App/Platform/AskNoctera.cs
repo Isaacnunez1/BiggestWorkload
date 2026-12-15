@@ -69,3 +69,46 @@ public sealed class DemoAskNoctera : IAskNoctera
         return new(AskOutcome.Answered, answer, --_left);
     }
 }
+
+/// <summary>The opt-in stats on the same server: frame rates of similar PCs, and weekly usage counts.</summary>
+public sealed class HttpNocteraStats : Noctera.Core.Stats.INocteraStats
+{
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(8) };
+
+    public bool IsReady => AskServer.Address.Length > 0;
+
+    private static async Task<string?> PostAsync(string path, object body, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, AskServer.Address.TrimEnd('/') + path) { Content = JsonContent.Create(body) };
+        request.Headers.UserAgent.ParseAdd($"Afina/{AppInfo.Version}");
+        using var response = await Http.SendAsync(request, ct);
+        return response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(ct) : null;
+    }
+
+    public async Task<Noctera.Core.Stats.SimilarPcs?> ShareFpsAsync(Noctera.Core.Stats.FpsShare s, CancellationToken ct = default)
+    {
+        if (!IsReady) return null;
+        try
+        {
+            var json = await PostAsync("/v1/fps", new { install = s.Install, game = s.Game, gpu = s.Gpu, resolution = s.Resolution, avg = s.Avg, low = s.Low }, ct);
+            return json is null ? null : Noctera.Core.Stats.SimilarCompare.Parse(json);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return null; }
+    }
+
+    public async Task<bool> SendUsageAsync(Noctera.Core.Stats.UsageWeek w, CancellationToken ct = default)
+    {
+        if (!IsReady) return false;
+        try { return await PostAsync("/v1/usage", new { install = w.Install, days = w.Days, pages = w.Pages, version = w.Version }, ct) is not null; }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return false; }
+    }
+}
+
+/// <summary>Demo mode: other PCs a little behind this one, so the card and report can be seen without the server.</summary>
+public sealed class DemoNocteraStats : Noctera.Core.Stats.INocteraStats
+{
+    public bool IsReady => true;
+    public Task<Noctera.Core.Stats.SimilarPcs?> ShareFpsAsync(Noctera.Core.Stats.FpsShare s, CancellationToken ct = default) =>
+        Task.FromResult<Noctera.Core.Stats.SimilarPcs?>(new(37, Math.Round(s.Avg * 0.9), Math.Round(s.Low * 0.85)));
+    public Task<bool> SendUsageAsync(Noctera.Core.Stats.UsageWeek w, CancellationToken ct = default) => Task.FromResult(true);
+}

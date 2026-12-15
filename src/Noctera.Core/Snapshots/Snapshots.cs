@@ -35,6 +35,29 @@ public sealed record SnapshotSettings
     public int IntervalMinutes { get; init; } = 10;
     /// <summary>A copy straight away when a creative app looks like it may crash (hung, a long operation, memory, heat).</summary>
     public bool CrashGuard { get; init; } = true;
+    /// <summary>When copies were brought back, for "brought back this month". Only the last year is kept.</summary>
+    public List<DateTime> Restores { get; init; } = [];
+}
+
+/// <summary>What auto-save did this month, in one line, so the work it saves is seen.</summary>
+public static class SnapshotMonth
+{
+    public static string Line(IEnumerable<SnapshotFile> files, IEnumerable<SnapshotFile> crashFiles, IEnumerable<DateTime> restores, DateTime now)
+    {
+        var start = new DateTime(now.Year, now.Month, 1);
+        var kept = files.Sum(f => f.Versions.Count(v => v.TakenAt >= start));
+        var crash = crashFiles.Sum(f => f.Versions.Count(v => v.TakenAt >= start));
+        var back = restores.Count(d => d >= start);
+        if (kept + crash + back == 0) return "";
+        var parts = new List<string> { kept == 1 ? "1 copy kept" : $"{kept} copies kept" };
+        if (crash > 0) parts.Add(crash == 1 ? "1 crash backup" : $"{crash} crash backups");
+        if (back > 0) parts.Add(back == 1 ? "1 file brought back" : $"{back} files brought back");
+        return "This month: " + string.Join(" · ", parts);
+    }
+
+    /// <summary>The restores to keep after one more at <paramref name="now"/>.</summary>
+    public static List<DateTime> WithRestore(IEnumerable<DateTime> restores, DateTime now) =>
+        [.. restores.Where(d => d > now.AddYears(-1)), now];
 }
 
 /// <summary>Which files are project files worth keeping, and which are temporary or the apps' own backups.</summary>

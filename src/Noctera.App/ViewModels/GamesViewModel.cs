@@ -46,6 +46,22 @@ public sealed class GamesViewModel : ObservableObject
 
     /// <summary>Raised after games were matched automatically, with their names, for a note by the clock.</summary>
     public event Action<IReadOnlyList<string>>? AutoMatched;
+    /// <summary>Raised when matched games' settings no longer match this PC, with how many settings moved.</summary>
+    public event Action<IReadOnlyList<(IGameProfile Game, int Settings)>>? Drifted;
+
+    /// <summary>Puts a game's settings back to what this PC wants, with a restore point. False when it couldn't.</summary>
+    public async Task<bool> PutBackAsync(IGameProfile game)
+    {
+        if (profile() is not { } p) return false;
+        try
+        {
+            var point = await Task.Run(() => services.Games.PutBack(game, GamingPower.Of(p)));
+            await services.Store.SaveAsync(point);
+            if (_watch.IsEnabled) Open();
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or FormatException or System.Xml.XmlException) { return false; }
+    }
 
     private HashSet<string> _gamesRunning = new(StringComparer.OrdinalIgnoreCase);
     private DateTime? _due = DateTime.UtcNow;   // once at start, then after a game closes
@@ -71,12 +87,16 @@ public sealed class GamesViewModel : ObservableObject
         if (_gamesRunning.Any(e => !now.Contains(e))) _due = DateTime.UtcNow.AddSeconds(8);
         _gamesRunning = now;
 
-        if (_matching || _due is not { } due || DateTime.UtcNow < due || !MatchAutomatically || profile() is not { } p) return;
+        if (_matching || _due is not { } due || DateTime.UtcNow < due || profile() is not { } p) return;
         _due = null;
         _matching = true;
         try
         {
             var power = GamingPower.Of(p);
+            // First: settings a game's update (or a reset) undid since Afina matched them. Said, not changed: the person decides.
+            var drifted = await Task.Run(() => services.Games.Drifted(power, now));
+            if (drifted.Count > 0) Drifted?.Invoke(drifted);
+            if (!MatchAutomatically) return;
             var done = await Task.Run(() => services.Games.MatchAutomatically(power, now));
             if (done.Count == 0) return;
             foreach (var (_, point) in done) await services.Store.SaveAsync(point);

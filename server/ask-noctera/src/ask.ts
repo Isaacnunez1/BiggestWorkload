@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { handleStats } from "./stats.ts";
 
 /**
  * Ask Noctera: the small server between Noctera's apps and the AI. It holds the API key (a Worker secret, never in
@@ -25,6 +26,10 @@ export interface Env {
   IP_PER_DAY?: string;
   TOTAL_PER_DAY?: string;
   LIMITS: CounterStore;
+  /** Optional: a second KV namespace for the opt-in stats. Without it they go in LIMITS. */
+  STATS?: CounterStore;
+  /** Worker secret: the owner's key for GET /v1/stats. */
+  ADMIN_TOKEN?: string;
 }
 
 export interface Turn {
@@ -229,6 +234,8 @@ export async function handle(request: Request, env: Env, fetchImpl?: typeof fetc
     new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8" } });
 
   if (request.method === "GET" && url.pathname === "/") return new Response("Ask Noctera is running.");
+  const stats = await handleStats(request, env);
+  if (stats) return stats;
   if (url.pathname !== "/v1/ask") return json(404, { error: "not_found", message: "Not found." });
   if (request.method !== "POST") return json(405, { error: "method", message: "Use POST." });
 

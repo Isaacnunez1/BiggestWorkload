@@ -115,6 +115,8 @@ public partial class App : Application
             _tray.Note(q.Title, Translator.T("Open Noctera to choose which goes first, or to share priority."), ShowWindow);
         };
 
+        ShowGrade(settings.Current.LastGrade);
+        _main.Graded += (r, _, _) => ShowGrade(r.Grade);
         _main.TuneUp.CreativeAppOpen = () => _creativeOpen;
         _main.TuneUp.Done += summary => _tray.Note("Weekly tune-up done", Translator.T(summary) + Translator.T(". Details in Noctera."));
         _main.Games.AutoMatched += names => _tray.Note(
@@ -127,6 +129,14 @@ public partial class App : Application
             () => Enum.TryParse<OverlayCorner>(settings.Current.OverlayCorner, out var c) ? c : OverlayCorner.TopLeft,
             () => Enum.TryParse<OverlaySize>(settings.Current.OverlaySize, out var z) ? z : OverlaySize.Medium);
         _main.Reports.PreviewOverlay = overlay.Preview;
+        // Settings › "See an example": the card from the latest game, or a made-up one before any game was played.
+        settings.PreviewCard = () => ShowCard(services.Sessions.History.MaxBy(s => s.Ended) is { } last
+            ? GameCard(services, last)
+            : Noctera.Core.Recap.SessionCards.Game(new Noctera.Core.Sensors.GameSession
+            {
+                Game = "Example game", Started = DateTimeOffset.Now.AddMinutes(-95), Ended = DateTimeOffset.Now, Readings = 1,
+                GpuTempPeak = 71, Frames = new Noctera.Core.Sensors.FrameStats(141, 104, 0, 800_000, 5_700),
+            }, [], 6));
         _ = FirstLookAsync(background);
         services.Watcher.OnBackground = running =>
         {
@@ -140,6 +150,8 @@ public partial class App : Application
             services.Snapshots.Watch(running, services.HeatWatch.Latest is { Level: >= Noctera.Core.Sensors.HeatLevel.Throttling } h && DateTimeOffset.Now - h.At < TimeSpan.FromMinutes(2));
         };
         services.Watcher.Start();
+        WatchSessions(services, settings);
+        WatchUsage(settings);
         // Heat alerts: one note when the PC gets too hot, another only if it gets clearly worse. Clicking it opens Heat check.
         services.HeatWatch.Enabled = () => settings.Current.HeatAlerts;
         services.HeatWatch.Alert += alert => Dispatcher.BeginInvoke(() =>
@@ -183,12 +195,15 @@ public partial class App : Application
 
         // Sunday from 6 pm (or the first start after): one note with the week. Checked every half hour while running.
         _recapTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(30) };
-        _recapTimer.Tick += async (_, _) => await RecapIfDueAsync(settings);
+        _recapTimer.Tick += async (_, _) => { await RecapIfDueAsync(settings); await GradeIfDueAsync(settings); await UsageIfDueAsync(settings); };
         _recapTimer.Start();
         _ = Dispatcher.InvokeAsync(async () =>
         {
             await Task.Delay(TimeSpan.FromSeconds(20));
             await RecapIfDueAsync(settings);
+            await UsageIfDueAsync(settings);
+            await Task.Delay(TimeSpan.FromMinutes(2));
+            await GradeIfDueAsync(settings);
         });
         _ = Dispatcher.InvokeAsync(async () =>
         {
@@ -197,6 +212,158 @@ public partial class App : Application
             await settings.CheckAsync();
         });
     }
+
+    // The last Game mode that ended, for the after-game card's "apps kept quiet".
+    private (Noctera.Core.WorkModes.WorkModeSession Session, DateTimeOffset At)? _lastGameMode;
+
+    /// <summary>The cards after a game and after a work session.</summary>
+    private void WatchSessions(AppServices services, SettingsViewModel settings)
+    {
+        services.WorkModes.Ended += (s, at) =>
+        {
+            if (s.Kind == Noctera.Core.WorkModes.WorkModeKind.Gaming) { _lastGameMode = (s, at); return; }
+            if (!settings.Current.SessionCards || at - s.Since < Noctera.Core.Recap.SessionCards.ShortestWork) return;
+            Dispatcher.BeginInvoke(async () => ShowCard(await WorkCardAsync(services, s, at)));
+        };
+        services.Sessions.Changed += done =>
+        {
+            if (done is null || done.Length < Noctera.Core.Recap.SessionCards.ShortestGame) return;
+            Dispatcher.BeginInvoke(async () =>
+            {
+                var card = GameCard(services, done, remember: true);
+                card = await WithSimilarAsync(settings, done, card);
+                if (settings.Current.SessionCards) ShowCard(card);
+            });
+        };
+        // Game watch: a game's update (or a reset) undid the settings Afina matched to this PC. One card per game, one click puts them back.
+        _main!.Games.Drifted += games => Dispatcher.BeginInvoke(() =>
+        {
+            if (!settings.Current.GameWatch) return;
+            foreach (var (game, count) in games)
+                ShowCard(new Noctera.Core.Recap.SessionCard("GAME WATCH", game.Name, $"{count} settings no longer match this PC",
+                    [], "A game update may have put them back to default, or you changed them in the game. Put back what suits this PC?", "games"),
+                    ("PUT BACK", async () =>
+                    {
+                        var ok = await _main.Games.PutBackAsync(game);
+                        _tray?.Note(ok ? $"{game.Name} matched to this PC again" : $"Couldn't change {game.Name}'s settings",
+                            ok ? "To go back, use Tune-up › History › Undo changes." : "Close the game and try again from Play › Game settings.");
+                    }));
+        });
+    }
+
+    private Noctera.Core.Stats.INocteraStats? _stats;
+    private Noctera.Core.Stats.INocteraStats Stats => _stats ??= _services?.IsDemo == true ? new DemoNocteraStats() : new HttpNocteraStats();
+
+    private static string StatsInstall(SettingsViewModel settings)
+    {
+        if (settings.Current.StatsInstall is { } id) return id;
+        id = Guid.NewGuid().ToString("N");
+        settings.Save(settings.Current with { StatsInstall = id });
+        return id;
+    }
+
+    /// <summary>Similar PCs (opt-in): sends this session's frame rates with the graphics card and resolution, and adds what
+    /// other PCs with the same card get to the card and to the game's report.</summary>
+    private async Task<Noctera.Core.Recap.SessionCard> WithSimilarAsync(SettingsViewModel settings, Noctera.Core.Sensors.GameSession done, Noctera.Core.Recap.SessionCard card)
+    {
+        if (!settings.Current.CompareFps || !Stats.IsReady || done.Frames is not { AvgFps: > 0 } f) return card;
+        if (_main?.Overview.Profile?.PrimaryGpu is not { Name.Length: > 0 } gpu) return card;
+        var bounds = System.Windows.Forms.Screen.PrimaryScreen?.Bounds;
+        if (bounds is not { Width: > 0 } b) return card;
+        var similar = await Stats.ShareFpsAsync(new(StatsInstall(settings), done.Game, gpu.Name, $"{b.Width}x{b.Height}", Math.Round(f.AvgFps, 1), Math.Round(f.LowFps, 1)));
+        if (similar is null) return card;
+        settings.Save(settings.Current with { SimilarFps = new(settings.Current.SimilarFps ?? [], StringComparer.OrdinalIgnoreCase) { [done.Game] = similar } });
+        _main.Reports.Refresh();
+        return Noctera.Core.Stats.SimilarCompare.Stat(f.AvgFps, similar) is { } stat ? card with { Stats = [.. card.Stats, stat] } : card;
+    }
+
+    // Usage counts (opt-in): days opened and page opens, kept on this PC and sent once a week.
+    private Noctera.Core.Stats.UsageStore? _usageStore;
+    private Noctera.Core.Stats.UsageLog _usage = new();
+
+    private void WatchUsage(SettingsViewModel settings)
+    {
+        if (_services is null || _services.IsDemo) return;
+        _usageStore = new Noctera.Core.Stats.UsageStore(Noctera.Core.Stats.UsageStore.DefaultFile);
+        _usage = _usageStore.Load();
+        _main!.Opened += key => { if (settings.Current.ShareUsage) _usage = _usage.Visited(key); };
+    }
+
+    private async Task UsageIfDueAsync(SettingsViewModel settings)
+    {
+        if (_usageStore is null || !settings.Current.ShareUsage) return;
+        _usage = _usage.Opened(DateTime.Now);
+        _usageStore.Save(_usage);
+        if (!Stats.IsReady || !_usage.IsDue(DateTime.Now)) return;
+        if (await Stats.SendUsageAsync(_usage.Week(StatsInstall(settings), AppInfo.Version.ToString(), DateTime.Now)))
+        {
+            _usage = _usage.Sent(DateTime.Now);
+            _usageStore.Save(_usage);
+        }
+    }
+
+    private static int Quieted(Noctera.Core.WorkModes.WorkModeSession s) =>
+        s.Lowered.Select(c => c.ExeName).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+
+    internal Noctera.Core.Recap.SessionCard GameCard(AppServices services, Noctera.Core.Sensors.GameSession done, bool remember = false)
+    {
+        var quieted = _lastGameMode is { } g && (g.At - done.Ended).Duration() < TimeSpan.FromMinutes(1) ? Quieted(g.Session) : 0;
+        var first = false;
+        if (remember && _main is { } m)
+        {
+            // Games seen before this one. The first time, every game already in the history counts as seen.
+            var known = new HashSet<string>(m.Settings.Current.KnownGames
+                ?? services.Sessions.History.Where(s => s.Ended != done.Ended).Select(s => s.Game), StringComparer.OrdinalIgnoreCase);
+            first = known.Add(done.Game);
+            m.Settings.Save(m.Settings.Current with { KnownGames = known.Order().ToArray() });
+            first &= m.Settings.Current.GameWatch;
+        }
+        return Noctera.Core.Recap.SessionCards.Game(done, services.Sessions.FpsHistory.Load(), quieted, first);
+    }
+
+    internal static async Task<Noctera.Core.Recap.SessionCard> WorkCardAsync(AppServices services, Noctera.Core.WorkModes.WorkModeSession s, DateTimeOffset at)
+    {
+        var since = s.Since.LocalDateTime;
+        var (copies, crash) = await Task.Run(() =>
+        {
+            static int Count(Noctera.Core.Snapshots.SnapshotStore store, DateTime since)
+            {
+                try { return store.List().Sum(f => f.Versions.Count(v => v.TakenAt >= since)); }
+                catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { return 0; }
+            }
+            return (Count(services.Snapshots.Store, since), Count(services.Snapshots.CrashStore, since));
+        });
+        return Noctera.Core.Recap.SessionCards.Work(s.Trigger, at - s.Since, copies, crash, Quieted(s), services.Snapshots.Settings.Enabled);
+    }
+
+    /// <summary>
+    /// Grade watch: once a day, while nothing is going on, a quiet checkup. Only a drop of a letter shows a card, saying what is new.
+    /// It needs a first checkup the person ran themselves, so it never grades a PC nobody asked about.
+    /// </summary>
+    private async Task GradeIfDueAsync(SettingsViewModel settings)
+    {
+        if (_main is null || !settings.Current.GradeWatch || settings.Current.LastGrade is null || !Quiet()) return;
+        if (settings.Current.GradeCheckedOn?.Date == DateTime.Today || _main.Checkup.Busy) return;
+        settings.Save(settings.Current with { GradeCheckedOn = DateTime.Today });
+        var before = (settings.Current.LastGrade, settings.Current.LastGradeReasons);
+        await _main.Checkup.RunAsync();
+        if (_main.Checkup.Result is not { } now || !settings.Current.SessionCards) return;
+        if (Noctera.Core.Checkup.GradeWatch.Card(before.LastGrade, now, before.LastGradeReasons) is { } card)
+            ShowCard(card, now.Reasons.Any(r => r.AfinaCanFix) ? ("FIX EVERYTHING", FixEverything) : null);
+    }
+
+    private void FixEverything()
+    {
+        ShowWindow();
+        _main?.Navigate("checkup");
+        if (_main?.Checkup.FixCommand is { } fix && fix.CanExecute(null)) fix.Execute(null);
+    }
+
+    private void ShowGrade(string? grade) =>
+        _tray?.SetText(grade is null ? "Afina by Noctera" : $"Afina by Noctera · {Translator.T("Grade")} {grade}");
+
+    private void ShowCard(Noctera.Core.Recap.SessionCard card, (string Label, Action Run)? action = null) =>
+        Views.SessionCardWindow.Show(card, () => { ShowWindow(); _main?.Navigate(card.Link); }, action);
 
     /// <summary>Scans the PC; the first time Noctera opens on it, also measures where it starts (Before and after).</summary>
     private async Task RecapIfDueAsync(SettingsViewModel settings)
@@ -267,6 +434,7 @@ public partial class App : Application
         _services?.Sessions.Dispose();
         _services?.HeatWatch.Dispose();
         _tray?.Dispose();
+        if (_main?.Settings.Current.ShareUsage == true) _usageStore?.Save(_usage);
         _instance?.Dispose();
         base.OnExit(e);
     }

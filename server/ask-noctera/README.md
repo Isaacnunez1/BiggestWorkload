@@ -31,6 +31,23 @@ Open the address in a browser: "Ask Noctera is running." means it's up.
 
 Also set a monthly spend limit in the Anthropic Console as a last safety net.
 
+## Similar PCs and usage counts (both opt-in in the app)
+
+The same Worker also answers two small things, off in the app until the person turns them on in Settings:
+
+- `POST /v1/fps`: after a game, the game, graphics card, resolution and frame rates. It answers with the middle frame
+  rate of other PCs with the same card in the same game, once at least 3 others have sent one. Kept 180 days.
+- `POST /v1/usage`: once a week, how many days Noctera was opened and how often each page was. Added into one total
+  per day; install ids are not kept (only a hash, for a week, so a PC counts once).
+- `GET /v1/stats?days=7`: the totals, for you only. Set the key once with `npx wrangler secret put ADMIN_TOKEN` (any
+  long random text), then open it with:
+  `curl -H "Authorization: Bearer <your token>" https://ask-noctera.<you>.workers.dev/v1/stats?days=7`
+
+They use the same KV namespace as the limits. To keep them apart, create a second one
+(`npx wrangler kv namespace create STATS`) and add it to `wrangler.toml` with `binding = "STATS"`.
+The free Cloudflare plan allows 1,000 KV writes a day; past a few hundred players a day, the $5 plan lifts that.
+
 ## Tests
 
-`npm test` runs the server with a fake AI: limits, refusals, errors and the shape of what is sent.
+`npm test` runs the server with a fake AI: limits, refusals, errors and the shape of what is sent, plus the
+similar-PCs comparison and the usage totals.

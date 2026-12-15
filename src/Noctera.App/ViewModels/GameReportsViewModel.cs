@@ -104,15 +104,21 @@ public sealed class GameReportsViewModel : ObservableObject
     public void Refresh()
     {
         Sessions.Clear();
-        foreach (var s in _service.History.Take(20)) Sessions.Add(new GameReportItem(s));
+        // Similar PCs: on the newest report of each game that was compared.
+        var similar = _settings.Current.SimilarFps ?? [];
+        var shown = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var s in _service.History.Take(20))
+            Sessions.Add(new GameReportItem(s, shown.Add(s.Game) && s.Frames is { AvgFps: > 0 } f && similar.TryGetValue(s.Game, out var c)
+                ? Noctera.Core.Stats.SimilarCompare.Line(f.AvgFps, c) : null));
         _fpsMessage = null;
         Raise(nameof(HasSessions)); Raise(nameof(Now)); Raise(nameof(HasNow));
         Raise(nameof(FpsStatus)); Raise(nameof(CanTurnOn)); Raise(nameof(CanTurnOff));
     }
 }
 
-public sealed record GameReportItem(GameSession S)
+public sealed record GameReportItem(GameSession S, string? Similar = null)
 {
+    public bool HasSimilar => Similar is not null;
     public string Title => S.Game;
     public string When => $"{S.Started.LocalDateTime:ddd d MMM, HH:mm} · played {Format.Duration(S.Length)}";
     public string Headline => S.Headline;
