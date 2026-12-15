@@ -52,6 +52,7 @@ public sealed class CrashesViewModel : ObservableObject
     public IReadOnlyList<CrashItem> Items { get => _items; private set { Set(ref _items, value); RaiseState(); } }
     public IReadOnlyList<CrashPattern> Patterns { get => _patterns; private set { Set(ref _patterns, value); Raise(nameof(HasPatterns)); } }
     public IReadOnlyList<CrashCount> Counts { get => _counts; private set => Set(ref _counts, value); }
+    public bool Loaded => _loaded;
     public bool HasItems => Items.Count > 0;
     public bool HasPatterns => Patterns.Count > 0;
     public bool IsClear => _loaded && !Busy && Items.Count == 0;

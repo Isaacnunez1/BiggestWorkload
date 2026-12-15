@@ -1,0 +1,19 @@
+# Ask Noctera on Cloudflare Workers. See README.md for the one-time setup.
+# The API key is a secret (wrangler secret put ANTHROPIC_API_KEY), never in this file.
+name = "ask-noctera"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# The daily counters. Create it with: npx wrangler kv namespace create LIMITS
+# then paste the id it prints here.
+[[kv_namespaces]]
+binding = "LIMITS"
+id = "PASTE_THE_KV_ID_HERE"
+
+[vars]
+EFFORT = "low"
+FALLBACKS = "default"
+FREE_PER_DAY = "10"
+IP_PER_DAY = "30"
+TOTAL_PER_DAY = "300"
+# MODEL is set in the Cloudflare dashboard (Settings > Variables), see README.md.

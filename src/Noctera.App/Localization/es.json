@@ -2021,7 +2021,30 @@
   "{0} of Afina's settings were changed back": "Se revirtieron {0} ajustes de Afina",
   "A Windows update, a driver or an app put back what Afina had set. Refine again to set it back.": "Una actualización de Windows, un controlador o una app deshizo lo que Afina había ajustado. Afina de nuevo para volver a ajustarlo.",
   "REFINE AGAIN": "AFINAR DE NUEVO",
-  "The app stopped itself on purpose after an error it couldn't recover from.": "La app se detuvo a propósito tras un error del que no pudo recuperarse."
+  "The app stopped itself on purpose after an error it couldn't recover from.": "La app se detuvo a propósito tras un error del que no pudo recuperarse.",
+  "Ask Noctera": "Pregunta a Noctera",
+  "Ask about this PC in your own words: why it's slow, what a crash means, whether something is safe. The answer knows your parts, your grade, your crashes and your security.": "Pregunta sobre este PC con tus propias palabras: por qué va lento, qué significa un fallo, si algo es seguro. La respuesta conoce tus piezas, tu nota, tus fallos y tu seguridad.",
+  "YOU": "TÚ",
+  "Thinking…": "Pensando…",
+  "Why is my PC slow?": "¿Por qué mi PC va lento?",
+  "Why do my games stutter?": "¿Por qué mis juegos dan tirones?",
+  "Why do my renders take so long?": "¿Por qué mis renders tardan tanto?",
+  "What do my crashes mean?": "¿Qué significan mis fallos?",
+  "Is my PC safe?": "¿Mi PC está seguro?",
+  "Ask anything about this PC…": "Pregunta lo que quieras sobre este PC…",
+  "ASK": "PREGUNTAR",
+  "NEW QUESTION": "NUEVA PREGUNTA",
+  "{0} free questions a day.": "{0} preguntas gratis al día.",
+  "No questions left today. More tomorrow.": "No quedan preguntas hoy. Mañana hay más.",
+  "1 question left today.": "Queda 1 pregunta hoy.",
+  "{0} questions left today.": "Quedan {0} preguntas hoy.",
+  "Ask Noctera isn't switched on yet. It comes in an update soon.": "Pregunta a Noctera aún no está activado. Llega pronto en una actualización.",
+  "Couldn't reach Ask Noctera. Check the internet connection and try again.": "No se pudo conectar con Pregunta a Noctera. Revisa la conexión a internet e inténtalo de nuevo.",
+  "That's all the free questions for today. More tomorrow.": "Esas son todas las preguntas gratis de hoy. Mañana hay más.",
+  "Ask Noctera is busy right now. Try again in a little while.": "Pregunta a Noctera está ocupado ahora. Inténtalo de nuevo en un rato.",
+  "Ask Noctera couldn't answer that time. Try again.": "Pregunta a Noctera no pudo responder esta vez. Inténtalo de nuevo.",
+  "Your question and a short summary of this PC (its parts, grade, crashes and security; no files, no names) go to Noctera's server and to Anthropic's AI to answer. Noctera keeps only a count of today's questions. The AI can be wrong: check before changing anything important.": "Tu pregunta y un breve resumen de este PC (sus piezas, nota, fallos y seguridad; sin archivos ni nombres) van al servidor de Noctera y a la IA de Anthropic para responder. Noctera solo guarda cuántas preguntas van hoy. La IA puede equivocarse: compruébalo antes de cambiar algo importante.",
+  "• Ask Noctera: ask about this PC in your own words. The answer knows your parts, your checkup grade, your crashes and your security. 10 free questions a day.": "• Pregunta a Noctera: pregunta sobre este PC con tus propias palabras. La respuesta conoce tus piezas, tu nota de la revisión, tus fallos y tu seguridad. 10 preguntas gratis al día."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",
@@ -2053,6 +2076,7 @@
   "What Afina did|for you": "Lo que Afina hizo|por ti",
   "App|updates": "Actualizaciones|de apps",
   "Crash|explainer": "Explicador|de fallos",
-  "Your|Guardian": "Tu|Guardián"
+  "Your|Guardian": "Tu|Guardián",
+  "Ask|Noctera": "Pregunta a|Noctera"
  }
 }

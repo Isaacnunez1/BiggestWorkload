@@ -60,6 +60,7 @@ public sealed class GuardianViewModel : ObservableObject
         GuardLevel.Watch => "Nothing urgent. A few things changed or got old.",
         _ => "Something here leaves the PC unprotected or a threat isn't dealt with yet.",
     };
+    public bool Loaded => _loaded;
     public bool IsGood => _loaded && _level == GuardLevel.Good;
     public bool IsAct => _loaded && _level == GuardLevel.Act;
 

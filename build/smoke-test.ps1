@@ -783,6 +783,8 @@ Click-Button $root 'Settings'; Start-Sleep -Seconds 1
 Save-Shot $p 'es-check-settings'
 Click-Button $root 'Suggestions'; Start-Sleep -Seconds 1
 Save-Shot $p 'es-check-suggestions'
+Click-Button $root 'Ask Noctera'; Start-Sleep -Seconds 1
+Save-Shot $p 'es-check-ask'
 Click-Button $root 'Settings'; Start-Sleep -Seconds 1
 Click-Button $root 'English'; Start-Sleep -Seconds 1
 
@@ -818,6 +820,25 @@ Expect-Text $root '1 threat stopped this month'
 Expect-Contains $root 'New at start-up: '
 Expect-Text $root 'Worth a look.'
 Save-Shot $p 'guardian'
+
+# Ask Noctera: a starter question, then a follow-up typed in. The demo answers from written examples and counts down.
+Click-Button $root 'Ask Noctera'
+Start-Sleep -Seconds 1
+Expect-Text $root '10 free questions a day.'
+Save-Shot $p 'ask-noctera-empty'
+Click-Button $root 'Why is my PC slow?'
+Expect-Contains $root 'Your PC has a C grade'
+Expect-Text $root '9 questions left today.'
+$cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Your question')
+$box = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+if (-not $box) { throw "The question box was not found." }
+$box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('What do my crashes mean?')
+Start-Sleep -Milliseconds 500
+Click-Button $root 'Ask'
+Expect-Contains $root 'point to the graphics driver'
+Expect-Text $root '8 questions left today.'
+Start-Sleep -Milliseconds 500
+Save-Shot $p 'ask-noctera'
 
 # Fix everything, last, since it changes the demo PC the steps above rely on: the grade goes up and says so.
 Switch-To $root 'Gaming'

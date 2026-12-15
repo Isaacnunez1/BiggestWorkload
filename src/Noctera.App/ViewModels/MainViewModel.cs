@@ -46,6 +46,7 @@ public sealed class MainViewModel : ObservableObject
         Totals = new AfinaTotalsViewModel(services, settings);
         Guardian = new GuardianViewModel(services, services.IsDemo ? new Platform.DemoSecurityStatus() : new Platform.WindowsSecurityStatus(), Overview, settings, Navigate);
         Crashes = new CrashesViewModel(services.IsDemo ? new Platform.DemoCrashLog() : new Platform.WindowsCrashLog());
+        Ask = new AskViewModel(services.IsDemo ? new Platform.DemoAskNoctera() : new Platform.HttpAskNoctera(), settings, Overview, Checkup, Crashes, Guardian, () => IsGaming);
         AppUpdates = new AppUpdatesViewModel(services, services.IsDemo ? new Platform.DemoAppUpgrades() : new Platform.WingetAppUpgrades());
         Drivers = new DriversViewModel(services.Drivers, services.Nvidia, settings, () => Overview.Profile);
         Ping = new PingViewModel(services.Network);
@@ -112,6 +113,7 @@ public sealed class MainViewModel : ObservableObject
         ]));
         Add("settings", settings);
         Add("suggestions", Suggestions);
+        Add("ask", Ask);
 
         const string home = "M3,11 L12,3 L21,11 M5.5,9 L5.5,21 L18.5,21 L18.5,9 M10,21 L10,15 L14,15 L14,21";
         const string tune = "M3,4 L21,4 L21,16 L3,16 Z M9,20 L15,20 M12,16 L12,20";
@@ -217,6 +219,7 @@ public sealed class MainViewModel : ObservableObject
     public AppUpdatesViewModel AppUpdates { get; }
     public CrashesViewModel Crashes { get; }
     public GuardianViewModel Guardian { get; }
+    public AskViewModel Ask { get; }
     public DriversViewModel Drivers { get; }
     public PingViewModel Ping { get; }
     public WifiViewModel Wifi { get; }
@@ -372,6 +375,7 @@ public sealed class MainViewModel : ObservableObject
         if (shown is AppUpdatesViewModel au) au.Open();
         if (shown is CrashesViewModel cr) cr.Open();
         if (shown is GuardianViewModel gd) gd.Open();
+        if (shown is AskViewModel ak) ak.Open();
         if (shown is WifiViewModel wf) _ = wf.OpenAsync();
         if (shown is GamesViewModel g) g.Open(); else Games.Leave();
         if (shown is GameReportsViewModel gr) gr.Refresh();

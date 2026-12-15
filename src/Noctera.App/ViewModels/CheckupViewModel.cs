@@ -40,6 +40,7 @@ public sealed class CheckupViewModel : ObservableObject
     public ObservableCollection<CheckupReason> Reasons { get; } = [];
 
     public bool Busy { get => _busy; private set { Set(ref _busy, value); CommandManager.InvalidateRequerySuggested(); } }
+    public CheckupResult? Result => _result;
     public bool HasResult => _result is not null;
     public string Grade => _result?.Grade ?? "–";
     public string Score => _result is { } r ? $"{r.Score} / 100" : "";

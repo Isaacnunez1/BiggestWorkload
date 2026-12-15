@@ -28,6 +28,17 @@ jobs:
       - name: Test
         run: dotnet test tests/Noctera.Core.Tests --configuration Release
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test the Ask Noctera server (with a fake AI)
+        working-directory: server/ask-noctera
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run check
+
       - name: Build the Rhino plug-in (Rhino 7, 8 and 9; carried inside Noctera.exe)
         run: dotnet build src/Noctera.Rhino --configuration Release -p:Version=1.3.0
 
