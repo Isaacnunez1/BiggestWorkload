@@ -21,4 +21,7 @@ public sealed record RestorePoint
     public bool CanUndo { get; init; } = true;
     /// <summary>For a clean up: how much space it freed, for the weekly recap.</summary>
     public long? BytesFreed { get; init; }
+    /// <summary>The finding a fix was for (rule and subject), so Guardian can tell when the setting was changed back.</summary>
+    public string? RuleId { get; init; }
+    public string? Subject { get; init; }
 }

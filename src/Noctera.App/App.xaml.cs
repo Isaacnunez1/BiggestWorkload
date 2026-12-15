@@ -49,6 +49,12 @@ public partial class App : Application
             Shutdown(WindowsNvidiaDrivers.RunCheck(args));
             return;
         }
+        // CI: reads Windows' real antivirus and Defender status and writes what Guardian makes of it.
+        if (args.Any(a => a.Equals("--guardian-check", StringComparison.OrdinalIgnoreCase)))
+        {
+            Shutdown(WindowsSecurityStatus.RunCheck(args));
+            return;
+        }
         // CI: reads the real crash logs and writes what the Crash explainer makes of them.
         if (args.Any(a => a.Equals("--crash-log-check", StringComparison.OrdinalIgnoreCase)))
         {

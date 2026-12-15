@@ -25,7 +25,7 @@ public sealed class FixRunner(IEnumerable<IFixHandler> handlers, RestorePointSto
     {
         if (!_handlers.TryGetValue(finding.Fix.Action, out var handler))
             throw new InvalidOperationException($"No handler for '{finding.Fix.Action}'.");
-        var point = await handler.ApplyAsync(finding, ct);
+        var point = await handler.ApplyAsync(finding, ct) with { RuleId = finding.RuleId, Subject = finding.Subject };
         await store.SaveAsync(point, ct);
         return point;
     }

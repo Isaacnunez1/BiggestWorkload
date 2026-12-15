@@ -41,6 +41,8 @@ public sealed record AppSettings
     /// <summary>The newest What's New line the person has seen, so the note after an update shows only what is new.</summary>
     public string? WhatsNewSeen { get; init; }
     /// <summary>The checkup's first grade on this PC, and its latest, for "What Afina did for you".</summary>
+    /// <summary>Start-up entries you have seen, so Guardian can tell which ones added themselves since. Null until the first look.</summary>
+    public string[]? GuardianKnownStartup { get; init; }
     public string? FirstGrade { get; init; }
     public string? LastGrade { get; init; }
     /// <summary>"en" or "es".</summary>

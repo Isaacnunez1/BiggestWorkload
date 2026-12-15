@@ -98,6 +98,16 @@ jobs:
           if ($p.ExitCode -ne 0) { throw 'A crash log query was refused (see the error lines above).' }
           if (-not (Select-String -Path $out -Pattern 'powershell crashed' -Quiet)) { Write-Host '::warning::The test crash was not in the log (Windows Error Reporting may be off on this runner).' }
 
+      - name: Read the real antivirus status (Guardian)
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'guardian.txt'
+          $p = Start-Process publish/Noctera.exe -ArgumentList "--guardian-check --result `"$out`"" -PassThru
+          if (-not $p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force; throw 'The Guardian check took too long.' }
+          if (-not (Test-Path $out)) { throw 'The Guardian check wrote nothing.' }
+          Get-Content $out
+
       - name: Smoke test and screenshots (demo mode, changes nothing)
         shell: pwsh
         timeout-minutes: 10

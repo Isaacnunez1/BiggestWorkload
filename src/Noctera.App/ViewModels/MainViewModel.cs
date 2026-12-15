@@ -44,6 +44,7 @@ public sealed class MainViewModel : ObservableObject
             },
         };
         Totals = new AfinaTotalsViewModel(services, settings);
+        Guardian = new GuardianViewModel(services, services.IsDemo ? new Platform.DemoSecurityStatus() : new Platform.WindowsSecurityStatus(), Overview, settings, Navigate);
         Crashes = new CrashesViewModel(services.IsDemo ? new Platform.DemoCrashLog() : new Platform.WindowsCrashLog());
         AppUpdates = new AppUpdatesViewModel(services, services.IsDemo ? new Platform.DemoAppUpgrades() : new Platform.WingetAppUpgrades());
         Drivers = new DriversViewModel(services.Drivers, services.Nvidia, settings, () => Overview.Profile);
@@ -89,7 +90,7 @@ public sealed class MainViewModel : ObservableObject
         Add("arena-tune", new SectionPage("arena-tune",
         [
             Tab("a-tune", "Refine", Sub(Side.Gaming, ("checkup", "Checkup", Checkup), ("doctor", "Fixes", doctor), ("startup", "Start-up apps", StartupApps), ("quiet", "Quiet Windows", Quiet))),
-            Tab("a-health", "Health", Sub(Side.Gaming, ("drivers", "Drivers", Drivers), ("apps", "App updates", AppUpdates), ("crashes", "Crashes", Crashes), ("heat", "Heat check", Heat))),
+            Tab("a-health", "Health", Sub(Side.Gaming, ("guardian", "Guardian", Guardian), ("drivers", "Drivers", Drivers), ("apps", "App updates", AppUpdates), ("crashes", "Crashes", Crashes), ("heat", "Heat check", Heat))),
             Tab("a-history", "History", Sub(Side.Gaming, ("proof", "Before and after", Proof), ("restore", "Undo changes", RestorePoints))),
         ]));
         Add("create", new SectionPage("create",
@@ -106,7 +107,7 @@ public sealed class MainViewModel : ObservableObject
         Add("studio-tune", new SectionPage("studio-tune",
         [
             Tab("s-tune", "Refine", Sub(Side.Creative, ("checkup", "Checkup", Checkup), ("doctor", "Fixes", doctor), ("cleanup", "Clean up", Cleanup), ("startup", "Start-up apps", StartupApps))),
-            Tab("s-health", "Health", Sub(Side.Creative, ("drivers", "Drivers", Drivers), ("apps", "App updates", AppUpdates), ("crashes", "Crashes", Crashes), ("heat", "Heat check", Heat))),
+            Tab("s-health", "Health", Sub(Side.Creative, ("guardian", "Guardian", Guardian), ("drivers", "Drivers", Drivers), ("apps", "App updates", AppUpdates), ("crashes", "Crashes", Crashes), ("heat", "Heat check", Heat))),
             Tab("s-history", "History", Sub(Side.Creative, ("proof", "Before and after", Proof), ("restore", "Undo changes", RestorePoints))),
         ]));
         Add("settings", settings);
@@ -215,6 +216,7 @@ public sealed class MainViewModel : ObservableObject
     public AfinaTotalsViewModel Totals { get; }
     public AppUpdatesViewModel AppUpdates { get; }
     public CrashesViewModel Crashes { get; }
+    public GuardianViewModel Guardian { get; }
     public DriversViewModel Drivers { get; }
     public PingViewModel Ping { get; }
     public WifiViewModel Wifi { get; }
@@ -369,6 +371,7 @@ public sealed class MainViewModel : ObservableObject
         if (shown is DriversViewModel dv) dv.Open();
         if (shown is AppUpdatesViewModel au) au.Open();
         if (shown is CrashesViewModel cr) cr.Open();
+        if (shown is GuardianViewModel gd) gd.Open();
         if (shown is WifiViewModel wf) _ = wf.OpenAsync();
         if (shown is GamesViewModel g) g.Open(); else Games.Leave();
         if (shown is GameReportsViewModel gr) gr.Refresh();

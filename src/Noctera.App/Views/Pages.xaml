@@ -1684,6 +1684,55 @@
         </ScrollViewer>
     </DataTemplate>
 
+    <!-- Guardian: protection, what the antivirus found, start-up sneak-ins and settings changed back. -->
+    <DataTemplate DataType="{x:Type vm:GuardianViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <TextBlock Style="{StaticResource Display}"><Run Text="Your" /> <Run Text="Guardian" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
+                <TextBlock FontWeight="Light" FontSize="15" Foreground="{StaticResource Soft}" Margin="0,10,0,22" TextWrapping="Wrap"
+                           Text="Watches what can quietly go wrong after a PC is set up: whether its antivirus is on and current, what it found, programs that add themselves to start-up, and settings changed back after Afina set them." />
+                <Border Style="{StaticResource Card}" Margin="0,0,0,22" Padding="26,20">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="CHECK AGAIN" Command="{Binding CheckCommand}" Style="{StaticResource OutlineButton}" VerticalAlignment="Center"
+                                AutomationProperties.Name="Check protection again" />
+                        <Ellipse x:Name="seal" Width="14" Height="14" Fill="{StaticResource Faint}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Headline}" FontFamily="{StaticResource Serif}" FontSize="28" Foreground="{StaticResource TextBright}" />
+                            <TextBlock Text="{Binding Subline}" Foreground="{StaticResource Soft}" FontSize="13.5" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Padding="24,6">
+                    <ItemsControl ItemsSource="{Binding Lines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:GuardLine}">
+                                <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,0,0,1" Padding="0,14">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="{Binding Action}" Command="{Binding ActCommand}" Style="{StaticResource SmallOutline}" VerticalAlignment="Center"
+                                                AutomationProperties.Name="{Binding ActionName}" Visibility="{Binding HasAction, Converter={StaticResource Visible}}" Margin="16,0,0,0" />
+                                        <Ellipse x:Name="dot" Width="8" Height="8" Fill="{StaticResource Sage}" VerticalAlignment="Top" Margin="0,8,14,0" />
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" FontFamily="{StaticResource Serif}" FontWeight="Medium" FontSize="19" Foreground="{StaticResource TextBright}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Text}" Foreground="{StaticResource Body}" FontSize="13.5" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsWatch}" Value="True"><Setter TargetName="dot" Property="Fill" Value="{DynamicResource GoldLight}" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding IsAct}" Value="True"><Setter TargetName="dot" Property="Fill" Value="{StaticResource Amber}" /></DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding IsGood}" Value="True"><Setter TargetName="seal" Property="Fill" Value="{StaticResource Sage}" /></DataTrigger>
+            <DataTrigger Binding="{Binding IsAct}" Value="True"><Setter TargetName="seal" Property="Fill" Value="{StaticResource Amber}" /></DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vm:PingViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">
