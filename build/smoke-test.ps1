@@ -150,7 +150,7 @@ function Go-Home($root) {
 # The PC tools sit in each world's Tune-up, under Refine, Health and History. Clean up is the Studio's, Quiet Windows the Arena's.
 $Tools = @{
     'Checkup' = @('Refine', ''); 'Fixes' = @('Refine', ''); 'Clean up' = @('Refine', 'Creative'); 'Start-up apps' = @('Refine', ''); 'Quiet Windows' = @('Refine', 'Gaming');
-    'Drivers' = @('Health', ''); 'Heat check' = @('Health', ''); 'Before and after' = @('History', ''); 'Undo changes' = @('History', '')
+    'Drivers' = @('Health', ''); 'App updates' = @('Health', ''); 'Heat check' = @('Health', ''); 'Before and after' = @('History', ''); 'Undo changes' = @('History', '')
 }
 function Go-Tool($root, [string] $name) {
     $t = $Tools[$name]
@@ -770,7 +770,7 @@ Site-Tour '-es'
 foreach ($place in @(@('Your PC', 'Clean up', 'clean-up'), @('Your PC', 'Before and after', 'before-after'),
                      @('Files', 'Storage', 'storage'), @('Your PC', 'Undo changes', 'undo'),
                      @('Your PC', 'Drivers', 'drivers'), @('Play', 'FPS history', 'fps-history'), @('Files', 'Duplicates', 'duplicates'),
-                     @('Network', 'Ping check', 'ping-check'), @('Network', 'Wi-Fi', 'wifi'), @('Your PC', 'Checkup', 'checkup'))) {
+                     @('Network', 'Ping check', 'ping-check'), @('Network', 'Wi-Fi', 'wifi'), @('Your PC', 'Checkup', 'checkup'), @('Your PC', 'App updates', 'app-updates'))) {
     Go $root $place[0] $place[1]
     Start-Sleep -Seconds 2
     Save-Shot $p "es-check-$($place[2])"
@@ -785,6 +785,21 @@ Click-Button $root 'Suggestions'; Start-Sleep -Seconds 1
 Save-Shot $p 'es-check-suggestions'
 Click-Button $root 'Settings'; Start-Sleep -Seconds 1
 Click-Button $root 'English'; Start-Sleep -Seconds 1
+
+# App updates: every app with a newer version, updated in one click. The demo's Discord is open, so it's left for later and says why.
+Go-Tool $root 'App updates'
+Start-Sleep -Seconds 2
+Expect-Contains $root '5 apps have a newer version'
+Click-Button $root 'Update all apps'
+for ($i = 0; $i -lt 30; $i++) {
+    $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+    if (@($all | Where-Object { $_.Current.Name -like '*4 updated, 1 left*' }).Count -gt 0) { break }
+    Start-Sleep -Milliseconds 500
+}
+Expect-Contains $root '4 updated, 1 left'
+Expect-Text $root 'The app is open. Close it and try again.'
+Expect-Shown $root 'Update Discord'
+Save-Shot $p 'app-updates'
 
 # Fix everything, last, since it changes the demo PC the steps above rely on: the grade goes up and says so.
 Switch-To $root 'Gaming'
