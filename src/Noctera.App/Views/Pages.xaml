@@ -2461,9 +2461,9 @@
                         <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Button Content="{Binding}" Command="{Binding DataContext.StarterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                                    Style="{StaticResource SmallOutline}" Margin="0,0,10,10" AutomationProperties.Name="{Binding}" />
+                        <DataTemplate DataType="{x:Type vm:AskStarter}">
+                            <Button Content="{Binding Text}" Command="{Binding DataContext.StarterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                    Style="{StaticResource SmallOutline}" Margin="0,0,10,10" AutomationProperties.Name="{Binding Text}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

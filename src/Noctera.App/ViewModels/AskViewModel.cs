@@ -10,6 +10,9 @@ public sealed record AskLine(string Text, bool IsQuestion, bool IsNote = false)
     public string Who => IsQuestion ? "YOU" : "NOCTERA";
 }
 
+/// <summary>A question to start with. Its own type, so the list item isn't named like the button inside it.</summary>
+public sealed record AskStarter(string Text);
+
 /// <summary>
 /// Ask Noctera: questions about this PC in your own words, answered by an AI that sees a short summary of it (parts,
 /// checkup grade, crashes, security). Afina only for now; the server takes a tool name so other Noctera tools can ask too.
@@ -42,7 +45,7 @@ public sealed class AskViewModel : ObservableObject
         _guardian = guardian;
         _isGaming = isGaming;
         AskCommand = new AsyncCommand(() => AskAsync(Question), () => CanAsk);
-        StarterCommand = new RelayCommand(p => { if (p is string s) _ = AskAsync(Noctera.Core.Localization.Translator.T(s)); });
+        StarterCommand = new RelayCommand(p => { if (p is AskStarter s) _ = AskAsync(Noctera.Core.Localization.Translator.T(s.Text)); });
         NewCommand = new RelayCommand(_ => { _history.Clear(); Lines = []; Raise(nameof(HasLines)); Raise(nameof(Starters)); }, _ => !Busy && Lines.Count > 0);
     }
 
@@ -62,9 +65,9 @@ public sealed class AskViewModel : ObservableObject
     public bool HasLines => Lines.Count > 0;
 
     /// <summary>Questions to start with, until the first one is asked.</summary>
-    public IReadOnlyList<string> Starters => HasLines ? [] : _isGaming()
+    public IReadOnlyList<AskStarter> Starters => HasLines ? [] : (_isGaming()
         ? ["Why is my PC slow?", "Why do my games stutter?", "What do my crashes mean?", "Is my PC safe?"]
-        : ["Why is my PC slow?", "Why do my renders take so long?", "What do my crashes mean?", "Is my PC safe?"];
+        : new[] { "Why is my PC slow?", "Why do my renders take so long?", "What do my crashes mean?", "Is my PC safe?" }).Select(t => new AskStarter(t)).ToList();
 
     public string Status => !_ask.IsReady ? AskAnswer.NotReadyText : _left switch
     {
