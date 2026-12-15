@@ -97,3 +97,14 @@ public static class CommandLine
         return exe > 0 ? c[..(exe + 4)] : c.Split(' ')[0];
     }
 }
+
+/// <summary>The Start-up apps search: an app matches when every word typed is in its name or its description.</summary>
+public static class StartupSearch
+{
+    public static bool Matches(string query, string name, string? description)
+    {
+        var words = (query ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return words.All(w => name.Contains(w, StringComparison.CurrentCultureIgnoreCase)
+                           || (description ?? "").Contains(w, StringComparison.CurrentCultureIgnoreCase));
+    }
+}

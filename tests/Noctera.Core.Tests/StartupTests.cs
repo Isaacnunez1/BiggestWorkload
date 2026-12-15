@@ -38,4 +38,16 @@ public class StartupTests
         Assert.Equal(StartupAdvice.Unknown, StartupAdviceBook.For(@"C:\Tools\mystery.exe").Advice);
         Assert.Equal(StartupAdvice.Unknown, StartupAdviceBook.For(null).Advice);
     }
+
+    [Theory]
+    [InlineData("steam", true)]
+    [InlineData("STEAM", true)]
+    [InlineData("valve", true)]
+    [InlineData("steam valve", true)]
+    [InlineData("", true)]
+    [InlineData("  ", true)]
+    [InlineData("adobe", false)]
+    [InlineData("steam adobe", false)]
+    public void Search_matches_every_word_in_the_name_or_description(string query, bool expected) =>
+        Assert.Equal(expected, StartupSearch.Matches(query, "Steam", "Steam · Valve Corporation"));
 }

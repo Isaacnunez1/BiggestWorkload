@@ -14,9 +14,6 @@ public sealed class StartupAppsViewModel(AppServices services) : ObservableObjec
     private string _query = "";
 
     public ObservableCollection<StartupItem> Items { get; } = [];
-    /// <summary>The apps that match the search, in the same order as <see cref="Items"/>.</summary>
-    public ObservableCollection<StartupItem> Shown { get; } = [];
-
     /// <summary>What the person typed in the search box: matched against each app's name and its description or path.</summary>
     public string Query
     {
@@ -25,19 +22,16 @@ public sealed class StartupAppsViewModel(AppServices services) : ObservableObjec
     }
 
     public bool HasQuery => Query.Trim().Length > 0;
-    public bool NoMatches => HasQuery && Shown.Count == 0 && Items.Count > 0;
+    public bool NoMatches => HasQuery && Items.Count > 0 && !Items.Any(i => i.IsShown);
     public string NoMatchesText => $"No start-up apps match “{Query.Trim()}”.";
     private RelayCommand? _clearSearch;
     public RelayCommand ClearSearchCommand => _clearSearch ??= new(_ => Query = "");
 
     private void Filter()
     {
-        var words = Query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        Shown.Clear();
+        // Each row is hidden or shown in place, so the list is never rebuilt while you type.
         foreach (var i in Items)
-            if (words.All(w => i.Name.Contains(w, StringComparison.CurrentCultureIgnoreCase)
-                            || i.Description.Contains(w, StringComparison.CurrentCultureIgnoreCase)))
-                Shown.Add(i);
+            i.IsShown = StartupSearch.Matches(Query, i.Name, i.Description);
         Raise(nameof(HasQuery));
         Raise(nameof(NoMatches));
         Raise(nameof(NoMatchesText));
@@ -100,6 +94,10 @@ public sealed class StartupItem : ObservableObject
         var bytes = services.StartupApps.RunningBytes(entry.ExePath);
         Running = bytes is { } b ? $"Running now · {Format.Bytes(b)}" : "Not running now";
     }
+
+    private bool _shown = true;
+    /// <summary>False while the search hides this app.</summary>
+    public bool IsShown { get => _shown; internal set => Set(ref _shown, value); }
 
     public string Name => _entry.Name;
     public string SwitchName => "Start " + _entry.Name + " with Windows";
