@@ -1722,7 +1722,9 @@
   "Here's what this update added.": "Esto es lo que trae esta actualización.",
   "GOT IT": "ENTENDIDO",
   "Close What's New": "Cerrar Novedades",
-  "• After each update, Noctera opens with a What's New note listing what the update added. GOT IT closes it until the next update; the full list stays in Settings.": "• Después de cada actualización, Noctera se abre con una nota de Novedades que explica lo que trae. ENTENDIDO la cierra hasta la próxima actualización; la lista completa sigue en Ajustes."
+  "• After each update, Noctera opens with a What's New note listing what the update added. GOT IT closes it until the next update; the full list stays in Settings.": "• Después de cada actualización, Noctera se abre con una nota de Novedades que explica lo que trae. ENTENDIDO la cierra hasta la próxima actualización; la lista completa sigue en Ajustes.",
+  "• The PC optimizer now has its own name: Afina by Noctera. Noctera is the family name for this app and the tools still to come; everything you had stays exactly where it was.": "• El optimizador ahora tiene nombre propio: Afina by Noctera. Noctera es el nombre de la familia para esta app y las herramientas que vienen; todo lo que tenías sigue exactamente donde estaba.",
+  "BY NOCTERA": "BY NOCTERA"
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",

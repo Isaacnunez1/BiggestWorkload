@@ -1,3 +1,4 @@
+• The PC optimizer now has its own name: Afina by Noctera. Noctera is the family name for this app and the tools still to come; everything you had stays exactly where it was.
 • After each update, Noctera opens with a What's New note listing what the update added. GOT IT closes it until the next update; the full list stays in Settings.
 • Start-up apps has a search box: type part of an app's name (or its publisher) and the list shows only the matches. CLEAR brings the full list back.
 • Tidier homes and clearer proof: the This week card is gone from the home; the Atelier shows when auto-save last kept a copy instead of space freed; Before and after spells out start-up apps cut ("10 fewer apps at start-up (12 → 2)") and leads with it; free space of 1000 GB or more shows in TB.

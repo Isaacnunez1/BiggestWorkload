@@ -123,7 +123,7 @@ jobs:
           # The notes people see in Noctera's update offer: the short, plain "what's new" kept with the app.
           Copy-Item src/Noctera.App/WhatsNew.txt notes.md
           gh release create "v$env:VERSION" "installer-out/Noctera-Setup-$env:VERSION.exe" `
-            --title "Noctera $env:VERSION · $title" --notes-file notes.md --target "$env:GITHUB_SHA"
+            --title "Afina by Noctera $env:VERSION · $title" --notes-file notes.md --target "$env:GITHUB_SHA"
 
       - uses: actions/upload-artifact@v4
         if: always()

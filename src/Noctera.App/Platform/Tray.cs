@@ -31,7 +31,7 @@ internal sealed class Tray : IDisposable
         _icon = new Forms.NotifyIcon
         {
             Icon = new System.Drawing.Icon(stream, Forms.SystemInformation.SmallIconSize),
-            Text = "Noctera",
+            Text = "Afina by Noctera",
             ContextMenuStrip = menu,
             Visible = true,
         };

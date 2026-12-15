@@ -272,7 +272,7 @@ public partial class App : Application
     {
         MessageBox.Show(
             Translator.T("Something went wrong, and Noctera stopped what it was doing. Nothing was changed without a restore point.") + "\n\n" + e.Exception.Message,
-            "Noctera", MessageBoxButton.OK, MessageBoxImage.Warning);
+            "Afina by Noctera", MessageBoxButton.OK, MessageBoxImage.Warning);
         e.Handled = true;
     }
 }
