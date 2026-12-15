@@ -1613,7 +1613,7 @@
                             <DataTemplate DataType="{x:Type vm:CrashCount}">
                                 <StackPanel>
                                     <TextBlock Text="{Binding Label}" Style="{StaticResource Eyebrow}" FontSize="10" />
-                                    <TextBlock Text="{Binding Count}" FontFamily="{StaticResource Serif}" FontSize="30" Foreground="{DynamicResource GoldLight}" Margin="0,4,0,0" />
+                                    <TextBlock Text="{Binding Count}" FontSize="28" FontWeight="Light" Foreground="{DynamicResource GoldLight}" Margin="0,4,0,0" />
                                 </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

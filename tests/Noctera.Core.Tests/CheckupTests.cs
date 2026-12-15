@@ -16,8 +16,8 @@ public class CheckupTests
     {
         var r = Checkup.Grade(new CheckupInputs { MajorFindings = 2, StartupCanWait = 1, JunkBytes = 3L << 30 });
         Assert.Equal("2 settings hold this PC back", r.Reasons[0].Text);
-        Assert.Equal(100 - 24 - 6 - 3, r.Score);
-        Assert.Equal("D", r.Grade);
+        Assert.Equal(100 - 16 - 6 - 3, r.Score);
+        Assert.Equal("C", r.Grade);
     }
 
     [Fact]
@@ -32,6 +32,8 @@ public class CheckupTests
     {
         var r = Checkup.Grade(new CheckupInputs { SystemFreePercent = 5, SystemFreeGb = 12 });
         Assert.False(Assert.Single(r.Reasons).AfinaCanFix);
+        // A big drive with plenty of room in gigabytes isn't "almost full", even under 10%.
+        Assert.Empty(Checkup.Grade(new CheckupInputs { SystemFreePercent = 9, SystemFreeGb = 90 }).Reasons);
     }
 
     [Theory]

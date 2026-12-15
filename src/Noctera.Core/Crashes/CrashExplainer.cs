@@ -103,6 +103,7 @@ public static class CrashExplainer
         [0xC0000142] = ("start-up failure", "A part the app needs failed to load as it started."),
         [0xC0000135] = ("missing file", "A file the app needs wasn't found."),
         [0xC0000417] = ("invalid parameter", "The app passed bad data to Windows and stopped."),
+        [0x80131623] = (".NET fail-fast", "The app stopped itself on purpose after an error it couldn't recover from."),
         [0xE0434352] = (".NET exception", "The app hit an error in its own code that it didn't handle."),
         [0xE06D7363] = ("C++ exception", "The app hit an error in its own code that it didn't handle."),
         [0x80000003] = ("breakpoint", "The app stopped at a check its makers left in."),
@@ -171,7 +172,7 @@ public static class CrashExplainer
         var tech = string.Join(" · ", new[]
         {
             e.Code is { } x ? $"0x{x:X8}" + (code.Name is { } n ? $" ({n})" : "") : null,
-            e.Module is { } m ? "in " + m : null,
+            e.Module is { } m && !m.Equals("unknown", StringComparison.OrdinalIgnoreCase) ? "in " + m : null,
             e.AppVersion is { } v ? "version " + v : null,
         }.Where(s => s is not null));
 

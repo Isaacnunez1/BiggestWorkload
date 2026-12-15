@@ -40,7 +40,7 @@ public sealed class MainViewModel : ObservableObject
             Graded = g =>
             {
                 Settings.Save(Settings.Current with { FirstGrade = Settings.Current.FirstGrade ?? g, LastGrade = g });
-                _ = Totals.RefreshAsync();
+                _ = Totals?.RefreshAsync();
             },
         };
         Totals = new AfinaTotalsViewModel(services, settings);

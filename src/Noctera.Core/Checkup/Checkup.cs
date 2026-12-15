@@ -41,7 +41,7 @@ public static class Checkup
         var findings = i.MajorFindings + i.ModerateFindings + i.MinorFindings;
         if (findings > 0)
             Add(findings == 1 ? "1 setting holds this PC back" : $"{findings} settings hold this PC back",
-                Math.Min(36, i.MajorFindings * 12 + i.ModerateFindings * 6 + i.MinorFindings * 2), i.FixableFindings > 0);
+                Math.Min(24, i.MajorFindings * 8 + i.ModerateFindings * 4 + i.MinorFindings * 1), i.FixableFindings > 0);
 
         var gb = i.JunkBytes / 1024d / 1024 / 1024;
         Add(gb >= 1 ? $"{gb:0.#} GB of junk files" : "", gb >= 10 ? 10 : gb >= 2 ? 6 : gb >= 1 ? 3 : 0, true);
@@ -53,7 +53,11 @@ public static class Checkup
             Math.Min(6, i.QuietLeft), true);
 
         if (i.SystemFreePercent is { } free)
-            Add($"The Windows drive is almost full ({i.SystemFreeGb:0.#} GB free)", free < 10 ? 15 : free < 20 ? 6 : 0, false);
+        {
+            // Both a small share and little space left: 90 GB free on a 1 TB drive is plenty for Windows, 9% or not.
+            var gbFree = i.SystemFreeGb ?? double.MaxValue;
+            Add($"The Windows drive is almost full ({i.SystemFreeGb:0.#} GB free)", free < 10 && gbFree < 50 ? 12 : free < 20 && gbFree < 30 ? 5 : 0, false);
+        }
 
         reasons.Sort((a, b) => b.Points.CompareTo(a.Points));
         var score = Math.Max(0, 100 - reasons.Sum(r => r.Points));

@@ -2020,7 +2020,8 @@
   "Changed back: {0}": "Revertido: {0}",
   "{0} of Afina's settings were changed back": "Se revirtieron {0} ajustes de Afina",
   "A Windows update, a driver or an app put back what Afina had set. Refine again to set it back.": "Una actualización de Windows, un controlador o una app deshizo lo que Afina había ajustado. Afina de nuevo para volver a ajustarlo.",
-  "REFINE AGAIN": "AFINAR DE NUEVO"
+  "REFINE AGAIN": "AFINAR DE NUEVO",
+  "The app stopped itself on purpose after an error it couldn't recover from.": "La app se detuvo a propósito tras un error del que no pudo recuperarse."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",
