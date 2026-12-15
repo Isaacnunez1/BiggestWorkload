@@ -460,6 +460,10 @@ $box = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond
 if (-not $box) { throw "The start-up search box was not found." }
 $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('steam')
 Start-Sleep -Milliseconds 700
+Write-Host "Search box now holds: '$($box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value)'"
+$switches = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+    (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::CheckBox)))
+Write-Host "Switches shown: $(($switches | ForEach-Object { $_.Current.Name }) -join ' | ')"
 Expect-Hidden $root 'Start Adobe Creative Cloud with Windows'
 Expect-Text $root 'Start Steam with Windows'
 Save-Shot $p 'startup-apps-search'
