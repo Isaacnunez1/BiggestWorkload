@@ -461,14 +461,14 @@ if (-not $box) { throw "The start-up search box was not found." }
 $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('steam')
 Start-Sleep -Milliseconds 700
 Expect-Hidden $root 'Start Adobe Creative Cloud with Windows'
-Expect-Text $root 'Steam'
+Expect-Text $root 'Start Steam with Windows'
 Save-Shot $p 'startup-apps-search'
 $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('zzqx')
 Start-Sleep -Milliseconds 700
 Expect-Contains $root 'No start-up apps match'
 Click-Button $root 'Clear search'
 Start-Sleep -Milliseconds 700
-Expect-Text $root 'Adobe Creative Cloud'
+Expect-Text $root 'Start Adobe Creative Cloud with Windows'
 
 # Game settings: the demo Roblox file is matched to the sample PC.
 Go $root 'Play' 'Game settings'
