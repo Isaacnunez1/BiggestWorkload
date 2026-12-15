@@ -76,6 +76,7 @@ public partial class App : Application
             if (_instance is null) { Shutdown(); return; } // the copy already running comes to the front instead
         }
 
+        ViewModels.MainViewModel.ForceWhatsNew = args.Any(a => a.Equals("--show-whats-new", StringComparison.OrdinalIgnoreCase));
         var services = AppServices.Create(demo);
         _services = services;
         services.WorkModes.Recover(); // puts back anything a work mode left if Noctera did not close normally

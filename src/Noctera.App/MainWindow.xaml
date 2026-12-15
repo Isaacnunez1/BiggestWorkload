@@ -201,6 +201,37 @@
             </StackPanel>
         </Border>
 
+        <!-- What's New: after an update, the first time the window opens, what the update added. Once per update. -->
+        <Grid Grid.ColumnSpan="2" Visibility="{Binding ShowWhatsNew, Converter={StaticResource Visible}}">
+            <Border Background="#B8000000" />
+            <Border Width="600" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40"
+                    Background="{StaticResource PanelSolid}" BorderBrush="{DynamicResource HairlineStrong}" BorderThickness="1" CornerRadius="6" Padding="34,30"
+                    AutomationProperties.Name="What's New">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="40" ShadowDepth="8" Opacity="0.6" Color="Black" />
+                </Border.Effect>
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding WhatsNewVersion}" Style="{StaticResource Eyebrow}" Foreground="{DynamicResource Gold}" />
+                    <TextBlock DockPanel.Dock="Top" FontFamily="{StaticResource Serif}" FontSize="34" Foreground="{StaticResource TextBright}" Margin="0,6,0,4">
+                        <Run Text="What's" /> <Run Text="New" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" />
+                    </TextBlock>
+                    <TextBlock DockPanel.Dock="Top" Text="Here's what this update added." Style="{StaticResource BodyText}" Margin="0,0,0,16" />
+                    <Button DockPanel.Dock="Bottom" Content="GOT IT" Command="{Binding DismissWhatsNewCommand}" Style="{StaticResource PrimaryButton}"
+                            HorizontalAlignment="Left" Margin="0,22,0,0" AutomationProperties.Name="Close What's New" />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="420" Focusable="False">
+                        <ItemsControl ItemsSource="{Binding WhatsNewLines}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Style="{StaticResource BodyText}" Foreground="{StaticResource Text}" FontSize="14" LineHeight="21"
+                                               TextWrapping="Wrap" Margin="0,0,0,12" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+
         <!-- Caption buttons -->
         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
             <Button Style="{StaticResource CaptionButton}" Click="OnMinimise" ToolTip="Minimise" AutomationProperties.Name="Minimise">

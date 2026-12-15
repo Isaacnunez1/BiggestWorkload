@@ -53,6 +53,7 @@ public sealed class MainViewModel : ObservableObject
             services.IsDemo ? new Platform.DemoSuggestionSender() : new Platform.GoogleFormSender());
         Overview.Proof = Proof;
         _ = Proof.LoadAsync();
+        PrepareWhatsNew();
 
         // Two worlds: the Arena (gaming) and the Studio (creative). Each has its own home, its own tools and its own
         // Tune-up; nothing on screen is shared but Suggestions and Settings. Switching is a step at the foot of the sidebar.
@@ -209,6 +210,37 @@ public sealed class MainViewModel : ObservableObject
     private Side _side;
     public bool IsGaming { get => _side == Side.Gaming; set { if (value) ChooseSide(Side.Gaming); } }
     public bool IsCreative { get => _side == Side.Creative; set { if (value) ChooseSide(Side.Creative); } }
+    // "What's New": after an update, the first time the window opens, a note lists what the update added.
+    /// <summary>Set by "--show-whats-new" (the smoke test): shows the note even on a fresh demo.</summary>
+    public static bool ForceWhatsNew { get; set; }
+    public IReadOnlyList<string> WhatsNewLines { get; private set; } = [];
+    private bool _showWhatsNew;
+    public bool ShowWhatsNew { get => _showWhatsNew; private set => Set(ref _showWhatsNew, value); }
+    public string WhatsNewVersion => AppInfo.VersionText;
+    private ICommand? _dismissWhatsNew;
+    public ICommand DismissWhatsNewCommand => _dismissWhatsNew ??= new RelayCommand(_ => DismissWhatsNew());
+
+    private void PrepareWhatsNew()
+    {
+        var lines = Noctera.Core.Updates.WhatsNewNotes.Lines(AppInfo.WhatsNew);
+        if (lines.Count == 0) return;
+        // A fresh install has nothing "new" to announce: remember the newest line and say nothing.
+        if (!ForceWhatsNew && Settings.Current.WhatsNewSeen is null && Settings.Current.Side is null)
+        {
+            Settings.Save(Settings.Current with { WhatsNewSeen = lines[0] });
+            return;
+        }
+        WhatsNewLines = Noctera.Core.Updates.WhatsNewNotes.Since(lines, ForceWhatsNew ? null : Settings.Current.WhatsNewSeen);
+        ShowWhatsNew = WhatsNewLines.Count > 0;
+    }
+
+    private void DismissWhatsNew()
+    {
+        ShowWhatsNew = false;
+        var lines = Noctera.Core.Updates.WhatsNewNotes.Lines(AppInfo.WhatsNew);
+        if (lines.Count > 0) Settings.Save(Settings.Current with { WhatsNewSeen = lines[0] });
+    }
+
     /// <summary>The first-launch question "What do you mostly use this PC for?" is still waiting for an answer.</summary>
     public bool NeedsSide => Settings.Current.Side is null;
     public ICommand ChooseSideCommand { get; }

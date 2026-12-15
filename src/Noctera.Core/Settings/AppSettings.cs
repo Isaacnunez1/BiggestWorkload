@@ -38,6 +38,8 @@ public sealed record AppSettings
     public string? Side { get; init; }
     /// <summary>The NVIDIA driver version a note by the clock last announced, so each is announced once.</summary>
     public string? NvidiaNoted { get; init; }
+    /// <summary>The newest What's New line the person has seen, so the note after an update shows only what is new.</summary>
+    public string? WhatsNewSeen { get; init; }
     /// <summary>"en" or "es".</summary>
     public string Language { get; init; } = "en";
 }

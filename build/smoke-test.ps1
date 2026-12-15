@@ -774,4 +774,18 @@ Click-Button $root 'English'; Start-Sleep -Seconds 1
 $p.Refresh()
 if ($p.HasExited) { throw "Noctera exited while being used (code $($p.ExitCode))." }
 $p.Kill()
+
+# What's New: after an update the window opens with a note of what it added; Got it closes it.
+$p = Start-Process -FilePath $Exe -ArgumentList '--demo', '--show-whats-new' -PassThru
+for ($i = 0; $i -lt 60 -and $p.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 500; $p.Refresh() }
+if ($p.MainWindowHandle -eq 0) { throw "Noctera opened no window for What's New." }
+[Win]::SetForegroundWindow($p.MainWindowHandle) | Out-Null
+Start-Sleep -Seconds 4
+$root = [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+Expect-Text $root "Here's what this update added."
+Save-Shot $p 'whats-new'
+Click-Button $root "Close What's New"
+Start-Sleep -Milliseconds 500
+Expect-Hidden $root "Here's what this update added."
+$p.Kill()
 Write-Host "Smoke test passed."
