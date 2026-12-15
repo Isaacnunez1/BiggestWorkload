@@ -1593,6 +1593,97 @@
         </ScrollViewer>
     </DataTemplate>
 
+    <!-- Crash explainer: the last 30 days of crashes, each said plainly with what to try, and what stands out across them. -->
+    <DataTemplate DataType="{x:Type vm:CrashesViewModel}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel Margin="44,26,44,32">
+                <TextBlock Style="{StaticResource Display}"><Run Text="Crash" /> <Run Text="explainer" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
+                <TextBlock FontWeight="Light" FontSize="15" Foreground="{StaticResource Soft}" Margin="0,10,0,22" TextWrapping="Wrap"
+                           Text="Every blue screen, sudden shut-off and app crash Windows recorded, said plainly: what happened, what usually causes it, and what to try first." />
+                <DockPanel Margin="0,0,0,16">
+                    <Button DockPanel.Dock="Right" Content="READ AGAIN" Command="{Binding RefreshCommand}" Style="{StaticResource OutlineButton}" VerticalAlignment="Center"
+                            AutomationProperties.Name="Read crashes again" />
+                    <TextBlock Text="{Binding Headline}" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource TextBright}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </DockPanel>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,22" Visibility="{Binding HasItems, Converter={StaticResource Visible}}">
+                    <ItemsControl ItemsSource="{Binding Counts}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:CrashCount}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Eyebrow}" FontSize="10" />
+                                    <TextBlock Text="{Binding Count}" FontFamily="{StaticResource Serif}" FontSize="30" Foreground="{DynamicResource GoldLight}" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,22" Visibility="{Binding IsClear, Converter={StaticResource Visible}}">
+                    <TextBlock Style="{StaticResource BodyText}" TextWrapping="Wrap"
+                               Text="Windows recorded no blue screens, sudden shut-offs or app crashes in the last 30 days. If something crashes, it will be explained here." />
+                </Border>
+
+                <StackPanel Visibility="{Binding HasPatterns, Converter={StaticResource Visible}}">
+                    <TextBlock Text="WHAT STANDS OUT" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
+                    <ItemsControl ItemsSource="{Binding Patterns}" Margin="0,0,0,12">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="#14D9B77E" BorderBrush="#40D9B77E" BorderThickness="1" CornerRadius="3" Padding="20,16" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" FontFamily="{StaticResource Serif}" FontSize="20" Foreground="{DynamicResource GoldLight}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Text}" Foreground="{StaticResource Text}" FontSize="14" Margin="0,6,0,8" TextWrapping="Wrap" />
+                                        <ItemsControl ItemsSource="{Binding Steps}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Foreground="{StaticResource Body}" FontSize="13" Margin="0,2" TextWrapping="Wrap"><Run Text="•  " Foreground="{DynamicResource GoldLight}" /><Run Text="{Binding Mode=OneWay}" /></TextBlock>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <TextBlock Text="EACH CRASH" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" Visibility="{Binding HasItems, Converter={StaticResource Visible}}" />
+                <Border Style="{StaticResource Card}" Padding="24,6" Visibility="{Binding HasItems, Converter={StaticResource Visible}}">
+                    <ItemsControl ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:CrashItem}">
+                                <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,0,0,1" Padding="0,16">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding When}" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                            <TextBlock x:Name="kind" Text="{Binding Kind}" Style="{StaticResource Eyebrow}" FontSize="10" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Title}" FontFamily="{StaticResource Serif}" FontWeight="Medium" FontSize="20" Foreground="{StaticResource TextBright}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding WhatHappened}" Foreground="{StaticResource Text}" FontSize="14" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                        <TextBlock Foreground="{StaticResource Body}" FontSize="13.5" Margin="0,6,0,0" TextWrapping="Wrap"><Run Text="Likely cause: " Foreground="{DynamicResource GoldLight}" /><Run Text="{Binding LikelyCause, Mode=OneWay}" /></TextBlock>
+                                        <TextBlock Text="WHAT TO TRY" Style="{StaticResource Eyebrow}" FontSize="10" Margin="0,10,0,4" />
+                                        <ItemsControl ItemsSource="{Binding Steps}" AlternationCount="20">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Foreground="{StaticResource Body}" FontSize="13" Margin="0,2" TextWrapping="Wrap"><Run Text="•  " Foreground="{DynamicResource GoldLight}" /><Run Text="{Binding Mode=OneWay}" /></TextBlock>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="{Binding Technical}" FontSize="11.5" Foreground="{StaticResource Faint}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Serious}" Value="True"><Setter TargetName="kind" Property="Foreground" Value="{StaticResource Amber}" /></DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vm:PingViewModel}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel Margin="44,26,44,32">

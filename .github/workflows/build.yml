@@ -84,6 +84,20 @@ jobs:
             if ($p.ExitCode -ne 0) { Write-Host "::warning::NVIDIA check failed for $gpu" }
           }
 
+      - name: Read the real crash logs (Crash explainer) after a test crash
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          # A process that ends itself on purpose, so Windows logs an app crash for the explainer to find.
+          Start-Process powershell -ArgumentList '-NoProfile', '-Command', "[Environment]::FailFast('Afina crash explainer test')" -Wait -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 8
+          $out = Join-Path $env:RUNNER_TEMP 'crashes.txt'
+          $p = Start-Process publish/Noctera.exe -ArgumentList "--crash-log-check --result `"$out`"" -PassThru
+          if (-not $p.WaitForExit(120000)) { Stop-Process -Id $p.Id -Force; throw 'The crash log check took too long.' }
+          if (Test-Path $out) { Get-Content $out }
+          if ($p.ExitCode -ne 0) { throw 'A crash log query was refused (see the error lines above).' }
+          if (-not (Select-String -Path $out -Pattern 'powershell crashed' -Quiet)) { Write-Host '::warning::The test crash was not in the log (Windows Error Reporting may be off on this runner).' }
+
       - name: Smoke test and screenshots (demo mode, changes nothing)
         shell: pwsh
         timeout-minutes: 10

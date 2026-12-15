@@ -49,6 +49,12 @@ public partial class App : Application
             Shutdown(WindowsNvidiaDrivers.RunCheck(args));
             return;
         }
+        // CI: reads the real crash logs and writes what the Crash explainer makes of them.
+        if (args.Any(a => a.Equals("--crash-log-check", StringComparison.OrdinalIgnoreCase)))
+        {
+            Shutdown(WindowsCrashLog.RunCheck(args));
+            return;
+        }
         if (args.Any(a => a.Equals("--install-drivers", StringComparison.OrdinalIgnoreCase)))
         {
             Shutdown(WindowsDriverUpdates.RunInstaller(args));

@@ -150,7 +150,7 @@ function Go-Home($root) {
 # The PC tools sit in each world's Tune-up, under Refine, Health and History. Clean up is the Studio's, Quiet Windows the Arena's.
 $Tools = @{
     'Checkup' = @('Refine', ''); 'Fixes' = @('Refine', ''); 'Clean up' = @('Refine', 'Creative'); 'Start-up apps' = @('Refine', ''); 'Quiet Windows' = @('Refine', 'Gaming');
-    'Drivers' = @('Health', ''); 'App updates' = @('Health', ''); 'Heat check' = @('Health', ''); 'Before and after' = @('History', ''); 'Undo changes' = @('History', '')
+    'Drivers' = @('Health', ''); 'App updates' = @('Health', ''); 'Crashes' = @('Health', ''); 'Heat check' = @('Health', ''); 'Before and after' = @('History', ''); 'Undo changes' = @('History', '')
 }
 function Go-Tool($root, [string] $name) {
     $t = $Tools[$name]
@@ -770,7 +770,7 @@ Site-Tour '-es'
 foreach ($place in @(@('Your PC', 'Clean up', 'clean-up'), @('Your PC', 'Before and after', 'before-after'),
                      @('Files', 'Storage', 'storage'), @('Your PC', 'Undo changes', 'undo'),
                      @('Your PC', 'Drivers', 'drivers'), @('Play', 'FPS history', 'fps-history'), @('Files', 'Duplicates', 'duplicates'),
-                     @('Network', 'Ping check', 'ping-check'), @('Network', 'Wi-Fi', 'wifi'), @('Your PC', 'Checkup', 'checkup'), @('Your PC', 'App updates', 'app-updates'))) {
+                     @('Network', 'Ping check', 'ping-check'), @('Network', 'Wi-Fi', 'wifi'), @('Your PC', 'Checkup', 'checkup'), @('Your PC', 'App updates', 'app-updates'), @('Your PC', 'Crashes', 'crashes'))) {
     Go $root $place[0] $place[1]
     Start-Sleep -Seconds 2
     Save-Shot $p "es-check-$($place[2])"
@@ -800,6 +800,15 @@ Expect-Contains $root '4 updated, 1 left'
 Expect-Text $root 'The app is open. Close it and try again.'
 Expect-Shown $root 'Update Discord'
 Save-Shot $p 'app-updates'
+
+# Crash explainer: the demo month has a graphics driver behind three crashes and an overlay behind two.
+Go-Tool $root 'Crashes'
+Start-Sleep -Seconds 2
+Expect-Contains $root '7 crashes in the last 30 days'
+Expect-Text $root 'The graphics driver is behind several crashes'
+Expect-Text $root 'An overlay is in 2 crashes'
+Expect-Text $root 'Blue screen: VIDEO_TDR_FAILURE'
+Save-Shot $p 'crash-explainer'
 
 # Fix everything, last, since it changes the demo PC the steps above rely on: the grade goes up and says so.
 Switch-To $root 'Gaming'
