@@ -1713,7 +1713,12 @@
   "{0} fewer app at start-up ({1} → {2})": "{0} app menos al inicio ({1} → {2})",
   "{0} more app at start-up ({1} → {2})": "{0} app más al inicio ({1} → {2})",
   "Start-up apps went from {0} to {1}.": "Las apps de inicio pasaron de {0} a {1}.",
-  "Biggest gain: {0}, {1} → {2}.": "Mayor mejora: {0}, {1} → {2}."
+  "Biggest gain: {0}, {1} → {2}.": "Mayor mejora: {0}, {1} → {2}.",
+  "Search start-up apps": "Buscar apps de inicio",
+  "CLEAR": "BORRAR",
+  "Clear search": "Borrar búsqueda",
+  "No start-up apps match “{0}”.": "Ninguna app de inicio coincide con “{0}”.",
+  "• Start-up apps has a search box: type part of an app's name (or its publisher) and the list shows only the matches. CLEAR brings the full list back.": "• Apps de inicio tiene un buscador: escribe parte del nombre de una app (o de su fabricante) y la lista muestra solo las que coinciden. BORRAR vuelve a mostrar la lista completa."
  },
  "runs": {
   "Fixes for|this PC": "Correcciones para|esta PC",

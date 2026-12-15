@@ -11,8 +11,37 @@ namespace Noctera.App.ViewModels;
 public sealed class StartupAppsViewModel(AppServices services) : ObservableObject
 {
     private string? _error;
+    private string _query = "";
 
     public ObservableCollection<StartupItem> Items { get; } = [];
+    /// <summary>The apps that match the search, in the same order as <see cref="Items"/>.</summary>
+    public ObservableCollection<StartupItem> Shown { get; } = [];
+
+    /// <summary>What the person typed in the search box: matched against each app's name and its description or path.</summary>
+    public string Query
+    {
+        get => _query;
+        set { if (Set(ref _query, value ?? "")) Filter(); }
+    }
+
+    public bool HasQuery => Query.Trim().Length > 0;
+    public bool NoMatches => HasQuery && Shown.Count == 0 && Items.Count > 0;
+    public string NoMatchesText => $"No start-up apps match “{Query.Trim()}”.";
+    private RelayCommand? _clearSearch;
+    public RelayCommand ClearSearchCommand => _clearSearch ??= new(_ => Query = "");
+
+    private void Filter()
+    {
+        var words = Query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        Shown.Clear();
+        foreach (var i in Items)
+            if (words.All(w => i.Name.Contains(w, StringComparison.CurrentCultureIgnoreCase)
+                            || i.Description.Contains(w, StringComparison.CurrentCultureIgnoreCase)))
+                Shown.Add(i);
+        Raise(nameof(HasQuery));
+        Raise(nameof(NoMatches));
+        Raise(nameof(NoMatchesText));
+    }
     public string? Error { get => _error; internal set { Set(ref _error, value); Raise(nameof(HasError)); } }
     public bool HasError => Error is not null;
 
@@ -43,6 +72,7 @@ public sealed class StartupAppsViewModel(AppServices services) : ObservableObjec
         {
             Error = "Could not read the start-up list: " + e.Message;
         }
+        Filter();
         Raise(nameof(Summary));
     }
 

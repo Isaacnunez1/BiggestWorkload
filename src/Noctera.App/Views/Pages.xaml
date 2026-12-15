@@ -2428,8 +2428,21 @@
                     <TextBlock Text="{Binding Summary}" FontFamily="{StaticResource Serif}" FontSize="20" Foreground="{StaticResource TextBright}" TextWrapping="Wrap" />
                 </Border>
 
-                <Border Style="{StaticResource Card}" Padding="24,6">
-                    <ItemsControl ItemsSource="{Binding Items}">
+                <!-- Search: narrows the list to apps whose name or description holds every word typed. -->
+                <Grid Margin="0,0,0,14">
+                    <TextBox Style="{StaticResource Field}" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" Padding="14,10,90,10"
+                             MaxLength="100" AutomationProperties.Name="Search start-up apps" />
+                    <TextBlock Text="Search start-up apps" Foreground="{StaticResource Muted}" FontSize="14" Margin="16,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                               Visibility="{Binding HasQuery, Converter={StaticResource Hidden}}" />
+                    <Button Content="CLEAR" Command="{Binding ClearSearchCommand}" Style="{StaticResource LinkButton}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Margin="0,0,14,0" AutomationProperties.Name="Clear search" Visibility="{Binding HasQuery, Converter={StaticResource Visible}}" />
+                </Grid>
+
+                <TextBlock Text="{Binding NoMatchesText}" Style="{StaticResource BodyText}" Margin="0,4,0,14"
+                           Visibility="{Binding NoMatches, Converter={StaticResource Visible}}" />
+
+                <Border Style="{StaticResource Card}" Padding="24,6" Visibility="{Binding NoMatches, Converter={StaticResource Hidden}}">
+                    <ItemsControl ItemsSource="{Binding Shown}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:StartupItem}">
                                 <Border BorderBrush="{DynamicResource HairlineSoft}" BorderThickness="0,1,0,0" Padding="0,14">

@@ -454,6 +454,21 @@ Toggle-Box $root 'Start Adobe Creative Cloud with Windows'
 Start-Sleep -Seconds 1
 Expect-Hidden $root 'Turn it off in Task Manager'
 Save-Shot $p 'startup-apps'
+# Search narrows the list to matching apps; Clear brings them all back.
+$cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Search start-up apps')
+$box = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+if (-not $box) { throw "The start-up search box was not found." }
+$box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('steam')
+Start-Sleep -Milliseconds 700
+Expect-Hidden $root 'Start Adobe Creative Cloud with Windows'
+Expect-Text $root 'Steam'
+Save-Shot $p 'startup-apps-search'
+$box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('zzqx')
+Start-Sleep -Milliseconds 700
+Expect-Contains $root 'No start-up apps match'
+Click-Button $root 'Clear search'
+Start-Sleep -Milliseconds 700
+Expect-Text $root 'Adobe Creative Cloud'
 
 # Game settings: the demo Roblox file is matched to the sample PC.
 Go $root 'Play' 'Game settings'

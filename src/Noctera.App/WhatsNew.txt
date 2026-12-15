@@ -1,3 +1,4 @@
+• Start-up apps has a search box: type part of an app's name (or its publisher) and the list shows only the matches. CLEAR brings the full list back.
 • Tidier homes and clearer proof: the This week card is gone from the home; the Atelier shows when auto-save last kept a copy instead of space freed; Before and after spells out start-up apps cut ("10 fewer apps at start-up (12 → 2)") and leads with it; free space of 1000 GB or more shows in TB.
 • Create is simpler: the Recover tab is gone, and Your projects is now called Auto-save. Auto-save copies and crash backups are all there.
 • When you first save a new Rhino model, its Untitled copies move under its name in order (Untitled_003 becomes Pavilion_003, and the next copy is Pavilion_004), crash backups too. Each new model gets its own list (Untitled, Untitled 2…). Needs Rhino plug-in 1.3.0: close Rhino and click Update.
