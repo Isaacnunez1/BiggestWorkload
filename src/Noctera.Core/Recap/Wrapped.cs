@@ -76,6 +76,19 @@ public sealed class YearStatsStore(string folder)
         catch (Exception e) when (e is JsonException or IOException) { return new() { Year = year }; }
     }
 
+    /// <summary>Every year kept so far, for the all-time totals.</summary>
+    public IReadOnlyList<YearStats> LoadAll()
+    {
+        try
+        {
+            if (!Directory.Exists(folder)) return [];
+            return Directory.GetFiles(folder, "year-*.json")
+                .Select(f => int.TryParse(Path.GetFileNameWithoutExtension(f)["year-".Length..], out var y) ? y : 0)
+                .Where(y => y > 2000).Select(Load).ToList();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+    }
+
     public void Add(GameSession s) => Update(s.Ended.LocalDateTime.Year, y => y.With(s));
     public void Add(WorkModeHistoryEntry e) => Update(e.Ended.LocalDateTime.Year, y => y.With(e));
 

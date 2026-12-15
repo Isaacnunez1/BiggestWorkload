@@ -20,6 +20,33 @@ public static class Recaps
     }
 
     /// <summary>
+    /// "What Afina did for you": every restore point, auto-save copy, Before-and-after start-up reading, game frame rate
+    /// and checkup grade kept on this PC. The demo shows a PC that has had Afina for most of a year.
+    /// </summary>
+    public static async Task<AfinaTotals> BuildTotalsAsync(AppServices s, string? firstGrade, string? lastGrade)
+    {
+        var points = await s.Store.ListAsync();
+        var proof = await s.Proof.ListAsync();
+        var (years, copies) = await Task.Run(() =>
+        {
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Noctera");
+            IReadOnlyList<YearStats> y = s.IsDemo ? [YearStats.Sample(DateTime.Today.Year)] : new YearStatsStore(folder).LoadAll();
+            try { return (y, s.Snapshots.Store.List().SelectMany(f => f.Versions).Select(v => v.TakenAt).ToList()); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return (y, new List<DateTime>()); }
+        });
+        if (s.IsDemo)
+        {
+            var start = DateTimeOffset.Now.AddMonths(-10);
+            proof = [new() { TakenAt = start, Values = new() { [Noctera.Core.Proof.ProofMetric.Startup] = 41.2 } },
+                     new() { TakenAt = DateTimeOffset.Now.AddDays(-2), Values = new() { [Noctera.Core.Proof.ProofMetric.Startup] = 27.9 } }];
+            points = points.Append(new Noctera.Core.Restore.RestorePoint { Action = "cleanup", Title = "Clean up", Change = "Sample", CreatedAt = start, CanUndo = false, BytesFreed = 48L * 1024 * 1024 * 1024 }).ToList();
+            copies.AddRange(Enumerable.Range(0, 1180).Select(i => start.LocalDateTime.AddHours(i * 6)));
+            firstGrade ??= "D";
+        }
+        return AfinaTotals.Build(years, points, copies, proof, firstGrade, lastGrade);
+    }
+
+    /// <summary>
     /// Noctera Wrapped for a year: the year's totals (kept as sessions and work modes end), restore points, project copies
     /// and Before-and-after readings. The demo shows a sample year.
     /// </summary>

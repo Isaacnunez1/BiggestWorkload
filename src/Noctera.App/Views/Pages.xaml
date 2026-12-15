@@ -580,6 +580,30 @@
                     <ContentControl Grid.Column="2" Content="{Binding Overview}" ContentTemplate="{StaticResource HomeSideCards}" Focusable="False" />
                 </Grid>
 
+                <!-- What Afina did for you: all-time figures, only the ones that were measured or recorded. -->
+                <Border Style="{StaticResource Card}" Margin="0,0,0,22" Visibility="{Binding Totals.HasTiles, Converter={StaticResource Visible}}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,14">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Totals.Since}" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Bottom" />
+                            <TextBlock FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource TextBright}"><Run Text="What Afina did" /> <Run Text="for you" FontStyle="Italic" Foreground="{DynamicResource GoldLight}" /></TextBlock>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding Totals.Tiles}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:TotalTile}">
+                                    <StackPanel Margin="0,0,18,16">
+                                        <TextBlock Text="{Binding Label}" Style="{StaticResource Eyebrow}" FontSize="10" />
+                                        <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Serif}" FontSize="30" Foreground="{DynamicResource GoldLight}" Margin="0,4,0,0" />
+                                        <TextBlock Text="{Binding Note}" FontSize="12" Foreground="{StaticResource Body}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
                 <TextBlock Text="YOUR MACHINE" Style="{StaticResource Eyebrow}" Margin="0,0,0,10" />
                 <ContentControl Content="{Binding Overview}" ContentTemplate="{StaticResource SpecsSheet}" Focusable="False" />
             </StackPanel>

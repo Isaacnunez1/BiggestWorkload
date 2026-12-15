@@ -45,8 +45,9 @@ public sealed class WorldHomeViewModel : ObservableObject
     private readonly PingViewModel _ping;
     private readonly Action<string> _navigate;
 
-    public WorldHomeViewModel(bool gaming, AppServices services, OverviewViewModel overview, DriversViewModel drivers, PingViewModel ping, Action<string> navigate)
+    public WorldHomeViewModel(bool gaming, AppServices services, OverviewViewModel overview, DriversViewModel drivers, PingViewModel ping, AfinaTotalsViewModel totals, Action<string> navigate)
     {
+        Totals = totals;
         IsGaming = gaming;
         _services = services;
         Overview = overview;
@@ -71,6 +72,7 @@ public sealed class WorldHomeViewModel : ObservableObject
     public bool IsGaming { get; }
     public bool IsCreative => !IsGaming;
     public OverviewViewModel Overview { get; }
+    public AfinaTotalsViewModel Totals { get; }
     public ICommand GoCommand { get; }
 
     // Headline
@@ -147,6 +149,7 @@ public sealed class WorldHomeViewModel : ObservableObject
     /// <summary>Called when the page is shown, and when what it shows changes.</summary>
     public void Refresh()
     {
+        _ = Totals.RefreshAsync();
         _drivers.EnsureChecked();
         if (IsGaming) _sessions = _services.Sessions.History;
         var mode = _services.WorkModes.Settings;

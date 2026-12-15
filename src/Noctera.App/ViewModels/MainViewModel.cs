@@ -37,8 +37,13 @@ public sealed class MainViewModel : ObservableObject
         Quiet = new QuietWindowsViewModel(services);
         Checkup = new CheckupViewModel(services, Overview, StartupApps, Quiet)
         {
-            Graded = g => Settings.Save(Settings.Current with { FirstGrade = Settings.Current.FirstGrade ?? g, LastGrade = g }),
+            Graded = g =>
+            {
+                Settings.Save(Settings.Current with { FirstGrade = Settings.Current.FirstGrade ?? g, LastGrade = g });
+                _ = Totals.RefreshAsync();
+            },
         };
+        Totals = new AfinaTotalsViewModel(services, settings);
         Drivers = new DriversViewModel(services.Drivers, services.Nvidia, settings, () => Overview.Profile);
         Ping = new PingViewModel(services.Network);
         Wifi = new WifiViewModel(services, settings);
@@ -61,8 +66,8 @@ public sealed class MainViewModel : ObservableObject
 
         // Two worlds: the Arena (gaming) and the Studio (creative). Each has its own home, its own tools and its own
         // Tune-up; nothing on screen is shared but Suggestions and Settings. Switching is a step at the foot of the sidebar.
-        Lobby = new WorldHomeViewModel(true, services, Overview, Drivers, Ping, Navigate);
-        Atelier = new WorldHomeViewModel(false, services, Overview, Drivers, Ping, Navigate);
+        Lobby = new WorldHomeViewModel(true, services, Overview, Drivers, Ping, Totals, Navigate);
+        Atelier = new WorldHomeViewModel(false, services, Overview, Drivers, Ping, Totals, Navigate);
         Add("lobby", WorldHomes ? Lobby : Overview);
         Add("atelier", WorldHomes ? Atelier : Overview);
         Add("play", new SectionPage("play",
@@ -204,6 +209,8 @@ public sealed class MainViewModel : ObservableObject
     public StartupAppsViewModel StartupApps { get; }
     public QuietWindowsViewModel Quiet { get; }
     public CheckupViewModel Checkup { get; }
+    /// <summary>"What Afina did for you", on both homes.</summary>
+    public AfinaTotalsViewModel Totals { get; }
     public DriversViewModel Drivers { get; }
     public PingViewModel Ping { get; }
     public WifiViewModel Wifi { get; }

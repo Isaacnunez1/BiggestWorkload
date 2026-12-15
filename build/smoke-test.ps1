@@ -228,6 +228,9 @@ Expect-Shown $root 'Checkup grade'
 Expect-Contains $root ' / 100'
 Save-Shot $p 'checkup-first-run'
 Go-Home $root
+# What Afina did for you: the all-time figures on the home (the demo PC has had Afina for most of a year).
+Expect-Text $root 'SPACE FREED'
+Expect-Text $root 'AUTO-SAVE COPIES'
 Save-Shot $p 'home-gaming'
 # Each world's home leads with its own world: the Lobby with games, the Atelier with projects.
 Expect-Text $root 'READY TO PLAY'
