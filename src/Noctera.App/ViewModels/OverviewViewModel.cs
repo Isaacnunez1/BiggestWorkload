@@ -365,7 +365,7 @@ public sealed class OverviewViewModel : ObservableObject
         };
     }
 
-    private async Task RefineAllAsync()
+    internal async Task RefineAllAsync()
     {
         foreach (var f in Findings.Where(f => f.CanRefineNow).ToList())
         {

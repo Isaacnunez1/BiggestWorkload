@@ -149,7 +149,7 @@ function Go-Home($root) {
 
 # The PC tools sit in each world's Tune-up, under Refine, Health and History. Clean up is the Studio's, Quiet Windows the Arena's.
 $Tools = @{
-    'Fixes' = @('Refine', ''); 'Clean up' = @('Refine', 'Creative'); 'Start-up apps' = @('Refine', ''); 'Quiet Windows' = @('Refine', 'Gaming');
+    'Checkup' = @('Refine', ''); 'Fixes' = @('Refine', ''); 'Clean up' = @('Refine', 'Creative'); 'Start-up apps' = @('Refine', ''); 'Quiet Windows' = @('Refine', 'Gaming');
     'Drivers' = @('Health', ''); 'Heat check' = @('Health', ''); 'Before and after' = @('History', ''); 'Undo changes' = @('History', '')
 }
 function Go-Tool($root, [string] $name) {
@@ -216,6 +216,18 @@ Save-Shot $p 'home-doors'
 Click-Button $root 'Gaming door'
 Start-Sleep -Seconds 1
 Expect-Shown $root 'Play'
+# Choosing a side runs the PC checkup straight away: one grade, the reasons behind it, and Fix everything.
+for ($i = 0; $i -lt 40; $i++) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'WHAT COUNTS AGAINST IT')
+    $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+    if ($el -and -not $el.Current.IsOffscreen) { break }
+    Start-Sleep -Milliseconds 500
+}
+Expect-Shown $root 'WHAT COUNTS AGAINST IT'
+Expect-Shown $root 'Checkup grade'
+Expect-Contains $root ' / 100'
+Save-Shot $p 'checkup-first-run'
+Go-Home $root
 Save-Shot $p 'home-gaming'
 # Each world's home leads with its own world: the Lobby with games, the Atelier with projects.
 Expect-Text $root 'READY TO PLAY'
@@ -755,7 +767,7 @@ Site-Tour '-es'
 foreach ($place in @(@('Your PC', 'Clean up', 'clean-up'), @('Your PC', 'Before and after', 'before-after'),
                      @('Files', 'Storage', 'storage'), @('Your PC', 'Undo changes', 'undo'),
                      @('Your PC', 'Drivers', 'drivers'), @('Play', 'FPS history', 'fps-history'), @('Files', 'Duplicates', 'duplicates'),
-                     @('Network', 'Ping check', 'ping-check'), @('Network', 'Wi-Fi', 'wifi'))) {
+                     @('Network', 'Ping check', 'ping-check'), @('Network', 'Wi-Fi', 'wifi'), @('Your PC', 'Checkup', 'checkup'))) {
     Go $root $place[0] $place[1]
     Start-Sleep -Seconds 2
     Save-Shot $p "es-check-$($place[2])"
@@ -770,6 +782,20 @@ Click-Button $root 'Suggestions'; Start-Sleep -Seconds 1
 Save-Shot $p 'es-check-suggestions'
 Click-Button $root 'Settings'; Start-Sleep -Seconds 1
 Click-Button $root 'English'; Start-Sleep -Seconds 1
+
+# Fix everything, last, since it changes the demo PC the steps above rely on: the grade goes up and says so.
+Switch-To $root 'Gaming'
+Go-Tool $root 'Checkup'
+Start-Sleep -Seconds 2
+Expect-Shown $root 'Fix everything'
+Click-Button $root 'Fix everything'
+for ($i = 0; $i -lt 60; $i++) {
+    $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+    if (@($all | Where-Object { $_.Current.Name -like 'Was *, now *' }).Count -gt 0) { break }
+    Start-Sleep -Milliseconds 500
+}
+Expect-Contains $root ', now '
+Save-Shot $p 'checkup-fixed'
 
 $p.Refresh()
 if ($p.HasExited) { throw "Noctera exited while being used (code $($p.ExitCode))." }

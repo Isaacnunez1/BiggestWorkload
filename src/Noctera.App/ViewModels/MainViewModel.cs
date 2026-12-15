@@ -35,6 +35,10 @@ public sealed class MainViewModel : ObservableObject
         Snapshots = new SnapshotsViewModel(services.Snapshots, services.IsDemo);
         StartupApps = new StartupAppsViewModel(services);
         Quiet = new QuietWindowsViewModel(services);
+        Checkup = new CheckupViewModel(services, Overview, StartupApps, Quiet)
+        {
+            Graded = g => Settings.Save(Settings.Current with { FirstGrade = Settings.Current.FirstGrade ?? g, LastGrade = g }),
+        };
         Drivers = new DriversViewModel(services.Drivers, services.Nvidia, settings, () => Overview.Profile);
         Ping = new PingViewModel(services.Network);
         Wifi = new WifiViewModel(services, settings);
@@ -77,7 +81,7 @@ public sealed class MainViewModel : ObservableObject
         // The Arena's Tune-up: what makes games run better. Shared drives is switched off for now; its page stays in the code.
         Add("arena-tune", new SectionPage("arena-tune",
         [
-            Tab("a-tune", "Refine", Sub(Side.Gaming, ("doctor", "Fixes", doctor), ("startup", "Start-up apps", StartupApps), ("quiet", "Quiet Windows", Quiet))),
+            Tab("a-tune", "Refine", Sub(Side.Gaming, ("checkup", "Checkup", Checkup), ("doctor", "Fixes", doctor), ("startup", "Start-up apps", StartupApps), ("quiet", "Quiet Windows", Quiet))),
             Tab("a-health", "Health", Sub(Side.Gaming, ("drivers", "Drivers", Drivers), ("heat", "Heat check", Heat))),
             Tab("a-history", "History", Sub(Side.Gaming, ("proof", "Before and after", Proof), ("restore", "Undo changes", RestorePoints))),
         ]));
@@ -94,7 +98,7 @@ public sealed class MainViewModel : ObservableObject
         // The Studio's Tune-up: room on the drives and a calm PC for long renders.
         Add("studio-tune", new SectionPage("studio-tune",
         [
-            Tab("s-tune", "Refine", Sub(Side.Creative, ("doctor", "Fixes", doctor), ("cleanup", "Clean up", Cleanup), ("startup", "Start-up apps", StartupApps))),
+            Tab("s-tune", "Refine", Sub(Side.Creative, ("checkup", "Checkup", Checkup), ("doctor", "Fixes", doctor), ("cleanup", "Clean up", Cleanup), ("startup", "Start-up apps", StartupApps))),
             Tab("s-health", "Health", Sub(Side.Creative, ("drivers", "Drivers", Drivers), ("heat", "Heat check", Heat))),
             Tab("s-history", "History", Sub(Side.Creative, ("proof", "Before and after", Proof), ("restore", "Undo changes", RestorePoints))),
         ]));
@@ -121,7 +125,17 @@ public sealed class MainViewModel : ObservableObject
         _side = settings.Current.Side == "Creative" ? Side.Creative : Side.Gaming;
         Sections = _allSections;
         ShowSide();
-        ChooseSideCommand = new RelayCommand(p => ChooseSide(p as string == "Creative" ? Side.Creative : Side.Gaming));
+        ChooseSideCommand = new RelayCommand(p =>
+        {
+            var first = NeedsSide;
+            ChooseSide(p as string == "Creative" ? Side.Creative : Side.Gaming);
+            // The first launch: straight on to the checkup, which runs by itself.
+            if (first)
+            {
+                Navigate("checkup");
+                _ = Checkup.RunAsync();
+            }
+        });
         SwitchSideCommand = new RelayCommand(() => ChooseSide(IsGaming ? Side.Creative : Side.Gaming));
         _currentKey = HomeKey;
 
@@ -189,6 +203,7 @@ public sealed class MainViewModel : ObservableObject
     public SnapshotsViewModel Snapshots { get; }
     public StartupAppsViewModel StartupApps { get; }
     public QuietWindowsViewModel Quiet { get; }
+    public CheckupViewModel Checkup { get; }
     public DriversViewModel Drivers { get; }
     public PingViewModel Ping { get; }
     public WifiViewModel Wifi { get; }

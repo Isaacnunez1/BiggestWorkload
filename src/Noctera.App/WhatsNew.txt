@@ -1,3 +1,4 @@
+• New PC checkup: Afina grades the whole PC from A to F, lists what counts against it, and FIX EVERYTHING handles what it can in one click, then shows the new grade. It runs on its own the first time you open the app, and lives first under Refine.
 • The PC optimizer now has its own name: Afina by Noctera. Noctera is the family name for this app and the tools still to come; everything you had stays exactly where it was.
 • After each update, Noctera opens with a What's New note listing what the update added. GOT IT closes it until the next update; the full list stays in Settings.
 • Start-up apps has a search box: type part of an app's name (or its publisher) and the list shows only the matches. CLEAR brings the full list back.
