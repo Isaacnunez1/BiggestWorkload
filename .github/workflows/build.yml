@@ -170,9 +170,11 @@ jobs:
       - name: Publish the download page
         if: success() && github.event_name == 'push' && github.ref == 'refs/heads/claude/noctera-v1'
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           # The site in site/ goes to the gh-pages branch, which GitHub Pages serves.
-          # Its download buttons point at download/Noctera-Setup.exe, replaced with the newest installer on every push.
+          # Its download buttons point at download/Noctera-Setup.exe and download/QoreBit-Setup.exe, replaced with the newest installer on every push.
           $out = Join-Path $env:RUNNER_TEMP "pages"
           Copy-Item site $out -Recurse
           # The installer and its version go up with the page, so downloads come from the site's own address.
@@ -181,7 +183,31 @@ jobs:
           New-Item (Join-Path $out "download") -ItemType Directory | Out-Null
           Copy-Item $setup (Join-Path $out "download/Noctera-Setup.exe")
           $mb = [math]::Round((Get-Item $setup).Length / 1MB)
-          @{ version = $env:VERSION; mb = $mb } | ConvertTo-Json -Compress | Set-Content (Join-Path $out "version.json") -Encoding utf8NoBOM
+          $info = @{ version = $env:VERSION; mb = $mb }
+          # QoreBit by Noctera: its newest installer comes from its own releases and sits beside Afina's.
+          # If that fails, the copy already on the site stays, so the button never points at nothing.
+          $q = Join-Path $env:RUNNER_TEMP "qorebit"
+          $qexe = Join-Path $out "download/QoreBit-Setup.exe"
+          try {
+            gh release download --repo Isaacnunez1/multi-agent-platform --pattern "QoreBit-Setup-*.exe" --dir $q
+            if ($LASTEXITCODE -ne 0) { throw "gh release download failed" }
+            $file = Get-ChildItem $q -Filter "QoreBit-Setup-*.exe" | Select-Object -First 1
+            Copy-Item $file.FullName $qexe
+            $info.qorebit = @{ version = ($file.BaseName -replace '^QoreBit-Setup-', ''); mb = [math]::Round($file.Length / 1MB) }
+          } catch {
+            Write-Host "QoreBit installer not fetched ($_); keeping the one on the site."
+            git fetch -q --depth 1 origin gh-pages
+            if ($LASTEXITCODE -eq 0) {
+              git show FETCH_HEAD:download/QoreBit-Setup.exe > $null 2>&1
+              if ($LASTEXITCODE -eq 0) {
+                cmd /c "git show FETCH_HEAD:download/QoreBit-Setup.exe > `"$qexe`""
+                $old = git show FETCH_HEAD:version.json | ConvertFrom-Json
+                if ($old.qorebit) { $info.qorebit = @{ version = $old.qorebit.version; mb = $old.qorebit.mb } }
+              }
+            }
+            $global:LASTEXITCODE = 0
+          }
+          $info | ConvertTo-Json -Compress | Set-Content (Join-Path $out "version.json") -Encoding utf8NoBOM
           New-Item (Join-Path $out ".nojekyll") -ItemType File | Out-Null
           Push-Location $out
           git init -q -b gh-pages
