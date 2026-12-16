@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Noctera · Afina and QoreBit</title>
-<meta name="description" content="Noctera makes calm, honest Windows apps. Afina tunes your PC for games and creative work, with a restore point before every change. QoreBit gives you a team of AIs, Claude and ChatGPT, with a manager who hands out the work.">
+<meta name="description" content="Noctera makes calm, honest Windows apps. Afina tunes your PC for games and creative work, with a restore point before every change. QoreBit gives you a team of AIs from Claude, ChatGPT, Gemini, Grok and Meta's Muse, with a manager who hands out the work.">
 <meta property="og:title" content="Noctera · Fine tools: Afina and QoreBit">
 <meta property="og:description" content="Afina refines your PC. QoreBit gives you a team of AIs. Both free, both by Noctera.">
 <meta property="og:image" content="https://noctera.net/assets/og.jpg">
@@ -265,6 +265,7 @@ footer a:hover { color: var(--gold-light); }
 
 /* The team */
 .team { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--hair); border-left: 1px solid var(--hair); }
+.team.more { grid-template-columns: repeat(4, 1fr); }
 .member {
   padding: 32px 22px 30px; text-align: center; border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair);
   background: linear-gradient(180deg, rgba(16, 16, 18, 0.55), rgba(10, 10, 11, 0.35)); transition: background .3s;
@@ -277,7 +278,7 @@ footer a:hover { color: var(--gold-light); }
 .member .role i { font-style: normal; color: var(--muted); }
 .member span.p { display: block; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
 .member.lead-m { grid-column: span 1; background: linear-gradient(180deg, rgba(200, 180, 138, 0.09), rgba(10, 10, 11, 0.35)); }
-.hire { margin-top: 26px; text-align: center; font: italic 400 21px/1.45 var(--serif); color: var(--body); }
+.hire { margin: 26px 0; text-align: center; font: italic 400 21px/1.45 var(--serif); color: var(--body); }
 .hire em { font-style: italic; }
 
 /* Arrival */
@@ -292,6 +293,7 @@ footer a:hover { color: var(--gold-light); }
   .principle:nth-child(n+3) { border-top: 1px solid var(--hair); }
   .head, .card-row, .worlds, .collection { grid-template-columns: 1fr; gap: 28px; }
   .team { grid-template-columns: repeat(3, 1fr); }
+  .team.more { grid-template-columns: 1fr 1fr; }
   .chapter { padding-top: 130px; }
   .chapter::before { top: 60px; }
   .features { grid-template-columns: 1fr 1fr; }
@@ -370,7 +372,7 @@ footer a:hover { color: var(--gold-light); }
         <a class="shot" href="#qorebit"><img src="assets/qorebit/welcome.webp" width="1440" height="900" alt="QoreBit: Atlas, the manager, greets you with the team below." data-alt="alt.qwelcome"></a>
         <div class="body">
           <div class="top"><span class="num">ii.</span><img src="assets/qorebit/mark.svg" alt="" width="40" height="40"></div>
-          <span class="eyebrow" data-i="q.kind">AI team · Claude and ChatGPT</span>
+          <span class="eyebrow" data-i="q.kind">AI team · Claude · ChatGPT · Gemini · Grok · Muse</span>
           <h2 class="app-name">QoreBit<span class="by">by Noctera</span></h2>
           <p class="tagline"><span data-i="qb.tag">A team of AIs, at your desk.</span></p>
           <p class="d" data-i="qb.short">Tell Atlas, your manager, what you'd like done. Atlas splits it up and hands each part to the AI that does it best, and you watch your team work. It runs on the plans you already have.</p>
@@ -549,19 +551,19 @@ footer a:hover { color: var(--gold-light); }
   <section class="chapter wrap" id="qorebit">
     <span class="roman rise">II.</span>
     <img class="mark rise" src="assets/qorebit/mark.svg" alt="" width="64" height="64">
-    <span class="eyebrow rise" data-i="qb.eyebrow">AI team · Claude and ChatGPT · Windows 10 &amp; 11</span>
+    <span class="eyebrow rise" data-i="qb.eyebrow">AI team · Claude · ChatGPT · Gemini · Grok · Muse</span>
     <h2 class="app rise" style="margin-top:26px">QoreBit<span class="by">by Noctera</span></h2>
     <p class="tagline rise"><span data-i="qb.tag1">A team of AIs,</span> <span data-i="qb.tag2">at your desk.</span></p>
-    <p class="lead rise" data-i="qb.lead">Tell Atlas, your manager, what you'd like done. Atlas splits the work up and hands each part to whoever on the team does it best, for the least of your plan: Claude and ChatGPT, each with a name, a face and a job. You watch them work, and see every change before it's yours.</p>
+    <p class="lead rise" data-i="qb.lead">Tell Atlas, your manager, what you'd like done. Atlas splits the work up and hands each part to whoever on the team does it best, for the least of your plans. Claude, ChatGPT, Gemini, Grok and Muse all work here, each employee with a name, a face and a job. You watch them work, and see every change before it's yours.</p>
     <div class="cta rise">
       <a class="btn btn-gold" href="download/QoreBit-Setup.exe" data-qdownload download>
         <svg><use href="#win"/></svg><span data-i="qb.get">Download QoreBit</span>
       </a>
       <a class="btn btn-line" href="#team" data-i="qb.see">Meet the team</a>
     </div>
-    <p class="meta rise"><span data-i="meta.free">Free</span> · <span id="qver">Latest version</span><span id="qsize"></span> · <span data-i="qb.plans">runs on your Claude and ChatGPT plans</span></p>
+    <p class="meta rise"><span data-i="meta.free">Free</span> · <span id="qver">Latest version</span><span id="qsize"></span> · <span data-i="qb.plans">runs on the AI plans you already have</span></p>
     <div class="frame hero-shot rise">
-      <img src="assets/qorebit/chat.webp" width="1440" height="900" loading="lazy" alt="QoreBit at work: Atlas splits a request between Pip, Sunny and Milo, Pip reports back with a handoff note, and the plan meters show what's used." data-alt="alt.qchat">
+      <img src="assets/qorebit/chat.webp" width="1440" height="900" loading="lazy" alt="QoreBit at work: Atlas splits a request between Daniel, Claire and Marcus, Daniel reports back with a handoff note, and the plan meters show what's used." data-alt="alt.qchat">
     </div>
   </section>
 
@@ -574,24 +576,30 @@ footer a:hover { color: var(--gold-light); }
       <p class="lead rise" data-i="t.lead">Each AI is an employee with a face, a job and a personality. Atlas gives small jobs to the quick ones and calls the deep thinkers only when it's worth it, so your plan goes further.</p>
     </div>
     <div class="team rise">
-      <div class="member lead-m"><img src="assets/qorebit/faces/atlas.svg" alt="" width="84" height="84"><b>Atlas</b><span class="role">Manager <i>· Claude</i></span><span class="p" data-i="m.atlas">Calm and decisive. Plans the work and gives credit to the team.</span></div>
-      <div class="member"><img src="assets/qorebit/faces/pip.svg" alt="" width="84" height="84"><b>Pip</b><span class="role">Scout <i>· Claude</i></span><span class="p" data-i="m.pip">Curious and quick. Comes back with tidy notes and a "found it!".</span></div>
-      <div class="member"><img src="assets/qorebit/faces/dot.svg" alt="" width="84" height="84"><b>Dot</b><span class="role">Clerk <i>· Claude</i></span><span class="p" data-i="m.dot">Tidy and precise. Neat little edits, said line by line.</span></div>
-      <div class="member"><img src="assets/qorebit/faces/sunny.svg" alt="" width="84" height="84"><b>Sunny</b><span class="role">Engineer <i>· Claude</i></span><span class="p" data-i="m.sunny">Steady and reliable. Always says what was tested.</span></div>
-      <div class="member"><img src="assets/qorebit/faces/oscar.svg" alt="" width="84" height="84"><b>Oscar</b><span class="role">Principal engineer <i>· Claude</i></span><span class="p" data-i="m.oscar">Takes on the hardest problems and explains the why.</span></div>
-      <div class="member"><img src="assets/qorebit/faces/lumi.svg" alt="" width="84" height="84"><b>Lumi</b><span class="role">Quick fixer <i>· ChatGPT</i></span><span class="p" data-i="m.lumi">Upbeat and speedy. Small jobs, done fast.</span></div>
-      <div class="member"><img src="assets/qorebit/faces/milo.svg" alt="" width="84" height="84"><b>Milo</b><span class="role">Builder <i>· ChatGPT</i></span><span class="p" data-i="m.milo">Practical. Builds things that work, and runs the tests to prove it.</span></div>
-      <div class="member"><img src="assets/qorebit/faces/hana.svg" alt="" width="84" height="84"><b>Hana</b><span class="role">Debugger <i>· ChatGPT</i></span><span class="p" data-i="m.hana">A methodical detective who loves the moment the cause clicks.</span></div>
-      <div class="member"><img src="assets/qorebit/faces/sage.svg" alt="" width="84" height="84"><b>Sage</b><span class="role">Deep thinker <i>· ChatGPT</i></span><span class="p" data-i="m.sage">Patient. Called for the toughest puzzles, and thinks before a word.</span></div>
-      <div class="member"><img src="assets/qorebit/faces/orion.svg" alt="" width="84" height="84"><b>Orion</b><span class="role">Chief scientist <i>· Claude</i></span><span class="p" data-i="m.orion">Rarely called in. Sees what everyone missed, and says it simply.</span></div>
+      <div class="member lead-m"><img src="assets/qorebit/faces/atlas.svg" alt="" width="84" height="84"><b>Atlas</b><span class="role">Manager <i>· Claude</i></span><span class="p" data-i="m.atlas">Calm and decisive. Plans the work, keeps you in the loop and gives credit to the team.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/daniel.svg" alt="" width="84" height="84"><b>Daniel</b><span class="role">Research analyst <i>· Claude</i></span><span class="p" data-i="m.daniel">Quick and thorough. Reads the project and comes back with a concise brief.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/margaret.svg" alt="" width="84" height="84"><b>Margaret</b><span class="role">Operations associate <i>· Claude</i></span><span class="p" data-i="m.margaret">Precise and meticulous. Small, exact changes, reported line by line.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/claire.svg" alt="" width="84" height="84"><b>Claire</b><span class="role">Software engineer <i>· Claude</i></span><span class="p" data-i="m.claire">Steady and dependable. Explains every choice and says what was tested.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/oscar.svg" alt="" width="84" height="84"><b>Oscar</b><span class="role">Principal engineer <i>· Claude</i></span><span class="p" data-i="m.oscar">Measured and authoritative. Takes on the hardest problems and explains the fix.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/emily.svg" alt="" width="84" height="84"><b>Emily</b><span class="role">Associate engineer <i>· ChatGPT</i></span><span class="p" data-i="m.emily">Efficient and to the point. Small requests, turned around fast.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/marcus.svg" alt="" width="84" height="84"><b>Marcus</b><span class="role">Implementation lead <i>· ChatGPT</i></span><span class="p" data-i="m.marcus">Results-driven. Builds things that work and runs the tests to prove it.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/victoria.svg" alt="" width="84" height="84"><b>Victoria</b><span class="role">Diagnostics lead <i>· ChatGPT</i></span><span class="p" data-i="m.victoria">Methodical and exacting. Narrows a problem down until the cause is clear.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/eleanor.svg" alt="" width="84" height="84"><b>Eleanor</b><span class="role">Senior architect <i>· ChatGPT</i></span><span class="p" data-i="m.eleanor">Patient and deliberate. Thinks the toughest problems through before recommending a course.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/orion.svg" alt="" width="84" height="84"><b>Orion</b><span class="role">Chief scientist <i>· Claude</i></span><span class="p" data-i="m.orion">An odd genius. Rarely called in, sees what everyone missed, and says it simply.</span></div>
     </div>
-    <p class="hire rise" data-i="t.hire">Want more? <em>Hire</em> Gemini, Grok or Muse in two clicks. Nobody is ever replaced.</p>
+    <p class="hire rise" data-i="t.hire">Ready to join: a stand-in manager, and <em>new hires</em> from Gemini, Grok and Muse in two clicks. Nobody is ever replaced.</p>
+    <div class="team more rise">
+      <div class="member"><img src="assets/qorebit/faces/nova.svg" alt="" width="84" height="84"><b>Nova</b><span class="role">Acting manager <i>· ChatGPT</i></span><span class="p" data-i="m.nova">Keeps the team moving while Atlas rests, and hands back the moment Atlas returns.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/diana.svg" alt="" width="84" height="84"><b>Diana</b><span class="role">Code review lead <i>· Gemini</i></span><span class="p" data-i="m.diana">Sharp-eyed and diplomatic. Catches what others missed, with a fix in hand.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/vincent.svg" alt="" width="84" height="84"><b>Vincent</b><span class="role">Senior engineer <i>· Grok</i></span><span class="p" data-i="m.vincent">Direct and candid. Says plainly what's wrong, then fixes it.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/catherine.svg" alt="" width="84" height="84"><b>Catherine</b><span class="role">Strategy lead <i>· Muse</i></span><span class="p" data-i="m.catherine">Forward-looking. Lays out the options, recommends one and explains why.</span></div>
+    </div>
   </section>
 
   <section class="block wrap" id="office">
     <div class="worlds">
       <div class="world rise">
-        <div class="frame"><img src="assets/qorebit/office.webp" width="1440" height="900" loading="lazy" alt="The Office: Atlas at the manager's desk, Pip done and telling Atlas, the meeting room, and the conversation beside it." data-alt="alt.qoffice"></div>
+        <div class="frame"><img src="assets/qorebit/office.webp" width="1440" height="900" loading="lazy" alt="The Office: Atlas at the manager's desk, Daniel done and telling Atlas, the meeting room, and the conversation beside it." data-alt="alt.qoffice"></div>
         <h3><span data-i="o1.t1">The Office ·</span> <em data-i="o1.t2">watch them work</em></h3>
         <p data-i="o1.d">Every employee at a desk: who's thinking, who's done, notes flying back to Atlas. Next door, a glass meeting room where the team sits down to argue out the hard calls.</p>
       </div>
@@ -612,7 +620,7 @@ footer a:hover { color: var(--gold-light); }
       <p class="lead rise" data-i="qf.lead">A manager, a team, meetings, rules and records, all on your PC. Point it at a project folder and say what you'd like.</p>
     </div>
     <div class="features">
-      <article class="feature rise"><span class="num">i.</span><h3 data-i="qf1.t">The right person for each job</h3><p data-i="qf1.d">Atlas hands each part to the employee who can do it best for the least of your plan, and spreads the work across Claude and ChatGPT so neither runs out.</p></article>
+      <article class="feature rise"><span class="num">i.</span><h3 data-i="qf1.t">The right person for each job</h3><p data-i="qf1.d">Atlas hands each part to the employee who can do it best for the least of your plan, and spreads the work across your AI plans so none runs out.</p></article>
       <article class="feature rise"><span class="num">ii.</span><h3 data-i="qf2.t">Checked before you see it</h3><p data-i="qf2.d">Before a job counts as done, a teammate who didn't build it checks it, and QoreBit runs the checks for real. Nothing passes on someone's word.</p></article>
       <article class="feature rise"><span class="num">iii.</span><h3 data-i="qf3.t">What changed, and undo</h3><p data-i="qf3.d">After every task, a card lists each file that changed. One click puts them all back. Safe mode asks you to keep or undo every time.</p></article>
       <article class="feature rise"><span class="num">iv.</span><h3 data-i="qf4.t">Meetings</h3><p data-i="qf4.d">Pick a problem and who's in the room. The team debates in rounds and ends with a resolution: next steps, votes and a report you can keep.</p></article>
@@ -630,7 +638,7 @@ footer a:hover { color: var(--gold-light); }
         <span class="eyebrow rise" data-i="qi.eyebrow">Install QoreBit</span>
         <h2 class="rise"><span data-i="qi.title1">Hire your team</span> <em data-i="qi.title2">in minutes.</em></h2>
       </div>
-      <p class="lead rise" data-i="qi.lead">No API keys and no credits to buy. QoreBit works through Claude's and ChatGPT's own apps, signed in with the plans you already pay for.</p>
+      <p class="lead rise" data-i="qi.lead">No API keys and no credits to buy. QoreBit works through each AI's own app: Claude, ChatGPT, Gemini, Grok and Muse, signed in with the accounts you already have.</p>
     </div>
     <div class="steps rise">
       <div class="step">
@@ -650,7 +658,7 @@ footer a:hover { color: var(--gold-light); }
       <div class="step">
         <span class="n">3</span>
         <h3 data-i="qs3.t">Sign in, then say hello</h3>
-        <p data-i="qs3.d">QoreBit installs Claude's app (and ChatGPT's, if you like) and you sign in in your browser. Pick a project folder and tell Atlas what you'd like done.</p>
+        <p data-i="qs3.d">QoreBit installs Claude's app (and ChatGPT's, if you like) and you sign in in your browser. Hire Gemini, Grok or Muse whenever you like. Pick a project folder and tell Atlas what you'd like done.</p>
       </div>
     </div>
   </section>
@@ -663,11 +671,11 @@ footer a:hover { color: var(--gold-light); }
       </div>
     </div>
     <div class="faq rise">
-      <details><summary data-i="q1.q">Are Noctera's apps free?</summary><p data-i="q1.a">Yes. Afina and QoreBit are free to download and use. QoreBit's work runs on your own Claude plan (and ChatGPT's, if you add it), so it counts toward those plans' usage, just as if you used them yourself.</p></details>
+      <details><summary data-i="q1.q">Are Noctera's apps free?</summary><p data-i="q1.a">Yes. Afina and QoreBit are free to download and use. QoreBit's work runs on your own AI plans (Claude, plus ChatGPT, Gemini, Grok or Muse if you add them), so it counts toward those plans' usage, just as if you used them yourself.</p></details>
       <details><summary data-i="q2.q">Will Afina change things without asking?</summary><p data-i="q2.a">No. Afina shows what it found and why it matters, and changes something only when you press the button. Weekly tune-up, Game mode, Work mode and auto-save act on their own only once you turn them on.</p></details>
       <details><summary data-i="q3.q">What if I don't like a change?</summary><p data-i="q3.a">In Afina, open Tune-up › History › Undo changes: every change is saved as a restore point first, and one click puts it back. In QoreBit, press Undo on the "What changed" card after any task, and every file goes back.</p></details>
-      <details><summary data-i="q7.q">What do I need for QoreBit?</summary><p data-i="q7.a">A Windows 10 or 11 PC and a paid Claude plan, such as Pro or Max. ChatGPT is optional: with a ChatGPT plan, its employees join the team. Gemini, Grok and Muse can join on their free versions.</p></details>
-      <details><summary data-i="q4.q">Do the apps send my data anywhere?</summary><p data-i="q4.a">Afina works on your PC. It goes online to check for a new version, and otherwise only when you ask it to: to send a suggestion, or for a feature you turned on. QoreBit sends your requests to Claude and ChatGPT through their own apps, the same as when you use them yourself; everything else stays on your PC unless you choose to keep your chats on every computer.</p></details>
+      <details><summary data-i="q7.q">What do I need for QoreBit?</summary><p data-i="q7.a">A Windows 10 or 11 PC and a paid Claude plan, such as Pro or Max. ChatGPT is optional: with a ChatGPT plan, its employees join the team. Gemini (Google), Grok (xAI) and Muse (Meta) can join too, even on their free versions.</p></details>
+      <details><summary data-i="q4.q">Do the apps send my data anywhere?</summary><p data-i="q4.a">Afina works on your PC. It goes online to check for a new version, and otherwise only when you ask it to: to send a suggestion, or for a feature you turned on. QoreBit sends your requests to the AIs on your team (Claude, ChatGPT, Gemini, Grok, Muse) through their own apps, the same as when you use them yourself; everything else stays on your PC unless you choose to keep your chats on every computer.</p></details>
       <details><summary data-i="q5.q">Which PCs does Afina work on?</summary><p data-i="q5.a">Windows 10 and Windows 11, desktops and laptops. It knows NVIDIA, AMD and Intel graphics, and the creative apps and games people use most.</p></details>
       <details><summary data-i="q6.q">How do I uninstall them?</summary><p data-i="q6.a">Like any program: Windows Settings › Apps › Installed apps, then Noctera (that's Afina) or QoreBit, then Uninstall. For Afina, undo any changes you want back first, in Tune-up › History › Undo changes.</p></details>
     </div>
@@ -753,10 +761,10 @@ footer a:hover { color: var(--gold-light); }
     "ss.d": "Haz clic en <span class=\"k\">Más información</span> y luego en <span class=\"k\">Ejecutar de todas formas</span>. Afina es nuevo y aún no está firmado, así que Windows no lo reconoce. Eso es todo.",
     "s3.t": "Deja que mire", "s3.d": "Afina se abre, revisa tu PC y te muestra lo que encontró. Nada cambia hasta que tú elijas.",
     "q.eyebrow": "Preguntas", "q.title1": "Preguntas", "q.title2": "y respuestas.",
-    "q1.q": "¿Las apps de Noctera son gratis?", "q1.a": "Sí. Afina y QoreBit se descargan y se usan gratis. El trabajo de QoreBit funciona con tu propio plan de Claude (y el de ChatGPT, si lo agregas), así que cuenta para el uso de esos planes, igual que si los usaras tú.",
+    "q1.q": "¿Las apps de Noctera son gratis?", "q1.a": "Sí. Afina y QoreBit se descargan y se usan gratis. El trabajo de QoreBit funciona con tus propios planes de IA (Claude, y ChatGPT, Gemini, Grok o Muse si los agregas), así que cuenta para el uso de esos planes, igual que si los usaras tú.",
     "q2.q": "¿Afina cambia cosas sin preguntar?", "q2.a": "No. Afina te muestra lo que encontró y por qué importa, y solo cambia algo cuando pulsas el botón. El mantenimiento semanal, el Modo juego, el Modo trabajo y el autoguardado actúan solos únicamente si tú los activas.",
     "q3.q": "¿Y si no me gusta un cambio?", "q3.a": "En Afina, abre Puesta a punto › Historial › Deshacer cambios: cada cambio se guarda antes como punto de restauración, y un clic lo deja como estaba. En QoreBit, pulsa Deshacer en la tarjeta \"Qué cambió\" después de cualquier tarea, y cada archivo vuelve atrás.",
-    "q4.q": "¿Las apps envían mis datos a algún sitio?", "q4.a": "Afina trabaja en tu PC. Se conecta para buscar una versión nueva y, por lo demás, solo cuando tú se lo pides: para enviar una sugerencia o para una función que activaste. QoreBit envía tus pedidos a Claude y ChatGPT a través de sus propias apps, igual que cuando las usas tú; todo lo demás se queda en tu PC, salvo que elijas tener tus chats en todas tus computadoras.",
+    "q4.q": "¿Las apps envían mis datos a algún sitio?", "q4.a": "Afina trabaja en tu PC. Se conecta para buscar una versión nueva y, por lo demás, solo cuando tú se lo pides: para enviar una sugerencia o para una función que activaste. QoreBit envía tus pedidos a las IA de tu equipo (Claude, ChatGPT, Gemini, Grok, Muse) a través de sus propias apps, igual que cuando las usas tú; todo lo demás se queda en tu PC, salvo que elijas tener tus chats en todas tus computadoras.",
     "q5.q": "¿En qué PCs funciona Afina?", "q5.a": "Windows 10 y Windows 11, de escritorio y laptops. Reconoce las tarjetas gráficas NVIDIA, AMD e Intel, y las apps creativas y juegos más usados.",
     "q6.q": "¿Cómo los desinstalo?", "q6.a": "Como cualquier programa: Configuración de Windows › Aplicaciones › Aplicaciones instaladas, luego Noctera (es Afina) o QoreBit, y Desinstalar. Para Afina, deshaz antes los cambios que quieras recuperar en Puesta a punto › Historial › Deshacer cambios.",
     "z.title1": "Crea algo", "z.title2": "esta noche.",
@@ -771,7 +779,7 @@ footer a:hover { color: var(--gold-light); }
     "a.short": "Encuentra lo que frena tu PC, te lo explica con palabras sencillas y lo arregla con un punto de restauración antes de cada cambio. Un mundo para tus juegos y otro para tu trabajo.",
     "a.get": "Descargar Afina",
     "a.more": "Conoce Afina",
-    "q.kind": "Equipo de IA · Claude y ChatGPT",
+    "q.kind": "Equipo de IA · Claude · ChatGPT · Gemini · Grok · Muse",
     "qb.tag": "Un equipo de IA, en tu escritorio.",
     "qb.short": "Dile a Atlas, tu gerente, lo que quieres. Atlas lo divide y le da cada parte a la IA que mejor la hace, y tú ves a tu equipo trabajar. Funciona con los planes que ya tienes.",
     "qb.get": "Descargar QoreBit",
@@ -780,27 +788,20 @@ footer a:hover { color: var(--gold-light); }
     "hero.title1a": "Tu equipo,",
     "hero.title2a": "afinado.",
     "a.lead": "Afina encuentra lo que frena tu PC, te lo explica con palabras sencillas y lo arregla guardando un punto de restauración antes de cada cambio. Dos mundos en una app: la Arena para tus juegos y el Estudio para tu trabajo. Nada cambia sin preguntarte.",
-    "qb.eyebrow": "Equipo de IA · Claude y ChatGPT · Windows 10 y 11",
+    "qb.eyebrow": "Equipo de IA · Claude · ChatGPT · Gemini · Grok · Muse",
     "qb.tag1": "Un equipo de IA,",
     "qb.tag2": "en tu escritorio.",
-    "qb.lead": "Dile a Atlas, tu gerente, lo que quieres. Atlas divide el trabajo y le da cada parte a quien mejor la hace en el equipo, gastando lo menos posible de tu plan: Claude y ChatGPT, cada uno con nombre, cara y puesto. Los ves trabajar, y ves cada cambio antes de que sea tuyo.",
+    "qb.lead": "Dile a Atlas, tu gerente, lo que quieres. Atlas divide el trabajo y le da cada parte a quien mejor la hace en el equipo, gastando lo menos posible de tus planes. Claude, ChatGPT, Gemini, Grok y Muse trabajan aquí, cada empleado con nombre, cara y puesto. Los ves trabajar, y ves cada cambio antes de que sea tuyo.",
     "qb.see": "Conoce al equipo",
-    "qb.plans": "funciona con tus planes de Claude y ChatGPT",
+    "qb.plans": "funciona con los planes de IA que ya tienes",
     "t.eyebrow": "El equipo",
     "t.title1": "Cada uno tiene",
     "t.title2": "su nombre.",
     "t.lead": "Cada IA es un empleado con cara, puesto y personalidad. Atlas da los trabajos pequeños a los rápidos y llama a los más profundos solo cuando vale la pena, para que tu plan rinda más.",
-    "m.atlas": "Con calma y decisión. Planifica el trabajo y reconoce el mérito del equipo.",
-    "m.pip": "Curiosidad y rapidez. Vuelve con notas ordenadas y un \"¡lo encontré!\".",
-    "m.dot": "Orden y precisión. Cambios pequeños y limpios, explicados línea por línea.",
-    "m.sunny": "Constancia y confianza. Siempre dice qué probó.",
-    "m.oscar": "Se encarga de los problemas más difíciles y explica el porqué.",
-    "m.lumi": "Alegría y velocidad. Trabajos pequeños, hechos al momento.",
-    "m.milo": "Sentido práctico. Construye cosas que funcionan y pasa las pruebas para demostrarlo.",
-    "m.hana": "Investiga con método, paso a paso, y disfruta el momento en que aparece la causa.",
-    "m.sage": "Paciencia. Llega para los acertijos más difíciles, y piensa antes de decir una palabra.",
-    "m.orion": "Llega muy de vez en cuando. Ve lo que a todos se les escapó, y lo dice con sencillez.",
-    "t.hire": "¿Quieres más? <em>Contrata</em> a Gemini, Grok o Muse con dos clics. Nadie pierde su puesto.",
+    "m.atlas": "Con calma y decisión. Planifica el trabajo, te mantiene al tanto y reconoce el mérito del equipo.",
+    "m.oscar": "Mesura y autoridad. Se encarga de los problemas más difíciles y explica la solución.",
+    "m.orion": "Un genio peculiar. Llega muy de vez en cuando, ve lo que a todos se les escapó y lo dice con sencillez.",
+    "t.hire": "Listos para unirse: un gerente suplente y <em>nuevas contrataciones</em> de Gemini, Grok y Muse en dos clics. Nadie es reemplazado nunca.",
     "o1.t1": "La Oficina ·",
     "o1.t2": "míralos trabajar",
     "o1.d": "Cada empleado en su escritorio: quién está pensando, quién terminó y las notas que vuelan hacia Atlas. Al lado, una sala de reuniones de cristal donde el equipo se sienta a debatir las decisiones difíciles.",
@@ -812,7 +813,7 @@ footer a:hover { color: var(--gold-light); }
     "qf.title2": "no un chatbot.",
     "qf.lead": "Un gerente, un equipo, reuniones, reglas y registros, todo en tu PC. Elige la carpeta de un proyecto y di lo que quieres.",
     "qf1.t": "La persona justa para cada trabajo",
-    "qf1.d": "Atlas le da cada parte al empleado que mejor la hace gastando lo menos posible de tu plan, y reparte el trabajo entre Claude y ChatGPT para que ninguno se agote.",
+    "qf1.d": "Atlas le da cada parte al empleado que mejor la hace gastando lo menos posible de tu plan, y reparte el trabajo entre tus planes de IA para que ninguno se agote.",
     "qf2.t": "Revisado antes de que lo veas",
     "qf2.d": "Antes de dar un trabajo por terminado, lo revisa un compañero que no lo hizo, y QoreBit ejecuta las comprobaciones de verdad. Nada pasa solo porque alguien lo diga.",
     "qf3.t": "Qué cambió, y deshacer",
@@ -832,18 +833,29 @@ footer a:hover { color: var(--gold-light); }
     "qi.eyebrow": "Instalar QoreBit",
     "qi.title1": "Contrata a tu equipo",
     "qi.title2": "en minutos.",
-    "qi.lead": "Sin claves de API ni créditos que comprar. QoreBit trabaja a través de las propias apps de Claude y ChatGPT, con la sesión de los planes que ya pagas.",
+    "qi.lead": "Sin claves de API ni créditos que comprar. QoreBit trabaja a través de la propia app de cada IA: Claude, ChatGPT, Gemini, Grok y Muse, con las cuentas que ya tienes.",
     "qs1.d": "Baja el instalador con el botón dorado. Es un solo archivo, QoreBit-Setup, y trae todo lo que necesita.",
     "qs2.d": "Haz doble clic en el archivo. Se instala solo para ti, sin pedir permisos de administrador.",
     "qss.d": "Haz clic en <span class=\"k\">Más información</span> y luego en <span class=\"k\">Ejecutar de todas formas</span>. QoreBit es nuevo y aún no está firmado, así que Windows no lo reconoce. Eso es todo.",
     "qs3.t": "Inicia sesión y saluda",
-    "qs3.d": "QoreBit instala la app de Claude (y la de ChatGPT, si quieres) e inicias sesión en tu navegador. Elige la carpeta de un proyecto y dile a Atlas lo que quieres.",
+    "qs3.d": "QoreBit instala la app de Claude (y la de ChatGPT, si quieres) e inicias sesión en tu navegador. Contrata a Gemini, Grok o Muse cuando quieras. Elige la carpeta de un proyecto y dile a Atlas lo que quieres.",
     "q7.q": "¿Qué necesito para QoreBit?",
-    "q7.a": "Una PC con Windows 10 u 11 y un plan de pago de Claude, como Pro o Max. ChatGPT es opcional: con un plan de ChatGPT, sus empleados se unen al equipo. Gemini, Grok y Muse pueden unirse con sus versiones gratuitas.",
+    "q7.a": "Una PC con Windows 10 u 11 y un plan de pago de Claude, como Pro o Max. ChatGPT es opcional: con un plan de ChatGPT, sus empleados se unen al equipo. Gemini (Google), Grok (xAI) y Muse (Meta) también pueden unirse, incluso con sus versiones gratuitas.",
     "meta.by": "By Noctera",
     "alt.qwelcome": "QoreBit: Atlas, el gerente, te saluda con el equipo debajo.",
-    "alt.qchat": "QoreBit trabajando: Atlas reparte un pedido entre Pip, Sunny y Milo, Pip vuelve con una nota de relevo y los medidores muestran el uso del plan.",
-    "alt.qoffice": "La Oficina: Atlas en su escritorio, Pip terminó y se lo cuenta a Atlas, la sala de reuniones y la conversación al lado."
+    "alt.qchat": "QoreBit trabajando: Atlas reparte un pedido entre Daniel, Claire y Marcus, Daniel vuelve con una nota de relevo y los medidores muestran el uso del plan.",
+    "alt.qoffice": "La Oficina: Atlas en el escritorio del gerente, Daniel terminó y se lo cuenta a Atlas, la sala de reuniones y la conversación al lado.",
+    "m.daniel": "Rapidez y rigor. Lee el proyecto y vuelve con un resumen claro.",
+    "m.margaret": "Precisión y cuidado. Cambios pequeños y exactos, explicados línea por línea.",
+    "m.claire": "Constancia y confianza. Explica cada decisión y dice qué probó.",
+    "m.emily": "Eficacia, sin rodeos. Pedidos pequeños, resueltos al momento.",
+    "m.marcus": "Va a los resultados. Construye cosas que funcionan y pasa las pruebas para demostrarlo.",
+    "m.victoria": "Método y exigencia. Acota un problema hasta que la causa queda clara.",
+    "m.eleanor": "Paciencia y reflexión. Piensa a fondo los problemas más duros antes de recomendar un camino.",
+    "m.nova": "Mantiene al equipo en marcha mientras Atlas descansa, y le devuelve el mando en cuanto vuelve.",
+    "m.diana": "Ojo atento y diplomacia. Encuentra lo que a otros se les pasó, con la solución en la mano.",
+    "m.vincent": "Directo y franco. Dice claramente qué está mal, y lo arregla.",
+    "m.catherine": "Mirada al futuro. Presenta las opciones, recomienda una y explica por qué."
   };
 
   // Each picture comes in English and Spanish: assets/<name>.webp and assets/<name>-es.webp.
