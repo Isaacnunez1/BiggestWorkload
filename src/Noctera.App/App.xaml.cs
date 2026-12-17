@@ -55,6 +55,12 @@ public partial class App : Application
             Shutdown(WindowsSecurityStatus.RunCheck(args));
             return;
         }
+        // CI: turns each Lighter Windows switch off and back on, on the real (throwaway) Windows.
+        if (args.Any(a => a.Equals("--lighter-check", StringComparison.OrdinalIgnoreCase)))
+        {
+            Shutdown(WindowsVisualEffects.RunCheck(args));
+            return;
+        }
         // CI: reads the real crash logs and writes what the Crash explainer makes of them.
         if (args.Any(a => a.Equals("--crash-log-check", StringComparison.OrdinalIgnoreCase)))
         {

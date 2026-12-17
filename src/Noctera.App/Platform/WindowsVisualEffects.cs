@@ -56,6 +56,43 @@ internal sealed class WindowsVisualEffects : IVisualEffects
             Check(SystemParametersInfo(Simple[effect] + 1, 0, on ? 1 : 0, save));
     }
 
+    /// <summary>
+    /// CI: "--lighter-check --result file" turns every Lighter Windows switch off on the real (throwaway) Windows,
+    /// checks Windows reports it off, undoes it, and checks everything is back exactly as before.
+    /// </summary>
+    public static int RunCheck(string[] args)
+    {
+        var i = Array.FindIndex(args, a => a.Equals("--result", StringComparison.OrdinalIgnoreCase));
+        var lines = new List<string>();
+        var failed = false;
+        var effects = new WindowsVisualEffects();
+        var registry = new WindowsUserRegistry();
+        var lighter = new LighterWindows(registry, effects);
+        try
+        {
+            lines.Add("effects before: " + string.Join(", ", Enum.GetValues<Effect>().Select(e => $"{e}={effects.Get(e)}")));
+            foreach (var t in LightCatalog.All)
+            {
+                var before = Enum.GetValues<Effect>().ToDictionary(e => e, effects.Get);
+                var regBefore = t.Values.Select(v => registry.Read(v.Key, v.Name)).ToList();
+                var point = lighter.Apply(t);
+                var light = lighter.IsLight(t);
+                lighter.Undo(point);
+                var back = Enum.GetValues<Effect>().All(e => effects.Get(e) == before[e])
+                           && t.Values.Select(v => registry.Read(v.Key, v.Name)).SequenceEqual(regBefore);
+                lines.Add($"{t.Id}: off={light} restored={back}");
+                failed |= !light || !back;
+            }
+        }
+        catch (Exception e)
+        {
+            lines.Add("error: " + e.Message);
+            failed = true;
+        }
+        if (i >= 0 && i + 1 < args.Length) System.IO.File.WriteAllLines(args[i + 1], lines);
+        return failed ? 1 : 0;
+    }
+
     private static void Check(bool ok)
     {
         if (!ok) throw new Win32Exception(Marshal.GetLastWin32Error());

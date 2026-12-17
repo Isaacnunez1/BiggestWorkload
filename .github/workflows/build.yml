@@ -119,6 +119,17 @@ jobs:
           if (-not (Test-Path $out)) { throw 'The Guardian check wrote nothing.' }
           Get-Content $out
 
+      - name: Lighter Windows on the real Windows (each switch off, then undone)
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'lighter.txt'
+          $p = Start-Process publish/Noctera.exe -ArgumentList "--lighter-check --result `"$out`"" -PassThru
+          if (-not $p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force; throw 'The Lighter Windows check took too long.' }
+          if (-not (Test-Path $out)) { throw 'The Lighter Windows check wrote nothing.' }
+          Get-Content $out
+          if ($p.ExitCode -ne 0) { throw 'A Lighter Windows switch did not turn off, or did not come back exactly (see above).' }
+
       - name: Smoke test and screenshots (demo mode, changes nothing)
         shell: pwsh
         timeout-minutes: 10
