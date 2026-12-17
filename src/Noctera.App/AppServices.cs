@@ -18,6 +18,7 @@ public sealed class AppServices
     public required DoctorEngine Doctor { get; init; }
     public required FixRunner Fixes { get; init; }
     public required Noctera.Core.Quiet.QuietWindows Quiet { get; init; }
+    public required Noctera.Core.Quiet.LighterWindows Lighter { get; init; }
     public required RestorePointStore Store { get; init; }
     public required ICleaner Cleaner { get; init; }
     public required IRecycleBin RecycleBin { get; init; }
@@ -51,6 +52,7 @@ public sealed class AppServices
             var demoRegistry = new Noctera.Core.Quiet.MemoryRegistry();
             demoRegistry.Protected.Add("TaskbarDa"); // shows how a refused switch looks
             var demoQuiet = new Noctera.Core.Quiet.QuietWindows(demoRegistry);
+            var demoLighter = new Noctera.Core.Quiet.LighterWindows(demoRegistry, new Noctera.Core.Quiet.MemoryEffects());
             var sampleStartup = new SampleStartupApps();
             var demoGames = new GameSettingsService(demo: true, Path.Combine(folder, "Games"));
             var demoNetwork = new DemoNetworkProbe();
@@ -60,8 +62,9 @@ public sealed class AppServices
                 Scanner = new SampleScanner(),
                 Doctor = doctor,
                 Store = store,
-                Fixes = new FixRunner([new DemoFix("set-refresh-rate", "Display refresh rate"), new StartupAppFix(sampleStartup), new GameSettingsService.Undo(demoGames), new Noctera.Core.Quiet.QuietWindowsFix(demoQuiet), new WifiPowerFix(demoNetwork), new RobloxBoostService.Undo(demoGames.Boost)], store),
+                Fixes = new FixRunner([new DemoFix("set-refresh-rate", "Display refresh rate"), new StartupAppFix(sampleStartup), new GameSettingsService.Undo(demoGames), new Noctera.Core.Quiet.QuietWindowsFix(demoQuiet), new Noctera.Core.Quiet.LighterWindowsFix(demoLighter), new WifiPowerFix(demoNetwork), new RobloxBoostService.Undo(demoGames.Boost)], store),
                 Quiet = demoQuiet,
+                Lighter = demoLighter,
                 Games = demoGames,
                 Drivers = new DemoDriverUpdates(),
                 Nvidia = new DemoNvidiaDrivers(),
@@ -84,7 +87,9 @@ public sealed class AppServices
         }
 
         var realStore = new RestorePointStore(RestorePointStore.DefaultFolder);
-        var quiet = new Noctera.Core.Quiet.QuietWindows(new WindowsUserRegistry());
+        var userRegistry = new WindowsUserRegistry();
+        var quiet = new Noctera.Core.Quiet.QuietWindows(userRegistry);
+        var lighter = new Noctera.Core.Quiet.LighterWindows(userRegistry, new WindowsVisualEffects());
         var snapshots = new SnapshotService(new SnapshotSettingsStore(SnapshotSettingsStore.DefaultFile), demo: false, "");
         var startup = new WindowsStartupApps();
         var games = new GameSettingsService(demo: false, "");
@@ -94,8 +99,9 @@ public sealed class AppServices
             Scanner = new WmiHardwareScanner(),
             Doctor = doctor,
             Store = realStore,
-            Fixes = new FixRunner([new RefreshRateFix(), new StartupAppFix(startup), new GameSettingsService.Undo(games), new Noctera.Core.Quiet.QuietWindowsFix(quiet), new WifiPowerFix(network), new RobloxBoostService.Undo(games.Boost)], realStore),
+            Fixes = new FixRunner([new RefreshRateFix(), new StartupAppFix(startup), new GameSettingsService.Undo(games), new Noctera.Core.Quiet.QuietWindowsFix(quiet), new Noctera.Core.Quiet.LighterWindowsFix(lighter), new WifiPowerFix(network), new RobloxBoostService.Undo(games.Boost)], realStore),
             Quiet = quiet,
+            Lighter = lighter,
             Games = games,
             Drivers = new WindowsDriverUpdates(),
             Nvidia = new WindowsNvidiaDrivers(),

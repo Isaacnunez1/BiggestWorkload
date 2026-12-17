@@ -149,7 +149,7 @@ function Go-Home($root) {
 
 # The PC tools sit in each world's Tune-up, under Refine, Health and History. Clean up is the Studio's, Quiet Windows the Arena's.
 $Tools = @{
-    'Checkup' = @('Refine', ''); 'Fixes' = @('Refine', ''); 'Clean up' = @('Refine', 'Creative'); 'Start-up apps' = @('Refine', ''); 'Quiet Windows' = @('Refine', 'Gaming');
+    'Checkup' = @('Refine', ''); 'Fixes' = @('Refine', ''); 'Clean up' = @('Refine', 'Creative'); 'Start-up apps' = @('Refine', ''); 'Quiet Windows' = @('Refine', 'Gaming'); 'Lighter Windows' = @('Refine', '');
     'Drivers' = @('Health', ''); 'App updates' = @('Health', ''); 'Crashes' = @('Health', ''); 'Guardian' = @('Health', ''); 'Heat check' = @('Health', ''); 'Before and after' = @('History', ''); 'Undo changes' = @('History', '')
 }
 function Go-Tool($root, [string] $name) {
@@ -640,6 +640,26 @@ Start-Sleep -Seconds 1
 Save-Shot $p 'quiet-windows'
 Toggle-Box $root 'Turn off Ads and suggestions in Start'
 Start-Sleep -Milliseconds 500
+
+# Lighter Windows (demo registry and effects), in both worlds' Tune-up: one switch on and off, then everything.
+Switch-To $root 'Creative'
+Go-Tool $root 'Lighter Windows'
+Start-Sleep -Seconds 1
+Expect-Text $root 'Every look below is on, as Windows comes.'
+Save-Shot $p 'lighter-windows-before'
+Toggle-Box $root 'Turn off See-through glass'
+Start-Sleep -Milliseconds 500
+Expect-Text $root '1 of 7 looks turned off.'
+Toggle-Box $root 'Turn off See-through glass'
+Start-Sleep -Milliseconds 500
+Expect-Text $root 'Every look below is on, as Windows comes.'
+Switch-To $root 'Gaming'
+Go-Tool $root 'Lighter Windows'
+Start-Sleep -Seconds 1
+Click-Button $root 'Make it lighter'
+Start-Sleep -Seconds 1
+Expect-Text $root 'Windows is as light as it gets. Every look below is off.'
+Save-Shot $p 'lighter-windows'
 
 # FPS overlay: off until turned on; turning it on shows a short preview in the chosen corner.
 Go $root 'Play' 'Game reports'

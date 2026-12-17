@@ -1,0 +1,83 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using Noctera.Core.Quiet;
+
+namespace Noctera.App.Platform;
+
+/// <summary>
+/// Windows' visual effects for the current user, through SystemParametersInfo: the same switches as
+/// Performance Options › Visual effects. Changes are saved to the user's profile and show straight away.
+/// </summary>
+internal sealed class WindowsVisualEffects : IVisualEffects
+{
+    private const uint SPIF_UPDATEINIFILE = 0x01, SPIF_SENDCHANGE = 0x02;
+    private const uint SPI_GETANIMATION = 0x0048, SPI_SETANIMATION = 0x0049;
+    private const uint SPI_GETDRAGFULLWINDOWS = 0x0026, SPI_SETDRAGFULLWINDOWS = 0x0025;
+
+    // The effects that are a plain on/off: the "set" code is always the "get" code plus one.
+    private static readonly Dictionary<Effect, uint> Simple = new()
+    {
+        [Effect.ControlAnimation] = 0x1042,  // SPI_GETCLIENTAREAANIMATION
+        [Effect.MenuAnimation] = 0x1002,     // SPI_GETMENUANIMATION
+        [Effect.MenuFade] = 0x1012,          // SPI_GETMENUFADE
+        [Effect.ComboBoxAnimation] = 0x1004, // SPI_GETCOMBOBOXANIMATION
+        [Effect.SmoothScrolling] = 0x1006,   // SPI_GETLISTBOXSMOOTHSCROLLING
+        [Effect.TooltipAnimation] = 0x1016,  // SPI_GETTOOLTIPANIMATION
+        [Effect.SelectionFade] = 0x1014,     // SPI_GETSELECTIONFADE
+        [Effect.CursorShadow] = 0x101A,      // SPI_GETCURSORSHADOW
+        [Effect.DropShadow] = 0x1024,        // SPI_GETDROPSHADOW
+    };
+
+    public bool Get(Effect effect)
+    {
+        if (effect == Effect.MinMaxAnimation)
+        {
+            var info = new AnimationInfo { cbSize = (uint)Marshal.SizeOf<AnimationInfo>() };
+            Check(SystemParametersInfo(SPI_GETANIMATION, info.cbSize, ref info, 0));
+            return info.iMinAnimate != 0;
+        }
+        var get = effect == Effect.FullWindowDrag ? SPI_GETDRAGFULLWINDOWS : Simple[effect];
+        int on = 0;
+        Check(SystemParametersInfo(get, 0, ref on, 0));
+        return on != 0;
+    }
+
+    public void Set(Effect effect, bool on)
+    {
+        const uint save = SPIF_UPDATEINIFILE | SPIF_SENDCHANGE;
+        if (effect == Effect.MinMaxAnimation)
+        {
+            var info = new AnimationInfo { cbSize = (uint)Marshal.SizeOf<AnimationInfo>(), iMinAnimate = on ? 1 : 0 };
+            Check(SystemParametersInfo(SPI_SETANIMATION, info.cbSize, ref info, save));
+        }
+        else if (effect == Effect.FullWindowDrag)
+            Check(SystemParametersInfo(SPI_SETDRAGFULLWINDOWS, on ? 1u : 0u, IntPtr.Zero, save));
+        else
+            Check(SystemParametersInfo(Simple[effect] + 1, 0, on ? 1 : 0, save));
+    }
+
+    private static void Check(bool ok)
+    {
+        if (!ok) throw new Win32Exception(Marshal.GetLastWin32Error());
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AnimationInfo
+    {
+        public uint cbSize;
+        public int iMinAnimate;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SystemParametersInfo(uint action, uint param, ref int value, uint winIni);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SystemParametersInfo(uint action, uint param, ref AnimationInfo value, uint winIni);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SystemParametersInfo(uint action, uint param, IntPtr value, uint winIni);
+
+    // The "set" calls for plain on/off effects pass the new value itself, not a pointer to it.
+    private static bool SystemParametersInfo(uint action, uint param, int value, uint winIni) =>
+        SystemParametersInfo(action, param, (IntPtr)value, winIni);
+}

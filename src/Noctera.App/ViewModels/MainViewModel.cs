@@ -35,6 +35,7 @@ public sealed class MainViewModel : ObservableObject
         Snapshots = new SnapshotsViewModel(services.Snapshots, services.IsDemo);
         StartupApps = new StartupAppsViewModel(services);
         Quiet = new QuietWindowsViewModel(services);
+        Lighter = new LighterWindowsViewModel(services);
         Checkup = new CheckupViewModel(services, Overview, StartupApps, Quiet)
         {
             Graded = r =>
@@ -96,7 +97,7 @@ public sealed class MainViewModel : ObservableObject
         // The Arena's Tune-up: what makes games run better. Shared drives is switched off for now; its page stays in the code.
         Add("arena-tune", new SectionPage("arena-tune",
         [
-            Tab("a-tune", "Refine", Sub(Side.Gaming, ("checkup", "Checkup", Checkup), ("doctor", "Fixes", doctor), ("startup", "Start-up apps", StartupApps), ("quiet", "Quiet Windows", Quiet))),
+            Tab("a-tune", "Refine", Sub(Side.Gaming, ("checkup", "Checkup", Checkup), ("doctor", "Fixes", doctor), ("startup", "Start-up apps", StartupApps), ("quiet", "Quiet Windows", Quiet), ("lighter", "Lighter Windows", Lighter))),
             Tab("a-health", "Health", Sub(Side.Gaming, ("guardian", "Guardian", Guardian), ("drivers", "Drivers", Drivers), ("apps", "App updates", AppUpdates), ("crashes", "Crashes", Crashes), ("heat", "Heat check", Heat))),
             Tab("a-history", "History", Sub(Side.Gaming, ("proof", "Before and after", Proof), ("restore", "Undo changes", RestorePoints))),
         ]));
@@ -113,7 +114,7 @@ public sealed class MainViewModel : ObservableObject
         // The Studio's Tune-up: room on the drives and a calm PC for long renders.
         Add("studio-tune", new SectionPage("studio-tune",
         [
-            Tab("s-tune", "Refine", Sub(Side.Creative, ("checkup", "Checkup", Checkup), ("doctor", "Fixes", doctor), ("cleanup", "Clean up", Cleanup), ("startup", "Start-up apps", StartupApps))),
+            Tab("s-tune", "Refine", Sub(Side.Creative, ("checkup", "Checkup", Checkup), ("doctor", "Fixes", doctor), ("cleanup", "Clean up", Cleanup), ("startup", "Start-up apps", StartupApps), ("lighter", "Lighter Windows", Lighter))),
             Tab("s-health", "Health", Sub(Side.Creative, ("guardian", "Guardian", Guardian), ("drivers", "Drivers", Drivers), ("apps", "App updates", AppUpdates), ("crashes", "Crashes", Crashes), ("heat", "Heat check", Heat))),
             Tab("s-history", "History", Sub(Side.Creative, ("proof", "Before and after", Proof), ("restore", "Undo changes", RestorePoints))),
         ]));
@@ -219,6 +220,8 @@ public sealed class MainViewModel : ObservableObject
     public SnapshotsViewModel Snapshots { get; }
     public StartupAppsViewModel StartupApps { get; }
     public QuietWindowsViewModel Quiet { get; }
+    /// <summary>Lighter Windows, in both worlds' Tune-up.</summary>
+    public LighterWindowsViewModel Lighter { get; }
     public CheckupViewModel Checkup { get; }
     /// <summary>"What Afina did for you", on both homes.</summary>
     public AfinaTotalsViewModel Totals { get; }
@@ -379,6 +382,7 @@ public sealed class MainViewModel : ObservableObject
         if (shown is SnapshotsViewModel sn) sn.Open();
         if (shown is StartupAppsViewModel st) st.Open();
         if (shown is QuietWindowsViewModel qw) qw.Open();
+        if (shown is LighterWindowsViewModel lw) lw.Open();
         if (shown is DriversViewModel dv) dv.Open();
         if (shown is AppUpdatesViewModel au) au.Open();
         if (shown is CrashesViewModel cr) cr.Open();
