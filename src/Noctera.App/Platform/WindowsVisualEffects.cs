@@ -57,8 +57,8 @@ internal sealed class WindowsVisualEffects : IVisualEffects
     }
 
     /// <summary>
-    /// CI: "--lighter-check --result file" turns every Lighter Windows switch off on the real (throwaway) Windows,
-    /// checks Windows reports it off, undoes it, and checks everything is back exactly as before.
+    /// CI: "--lighter-check --result file" turns every Lighter Windows look on, then off with its switch, on the real
+    /// (throwaway) Windows, checks Windows reports it off, undoes it, and checks everything is back exactly as before.
     /// </summary>
     public static int RunCheck(string[] args)
     {
@@ -73,6 +73,10 @@ internal sealed class WindowsVisualEffects : IVisualEffects
             lines.Add("effects before: " + string.Join(", ", Enum.GetValues<Effect>().Select(e => $"{e}={effects.Get(e)}")));
             foreach (var t in LightCatalog.All)
             {
+                // CI's Windows Server comes with most effects off, so each look is turned on first:
+                // that way turning it off, and back on, is a real change in both directions.
+                lighter.Reset(t);
+                var onFirst = !lighter.IsLight(t) && t.Effects.All(effects.Get);
                 var before = Enum.GetValues<Effect>().ToDictionary(e => e, effects.Get);
                 var regBefore = t.Values.Select(v => registry.Read(v.Key, v.Name)).ToList();
                 var point = lighter.Apply(t);
@@ -80,8 +84,8 @@ internal sealed class WindowsVisualEffects : IVisualEffects
                 lighter.Undo(point);
                 var back = Enum.GetValues<Effect>().All(e => effects.Get(e) == before[e])
                            && t.Values.Select(v => registry.Read(v.Key, v.Name)).SequenceEqual(regBefore);
-                lines.Add($"{t.Id}: off={light} restored={back}");
-                failed |= !light || !back;
+                lines.Add($"{t.Id}: on first={onFirst} off={light} restored={back}");
+                failed |= !onFirst || !light || !back;
             }
         }
         catch (Exception e)
