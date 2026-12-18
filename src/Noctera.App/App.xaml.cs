@@ -366,7 +366,7 @@ public partial class App : Application
     }
 
     private void ShowGrade(string? grade) =>
-        _tray?.SetText(grade is null ? "Afina by Noctera" : $"Afina by Noctera · {Translator.T("Grade")} {grade}");
+        _tray?.SetText(grade is null ? "Afina" : $"Afina · {Translator.T("Grade")} {grade}");
 
     private void ShowCard(Noctera.Core.Recap.SessionCard card, (string Label, Action Run)? action = null) =>
         Views.SessionCardWindow.Show(card, () => { ShowWindow(); _main?.Navigate(card.Link); }, action);
@@ -458,7 +458,7 @@ public partial class App : Application
     {
         MessageBox.Show(
             Translator.T("Something went wrong, and Noctera stopped what it was doing. Nothing was changed without a restore point.") + "\n\n" + e.Exception.Message,
-            "Afina by Noctera", MessageBoxButton.OK, MessageBoxImage.Warning);
+            "Afina", MessageBoxButton.OK, MessageBoxImage.Warning);
         e.Handled = true;
     }
 }

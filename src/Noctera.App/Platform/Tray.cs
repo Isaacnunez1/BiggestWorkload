@@ -31,7 +31,7 @@ internal sealed class Tray : IDisposable
         _icon = new Forms.NotifyIcon
         {
             Icon = new System.Drawing.Icon(stream, Forms.SystemInformation.SmallIconSize),
-            Text = "Afina by Noctera",
+            Text = "Afina",
             ContextMenuStrip = menu,
             Visible = true,
         };
@@ -49,7 +49,7 @@ internal sealed class Tray : IDisposable
         _icon.ShowBalloonTip(5000, Translator.T(title), Translator.T(text), Forms.ToolTipIcon.None);
     }
 
-    /// <summary>The words over the icon, such as "Afina by Noctera · Grade B". At most 63 characters.</summary>
+    /// <summary>The words over the icon, such as "Afina · Grade B". At most 63 characters.</summary>
     public void SetText(string text) => _icon.Text = text.Length > 63 ? text[..63] : text;
 
     public void Dispose()

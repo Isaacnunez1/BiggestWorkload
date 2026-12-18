@@ -24,7 +24,7 @@ public sealed class SessionCardWindow : Window
     /// <param name="action">An optional button, such as "PUT BACK", with what it does.</param>
     public SessionCardWindow(SessionCard card, Action open, (string Label, Action Run)? action = null, int seconds = 14)
     {
-        Title = "Afina by Noctera";
+        Title = "Afina";
         Width = 380;
         SizeToContent = SizeToContent.Height;
         WindowStyle = WindowStyle.None;

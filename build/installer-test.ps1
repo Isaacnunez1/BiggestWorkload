@@ -21,7 +21,7 @@ $p = Start-Process $Setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NO
 if (-not $p.WaitForExit(180000)) { throw "Setup did not finish within 3 minutes." }
 if ($p.ExitCode -ne 0) { throw "Setup failed with code $($p.ExitCode)." }
 if (-not (Test-Path $exe)) { throw "Noctera.exe was not installed to $dir." }
-if (-not (Test-Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Afina by Noctera.lnk'))) { throw "No Start menu shortcut." }
+if (-not (Test-Path (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Afina.lnk'))) { throw "No Start menu shortcut." }
 $entry = (Get-ItemProperty $run -Name Noctera -ErrorAction SilentlyContinue).Noctera
 if ($entry -ne "`"$exe`" --background") { throw "Start-with-Windows entry is wrong: '$entry'." }
 if (-not (Test-Path (Join-Path $dir 'PresentMon.exe'))) { throw "PresentMon.exe (frame rates) was not installed." }

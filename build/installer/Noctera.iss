@@ -12,9 +12,9 @@
 
 [Setup]
 AppId={{6F1C2A57-3B0E-4E36-9C7A-5D2B8E41A9C3}
-AppName=Afina by Noctera
+AppName=Afina
 AppVersion={#AppVersion}
-AppVerName=Afina by Noctera {#AppVersion}
+AppVerName=Afina {#AppVersion}
 AppPublisher=Noctera
 AppPublisherURL=https://noctera.net/
 AppUpdatesURL=https://noctera.net/
@@ -26,9 +26,9 @@ DefaultDirName={autopf}\Noctera
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
-DefaultGroupName=Afina by Noctera
+DefaultGroupName=Afina
 UninstallDisplayIcon={app}\Noctera.exe
-UninstallDisplayName=Afina by Noctera
+UninstallDisplayName=Afina
 OutputDir=..\..\installer-out
 OutputBaseFilename=Noctera-Setup-{#AppVersion}
 SetupIconFile=..\..\src\Noctera.App\Assets\Noctera.ico
@@ -62,13 +62,15 @@ Source: "{#SourceDir}\PresentMon.exe"; DestDir: "{app}"; Flags: ignoreversion sk
 Source: "{#SourceDir}\PresentMon-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 
 [Icons]
-Name: "{userprograms}\Afina by Noctera"; Filename: "{app}\Noctera.exe"
-Name: "{userdesktop}\Afina by Noctera"; Filename: "{app}\Noctera.exe"; Tasks: desktopicon
+Name: "{userprograms}\Afina"; Filename: "{app}\Noctera.exe"
+Name: "{userdesktop}\Afina"; Filename: "{app}\Noctera.exe"; Tasks: desktopicon
 
 [InstallDelete]
-; Shortcuts from before the app was named Afina by Noctera.
+; Shortcuts from before the app was named Afina: first "Noctera", then "Afina by Noctera".
 Type: files; Name: "{userprograms}\Noctera.lnk"
 Type: files; Name: "{userdesktop}\Noctera.lnk"
+Type: files; Name: "{userprograms}\Afina by Noctera.lnk"
+Type: files; Name: "{userdesktop}\Afina by Noctera.lnk"
 
 [Registry]
 ; The same entry the Settings page turns on and off. Removed on uninstall.
