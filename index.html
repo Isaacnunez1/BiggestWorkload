@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noctera · Afina and QoreBit</title>
+<meta name="description" content="Noctera makes calm, honest Windows apps. Afina tunes your PC for games and creative work, with a restore point before every change. QoreBit gives you a team of AIs from Claude, ChatGPT, Gemini, Grok and Meta's Muse, with a manager who hands out the work.">
+<meta property="og:title" content="Noctera · Fine tools: Afina and QoreBit">
+<meta property="og:description" content="Afina refines your PC. QoreBit gives you a team of AIs. Both free, both by Noctera.">
+<meta property="og:image" content="https://noctera.net/assets/og.jpg">
+<meta property="og:url" content="https://noctera.net/">
+<link rel="canonical" href="https://noctera.net/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#070708">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preload" href="assets/fonts/CormorantGaramond-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/Inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Cormorant"; src: url(assets/fonts/CormorantGaramond-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Cormorant"; src: url(assets/fonts/CormorantGaramond-400-Italic.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Cormorant"; src: url(assets/fonts/CormorantGaramond-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Cormorant"; src: url(assets/fonts/CormorantGaramond-500-Italic.woff2) format("woff2"); font-weight: 500; font-style: italic; font-display: swap; }
+@font-face { font-family: "Inter"; src: url(assets/fonts/Inter-300.woff2) format("woff2"); font-weight: 300; font-display: swap; }
+@font-face { font-family: "Inter"; src: url(assets/fonts/Inter-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Inter"; src: url(assets/fonts/Inter-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Inter"; src: url(assets/fonts/Inter-600.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+
+:root {
+  --ink: #070708;
+  --panel: rgba(16, 16, 18, 0.72);
+  --gold: #C8B48A;
+  --gold-light: #E6D6B3;
+  --bright: #F2EEE6;
+  --body: #B9B4AA;
+  --muted: #858077;
+  --hair: rgba(200, 180, 138, 0.16);
+  --hair-strong: rgba(200, 180, 138, 0.34);
+  --serif: "Cormorant", "Cormorant Garamond", Georgia, serif;
+  --sans: "Inter", "Segoe UI", system-ui, sans-serif;
+  --wrap: 1180px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--ink); color: var(--body);
+  font: 300 17px/1.65 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -2;
+  background: url(assets/marble.jpg) center / cover no-repeat;
+  opacity: 0.85;
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(200, 180, 138, 0.07), transparent 70%),
+    linear-gradient(180deg, rgba(7, 7, 8, 0.25) 0%, rgba(7, 7, 8, 0.75) 60%, rgba(7, 7, 8, 0.92) 100%);
+}
+a { color: inherit; text-decoration: none; }
+img { display: block; max-width: 100%; height: auto; }
+.wrap { width: min(var(--wrap), calc(100% - 48px)); margin: 0 auto; }
+
+/* Type */
+.eyebrow { font: 600 11px/1 var(--sans); letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold); }
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; color: var(--bright); margin: 0; letter-spacing: -0.005em; }
+h1 { font-size: clamp(56px, 9vw, 112px); line-height: 0.98; }
+h2 { font-size: clamp(40px, 5.4vw, 64px); line-height: 1.04; }
+h3 { font-size: 27px; line-height: 1.15; font-weight: 500; }
+em, .accent { font-style: italic; color: var(--gold-light); }
+p { margin: 0; }
+.lead { font-size: clamp(17px, 1.6vw, 20px); color: var(--body); max-width: 640px; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 12px; height: 54px; padding: 0 30px;
+  font: 600 12px/1 var(--sans); letter-spacing: 0.16em; text-transform: uppercase;
+  border-radius: 2px; transition: background .25s, box-shadow .25s, border-color .25s, color .25s, transform .25s;
+  cursor: pointer;
+}
+.btn-gold { background: var(--gold); color: #141210; box-shadow: 0 0 0 rgba(200, 180, 138, 0); }
+.btn-gold:hover { background: var(--gold-light); box-shadow: 0 10px 40px -8px rgba(230, 214, 179, 0.45); transform: translateY(-1px); }
+.btn-line { border: 1px solid var(--hair-strong); color: var(--bright); }
+.btn-line:hover { border-color: var(--gold); color: var(--gold-light); box-shadow: 0 0 24px -6px rgba(200, 180, 138, 0.35); }
+.btn svg { width: 16px; height: 16px; }
+
+/* Header */
+header {
+  position: sticky; top: 0; z-index: 10;
+  background: linear-gradient(180deg, rgba(7, 7, 8, 0.88), rgba(7, 7, 8, 0.6));
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--hair);
+}
+.nav { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand svg { width: 28px; height: 28px; }
+.brand span { font: 500 19px/1 var(--serif); letter-spacing: 0.42em; color: var(--bright); padding-left: 2px; }
+.links { display: flex; align-items: center; gap: 34px; }
+.links a.l { font: 500 13px/1 var(--sans); color: var(--body); transition: color .2s; }
+.links a.l:hover { color: var(--gold-light); }
+.lang { display: flex; border: 1px solid var(--hair-strong); border-radius: 2px; overflow: hidden; }
+.lang button {
+  background: none; border: 0; color: var(--muted); font: 600 11px/1 var(--sans); letter-spacing: 0.14em;
+  padding: 9px 12px; cursor: pointer; transition: color .2s, background .2s;
+}
+.lang button[aria-pressed="true"] { color: #141210; background: var(--gold); }
+.lang button:not([aria-pressed="true"]):hover { color: var(--gold-light); }
+.nav .btn { height: 40px; padding: 0 18px; font-size: 11px; }
+
+/* Hero */
+.hero { padding: 108px 0 40px; text-align: center; }
+.hero .eyebrow { display: inline-block; margin-bottom: 30px; }
+.hero h1 { margin-bottom: 30px; }
+.hero .lead { margin: 0 auto 44px; }
+.cta { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+.meta { margin-top: 22px; font-size: 13px; color: var(--muted); letter-spacing: 0.02em; }
+.meta b { color: var(--body); font-weight: 500; }
+
+/* Framed screenshots: a double gold hairline, like the Hallmark */
+.frame {
+  position: relative; padding: 10px; border: 1px solid var(--hair-strong); border-radius: 3px;
+  background: rgba(10, 10, 11, 0.6);
+  box-shadow: 0 60px 120px -40px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 90px -30px rgba(200, 180, 138, 0.18);
+}
+.frame::before { content: ""; position: absolute; inset: 4px; border: 1px solid var(--hair); border-radius: 2px; pointer-events: none; }
+.frame img { border-radius: 1px; width: 100%; }
+.hero-shot { margin: 84px auto 0; max-width: 1060px; }
+
+/* Principles */
+.principles { margin: 110px 0 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+.principles .wrap { display: grid; grid-template-columns: repeat(4, 1fr); }
+.principle { padding: 34px 26px; display: flex; gap: 16px; align-items: flex-start; }
+.principle + .principle { border-left: 1px solid var(--hair); }
+.principle svg { flex: none; width: 22px; height: 22px; margin-top: 2px; }
+.principle b { display: block; font: 500 15px/1.35 var(--sans); color: var(--bright); margin-bottom: 4px; }
+.principle span { display: block; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+
+/* Sections */
+section.block { padding: 140px 0 0; }
+.head { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: end; margin-bottom: 64px; }
+.head .eyebrow { margin-bottom: 22px; display: block; }
+
+/* Features */
+.features { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--hair); border-left: 1px solid var(--hair); }
+.feature {
+  padding: 40px 36px 44px; border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair);
+  background: linear-gradient(180deg, rgba(16, 16, 18, 0.55), rgba(10, 10, 11, 0.35));
+  transition: background .3s;
+}
+.feature:hover { background: linear-gradient(180deg, rgba(200, 180, 138, 0.06), rgba(10, 10, 11, 0.35)); }
+.num { font: italic 400 22px/1 var(--serif); color: var(--gold); display: block; margin-bottom: 26px; }
+.feature h3 { margin-bottom: 14px; }
+.feature p { font-size: 15px; line-height: 1.65; }
+.tag { display: inline-block; margin-left: 8px; font: 600 9.5px/1 var(--sans); letter-spacing: .16em; color: var(--gold); border: 1px solid var(--hair-strong); padding: 4px 7px 3px; border-radius: 2px; vertical-align: 5px; }
+
+/* Gallery */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px 30px; justify-content: center; margin-bottom: 40px; border-bottom: 1px solid var(--hair); }
+.tabs button {
+  background: none; border: 0; padding: 14px 2px 16px; margin-bottom: -1px; cursor: pointer;
+  font: 500 14px/1 var(--sans); color: var(--muted); border-bottom: 1px solid transparent; transition: color .2s, border-color .2s;
+}
+.tabs button:hover { color: var(--bright); }
+.tabs button[aria-selected="true"] { color: var(--gold-light); border-bottom-color: var(--gold); }
+.gallery { max-width: 1000px; margin: 0 auto; }
+.gallery .frame img { aspect-ratio: 1080 / 788; object-fit: cover; transition: opacity .35s; }
+.caption { text-align: center; margin-top: 30px; color: var(--body); font: italic 400 23px/1.4 var(--serif); }
+
+/* Hallmark */
+.worlds { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+.world h3 { margin: 26px 0 10px; }
+.world p { max-width: 34em; }
+.card-row { display: grid; grid-template-columns: 5fr 7fr; gap: 72px; align-items: center; }
+.card-row .lead { margin: 26px 0 34px; }
+.card-row ul { list-style: none; margin: 0 0 40px; padding: 0; }
+.card-row li { padding: 14px 0; border-top: 1px solid var(--hair); font-size: 15px; display: flex; gap: 14px; }
+.card-row li:last-child { border-bottom: 1px solid var(--hair); }
+.card-row li b { font: italic 400 19px/1.2 var(--serif); color: var(--gold); min-width: 26px; }
+.card-stack { position: relative; padding: 0 0 70px 0; }
+.card-stack .back {
+  position: absolute; width: 78%; right: -4%; bottom: 0; border-radius: 3px; opacity: .55;
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.95); transition: opacity .5s, transform .6s cubic-bezier(.2, .7, .2, 1);
+}
+.card-stack:hover .back { opacity: .9; transform: translateY(12px); }
+.card-stack .card-img { position: relative; width: 88%; }
+.card-img { transform: perspective(1600px) rotateY(-7deg) rotateX(2deg); transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.card-img:hover { transform: perspective(1600px) rotateY(0) rotateX(0); }
+.card-img img { box-shadow: 0 50px 100px -30px rgba(0, 0, 0, 0.95), 0 0 80px -20px rgba(200, 180, 138, 0.22); border-radius: 3px; }
+
+/* Install */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--hair); background: var(--panel); }
+.step { padding: 44px 38px 48px; }
+.step + .step { border-left: 1px solid var(--hair); }
+.step .n { font: 400 64px/1 var(--serif); color: var(--gold); display: block; margin-bottom: 22px; }
+.step h3 { margin-bottom: 12px; }
+.step p { font-size: 15px; }
+.smartscreen {
+  margin-top: 22px; padding: 16px 18px; border: 1px solid var(--hair); background: rgba(7, 7, 8, 0.55);
+  font-size: 13px; line-height: 1.55; color: var(--muted);
+}
+.smartscreen strong { display: block; color: var(--bright); font-weight: 500; margin-bottom: 6px; font-size: 13.5px; }
+.smartscreen .k { color: var(--gold-light); font-weight: 500; }
+
+/* FAQ */
+.faq { max-width: 860px; margin: 0 auto; border-top: 1px solid var(--hair); }
+.faq details { border-bottom: 1px solid var(--hair); }
+.faq summary {
+  list-style: none; cursor: pointer; padding: 28px 44px 28px 0; position: relative;
+  font: 400 26px/1.25 var(--serif); color: var(--bright); transition: color .2s;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary:hover { color: var(--gold-light); }
+.faq summary::after {
+  content: ""; position: absolute; right: 6px; top: 50%; width: 11px; height: 11px; margin-top: -8px;
+  border-right: 1px solid var(--gold); border-bottom: 1px solid var(--gold); transform: rotate(45deg); transition: transform .3s, margin .3s;
+}
+.faq details[open] summary::after { transform: rotate(-135deg); margin-top: -2px; }
+.faq details p { padding: 0 60px 30px 0; font-size: 15.5px; }
+
+/* Closing */
+.closing { padding: 160px 0 150px; text-align: center; }
+.closing h2 { font-size: clamp(46px, 6.5vw, 84px); margin: 26px 0 44px; }
+
+footer { border-top: 1px solid var(--hair); padding: 40px 0 48px; font-size: 13px; color: var(--muted); }
+footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; }
+footer nav { display: flex; gap: 28px; }
+footer a:hover { color: var(--gold-light); }
+
+/* The collection: one card per app, side by side */
+.collection { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 84px; text-align: left; }
+.app-card {
+  position: relative; display: flex; flex-direction: column; padding: 14px 14px 40px;
+  border: 1px solid var(--hair-strong); border-radius: 3px;
+  background: linear-gradient(180deg, rgba(16, 16, 18, 0.78), rgba(10, 10, 11, 0.55));
+  box-shadow: 0 60px 120px -50px rgba(0, 0, 0, 0.95), 0 0 90px -40px rgba(200, 180, 138, 0.16);
+  transition: border-color .3s, transform .4s cubic-bezier(.2, .7, .2, 1), box-shadow .4s;
+}
+.app-card::before { content: ""; position: absolute; inset: 4px; border: 1px solid var(--hair); border-radius: 2px; pointer-events: none; }
+.app-card:hover { border-color: var(--gold); transform: translateY(-3px); box-shadow: 0 70px 130px -50px rgba(0, 0, 0, 0.95), 0 0 110px -30px rgba(200, 180, 138, 0.28); }
+.app-card .shot { border: 1px solid var(--hair); border-radius: 2px; overflow: hidden; aspect-ratio: 16 / 10; background: #0b0b0c; }
+.app-card .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top left; transition: transform 1.2s cubic-bezier(.2, .7, .2, 1); }
+.app-card:hover .shot img { transform: scale(1.03); }
+.app-card .body { padding: 34px 26px 0; display: flex; flex-direction: column; flex: 1; }
+.app-card .top { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.app-card .top .num { margin: 0; }
+.app-card .top img, .app-card .top svg { width: 40px; height: 40px; }
+.app-name { font: 400 clamp(44px, 4.6vw, 60px)/1 var(--serif); color: var(--bright); margin: 0; }
+.by { font: italic 400 20px/1 var(--serif); color: var(--gold); margin-left: 10px; letter-spacing: 0.01em; }
+.app-card .tagline { font: italic 400 25px/1.3 var(--serif); color: var(--gold-light); margin: 16px 0 14px; }
+.app-card p.d { font-size: 15.5px; margin-bottom: 30px; }
+.app-card .cta { justify-content: flex-start; margin-top: auto; }
+.app-card .eyebrow { display: block; margin-bottom: 14px; }
+
+/* Each app's own chapter */
+.chapter { padding: 170px 0 0; text-align: center; position: relative; }
+.chapter::before {
+  content: ""; position: absolute; top: 80px; left: 50%; width: min(520px, 70%); height: 1px; transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, var(--hair-strong), transparent);
+}
+.chapter .roman { font: italic 400 26px/1 var(--serif); color: var(--gold); display: block; margin-bottom: 26px; }
+.chapter .mark { width: 64px; height: 64px; margin: 0 auto 26px; display: block; }
+.chapter h2.app { font-size: clamp(76px, 11vw, 140px); line-height: .95; }
+.chapter h2.app .by { font-size: clamp(26px, 2.6vw, 34px); margin-left: 14px; vertical-align: 0.35em; }
+.chapter .tagline { font: italic 400 clamp(30px, 3.6vw, 44px)/1.2 var(--serif); color: var(--gold-light); margin: 24px 0 26px; }
+.chapter .lead { margin: 0 auto 40px; }
+
+/* The team */
+.team { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--hair); border-left: 1px solid var(--hair); }
+.team.more { grid-template-columns: repeat(4, 1fr); }
+.member {
+  padding: 32px 22px 30px; text-align: center; border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair);
+  background: linear-gradient(180deg, rgba(16, 16, 18, 0.55), rgba(10, 10, 11, 0.35)); transition: background .3s;
+}
+.member:hover { background: linear-gradient(180deg, rgba(200, 180, 138, 0.06), rgba(10, 10, 11, 0.35)); }
+.member img { width: 84px; height: 84px; margin: 0 auto 16px; transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+.member:hover img { transform: translateY(-4px) rotate(-3deg); }
+.member b { display: block; font: 500 24px/1.1 var(--serif); color: var(--bright); }
+.member .role { display: block; font: 600 10px/1.6 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--gold); margin: 9px 0 12px; }
+.member .role i { font-style: normal; color: var(--muted); }
+.member span.p { display: block; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.member.lead-m { grid-column: span 1; background: linear-gradient(180deg, rgba(200, 180, 138, 0.09), rgba(10, 10, 11, 0.35)); }
+.hire { margin: 26px 0; text-align: center; font: italic 400 21px/1.45 var(--serif); color: var(--body); }
+.hire em { font-style: italic; }
+
+/* Arrival */
+.rise { opacity: 0; transform: translateY(18px); transition: opacity 1s cubic-bezier(.2, .7, .2, 1), transform 1s cubic-bezier(.2, .7, .2, 1); }
+.rise.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .rise { opacity: 1; transform: none; transition: none; } .card-img { transform: none; } html { scroll-behavior: auto; } }
+
+@media (max-width: 960px) {
+  .links a.l { display: none; }
+  .principles .wrap { grid-template-columns: 1fr 1fr; }
+  .principle:nth-child(3) { border-left: 0; }
+  .principle:nth-child(n+3) { border-top: 1px solid var(--hair); }
+  .head, .card-row, .worlds, .collection { grid-template-columns: 1fr; gap: 28px; }
+  .team { grid-template-columns: repeat(3, 1fr); }
+  .team.more { grid-template-columns: 1fr 1fr; }
+  .chapter { padding-top: 130px; }
+  .chapter::before { top: 60px; }
+  .features { grid-template-columns: 1fr 1fr; }
+  .steps { grid-template-columns: 1fr; }
+  .step + .step { border-left: 0; border-top: 1px solid var(--hair); }
+  .card-img { transform: none; }
+  .card-stack .card-img { width: 92%; }
+}
+@media (max-width: 620px) {
+  .chapter h2.app .by { display: block; margin: 12px 0 0; vertical-align: 0; }
+  .member .role { letter-spacing: .1em; }
+  body { font-size: 16px; }
+  .hero { padding-top: 72px; }
+  .nav .btn { display: none; }
+  .principles .wrap, .features { grid-template-columns: 1fr; }
+  .team { grid-template-columns: 1fr 1fr; }
+  .app-card .body { padding: 28px 12px 0; }
+  .collection { margin-top: 56px; }
+  .principle + .principle { border-left: 0; border-top: 1px solid var(--hair); }
+  .principles { margin-top: 72px; }
+  section.block { padding-top: 100px; }
+  .feature, .step { padding: 32px 26px 36px; }
+  .faq summary { font-size: 22px; }
+  .faq details p { padding-right: 0; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 26 26">
+    <path d="M12.65,2.01 A11,11 0 1 0 23.29,16.90 A9.2,9.2 0 1 1 12.65,2.01 Z" fill="none" stroke="#C8B48A" stroke-width="1"/>
+    <path d="M19.6,5 L20.05,7.15 L22.2,7.6 L20.05,8.05 L19.6,10.2 L19.15,8.05 L17,7.6 L19.15,7.15 Z" fill="#E6D6B3"/>
+  </symbol>
+  <symbol id="win" viewBox="0 0 16 16"><path fill="currentColor" d="M0 2.2 6.5 1.3v6.3H0zM7.3 1.2 16 0v7.6H7.3zM0 8.4h6.5v6.3L0 13.8zM7.3 8.4H16V16l-8.7-1.2z"/></symbol>
+</svg>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="Noctera"><svg><use href="#mark"/></svg><span>NOCTERA</span></a>
+    <nav class="links">
+      <a class="l" href="#afina">Afina</a>
+      <a class="l" href="#qorebit">QoreBit</a>
+      <a class="l" href="#faq" data-i="nav.faq">Questions</a>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="es" aria-pressed="false">ES</button>
+      </div>
+      <a class="btn btn-gold" href="#apps" data-i="nav.apps">The apps</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero wrap" id="apps">
+    <span class="eyebrow rise" data-i="hero.eyebrow">Noctera · Fine tools for Windows 10 &amp; 11</span>
+    <h1 class="rise"><span data-i="hero.title1">Fine tools,</span><br><em>by Noctera.</em></h1>
+    <p class="lead rise" data-i="hero.lead">Noctera makes calm, honest apps for people who create and play. Afina tunes your PC for your games and your work. QoreBit gives you a whole team of AIs, with a manager who hands out the work. Both are made with the same care: plain words, nothing behind your back, and always a way back.</p>
+
+    <div class="collection">
+      <article class="app-card rise">
+        <a class="shot" href="#afina"><img src="assets/shots/home.webp" data-img="shots/home" width="1080" height="788" alt="Afina's Lobby: whether the PC is ready to play, the last game, and the fixes for games." data-alt="alt.home"></a>
+        <div class="body">
+          <div class="top"><span class="num">i.</span><svg aria-hidden="true"><use href="#mark"/></svg></div>
+          <span class="eyebrow" data-i="a.kind">PC optimizer · For creators who also game</span>
+          <h2 class="app-name">Afina<span class="by">by Noctera</span></h2>
+          <p class="tagline"><span data-i="a.tag">Your machine, refined.</span></p>
+          <p class="d" data-i="a.short">Finds what holds your PC back, explains it in plain words, and fixes it with a restore point before every change. One world for your games, one for your work.</p>
+          <div class="cta">
+            <a class="btn btn-gold" href="download/Noctera-Setup.exe" data-download download><svg><use href="#win"/></svg><span data-i="a.get">Download Afina</span></a>
+            <a class="btn btn-line" href="#afina" data-i="a.more">Discover Afina</a>
+          </div>
+        </div>
+      </article>
+      <article class="app-card rise">
+        <a class="shot" href="#qorebit"><img src="assets/qorebit/welcome.webp" width="1440" height="900" alt="QoreBit: Atlas, the manager, greets you with the team below." data-alt="alt.qwelcome"></a>
+        <div class="body">
+          <div class="top"><span class="num">ii.</span><img src="assets/qorebit/mark.svg" alt="" width="40" height="40"></div>
+          <span class="eyebrow" data-i="q.kind">AI team · Claude · ChatGPT · Gemini · Grok · Muse</span>
+          <h2 class="app-name">QoreBit<span class="by">by Noctera</span></h2>
+          <p class="tagline"><span data-i="qb.tag">A team of AIs, at your desk.</span></p>
+          <p class="d" data-i="qb.short">Tell Atlas, your manager, what you'd like done. Atlas splits it up and hands each part to the AI that does it best, and you watch your team work. It runs on the plans you already have.</p>
+          <div class="cta">
+            <a class="btn btn-gold" href="download/QoreBit-Setup.exe" data-qdownload download><svg><use href="#win"/></svg><span data-i="qb.get">Download QoreBit</span></a>
+            <a class="btn btn-line" href="#qorebit" data-i="qb.more">Discover QoreBit</a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <div class="principles">
+    <div class="wrap">
+      <div class="principle rise">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C8B48A" stroke-width="1.3"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+        <div><b data-i="p2.t">Nothing behind your back</b><span data-i="p2.d">Every Noctera app explains first, and acts when you say so.</span></div>
+      </div>
+      <div class="principle rise">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C8B48A" stroke-width="1.3"><path d="M12,3 L4,6 L4,12 C4,17 7.5,20 12,21 C16.5,20 20,17 20,12 L20,6 Z M9,12 L11,14 L15,10"/></svg>
+        <div><b data-i="p1.t">Always a way back</b><span data-i="p1.d">Afina saves a restore point first. QoreBit can undo every file.</span></div>
+      </div>
+      <div class="principle rise">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C8B48A" stroke-width="1.3"><path d="M12 3.5l2.4 5 5.4.6-4 3.7 1.1 5.4L12 15.5l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/></svg>
+        <div><b data-i="p3.t">Honest by design</b><span data-i="p3.d">No ads, no fake scores, no scare tactics.</span></div>
+      </div>
+      <div class="principle rise">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C8B48A" stroke-width="1.3"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 3.6 5.3 3.6 8.5s-1 5.9-3.6 8.5c-2.6-2.6-3.6-5.3-3.6-8.5s1-5.9 3.6-8.5z"/></svg>
+        <div><b data-i="p4.t">Free, and always current</b><span data-i="p4.d">Every app updates itself.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- I. Afina -->
+  <section class="chapter wrap" id="afina">
+    <span class="roman rise">I.</span>
+    <svg class="mark rise" aria-hidden="true"><use href="#mark"/></svg>
+    <span class="eyebrow rise" data-i="a.eyebrow">PC optimizer · For creators who also game · Windows 10 &amp; 11</span>
+    <h2 class="app rise" style="margin-top:26px">Afina<span class="by">by Noctera</span></h2>
+    <p class="tagline rise"><span data-i="hero.title1a">Your machine,</span> <span data-i="hero.title2a">refined.</span></p>
+    <p class="lead rise" data-i="a.lead">Afina finds what holds your PC back, explains it in plain words, and fixes it with a restore point before every change. Two worlds in one app: the Arena for your games, the Studio for your work. Nothing changes without asking.</p>
+    <div class="cta rise">
+      <a class="btn btn-gold" href="download/Noctera-Setup.exe" data-download download>
+        <svg><use href="#win"/></svg><span data-i="a.get">Download Afina</span>
+      </a>
+      <a class="btn btn-line" href="#features" data-i="cta.see">See what it does</a>
+    </div>
+    <p class="meta rise"><span data-i="meta.free">Free</span> · <span id="ver">Latest version</span> · <span id="size">about 50 MB</span> · <span data-i="meta.updates">updates itself</span></p>
+    <div class="frame hero-shot rise">
+      <img src="assets/shots/home.webp" data-img="shots/home" width="1080" height="788" loading="lazy" alt="Afina's Lobby: whether the PC is ready to play, the last game, and the fixes for games." data-alt="alt.home">
+    </div>
+  </section>
+
+  <section class="block wrap" id="worlds">
+    <div class="head">
+      <div>
+        <span class="eyebrow rise" data-i="w.eyebrow">Two worlds</span>
+        <h2 class="rise"><span data-i="w.title1">One for play,</span> <em data-i="w.title2">one for work.</em></h2>
+      </div>
+      <p class="lead rise" data-i="w.lead">Each world has its own home, its own tools and its own Tune-up. Step from one to the other at the foot of the sidebar.</p>
+    </div>
+    <div class="worlds">
+      <div class="world rise">
+        <div class="frame"><img src="assets/shots/home.webp" data-img="shots/home" width="1080" height="788" loading="lazy" alt="The Lobby, the Arena's home: ready to play, the last game and the fixes for games." data-alt="alt.lobby"></div>
+        <h3><span data-i="w1.t1">The Arena ·</span> <em data-i="w1.t2">the Lobby</em></h3>
+        <p data-i="w1.d">Whether your PC is ready to play: Game mode, the Game Ready driver, heat and ping. Your last game, the frames you gained, and only the fixes that matter for games.</p>
+      </div>
+      <div class="world rise">
+        <div class="frame"><img src="assets/shots/atelier.webp" data-img="shots/atelier" width="1080" height="788" loading="lazy" alt="The Atelier, the Studio's home: ready to create, your projects and the fixes for your work." data-alt="alt.atelier"></div>
+        <h3><span data-i="w2.t1">The Studio ·</span> <em data-i="w2.t2">the Atelier</em></h3>
+        <p data-i="w2.d">Whether your PC is ready to create: Work mode, the Studio driver, heat and drive space. The projects Afina keeps safe, and only the fixes that matter for your work.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="features">
+    <div class="head">
+      <div>
+        <span class="eyebrow rise" data-i="f.eyebrow">What it does</span>
+        <h2 class="rise"><span data-i="f.title1">Everything,</span> <em data-i="f.title2">in its place.</em></h2>
+      </div>
+      <p class="lead rise" data-i="f.lead">One quiet app for the whole machine: the setup, the space, the heat, the games and your projects. Each tool lives in the world it belongs to, and explains itself before it touches anything.</p>
+    </div>
+    <div class="features">
+      <article class="feature rise"><span class="num">i.</span><h3 data-i="f1.t">Fixes for this PC</h3><p data-i="f1.d">The setup mistakes that cost the most: a 165 Hz screen held at 60, memory below its rated speed, an old graphics driver. Each explained, most fixed in one click.</p></article>
+      <article class="feature rise"><span class="num">ii.</span><h3 data-i="f2.t">Clean up</h3><p data-i="f2.d">Caches and leftovers from Windows, Adobe, Blender and your games, plus exact duplicate copies of your own files. It shows exactly what goes first, and always keeps one copy.</p></article>
+      <article class="feature rise"><span class="num">iii.</span><h3 data-i="f3.t">Game mode and Work mode</h3><p data-i="f3.d">When a game opens, Game mode puts it first; when Rhino, Blender or Premiere opens, Work mode does the same for your work. The fastest power plan, background apps stepped aside, and everything back when it closes. Both open at once? Afina asks which goes first.</p></article>
+      <article class="feature rise"><span class="num">iv.</span><h3 data-i="f4.t">Game reports</h3><p data-i="f4.d">After every game: did your PC keep up, and what held it back. An optional corner overlay shows live FPS and graphics temperature while you play.</p></article>
+      <article class="feature rise"><span class="num">v.</span><h3 data-i="f5.t">Heat check</h3><p data-i="f5.d">Watches temperatures in the background and tells you once if your PC starts slowing itself down from heat, with what to do about it.</p></article>
+      <article class="feature rise"><span class="num">vi.</span><h3><span data-i="f6.t">Auto-save and crash guard</span><span class="tag" data-i="tag.new">NEW</span></h3><p data-i="f6.d">Whatever you have open in Rhino, Blender, Photoshop and other creative apps is copied every few minutes, wherever it's saved: your desktop, your projects folder or the studio's shared drive. Nothing to choose. Each copy is numbered (Tower_001, Tower_002…), and a plug-in for Rhino 7, 8 and 9 copies even a new model you haven't saved. When Rhino looks like it may crash, a numbered backup goes to its own folder.</p></article>
+      <article class="feature rise"><span class="num">vii.</span><h3><span data-i="f7.t">Quieter, lighter Windows</span><span class="tag" data-i="tag.new">NEW</span></h3><p data-i="f7.d">Turn off ads in Start, web results, tips and Copilot. On office PCs and older laptops, trade animations, see-through glass and shadows for speed. One switch each, and every one can be turned back on.</p></article>
+      <article class="feature rise"><span class="num">viii.</span><h3 data-i="f8.t">Start-up apps</h3><p data-i="f8.d">See what starts with Windows and how much memory each takes. Steam, Discord and Spotify can wait until you open them; the essentials stay.</p></article>
+      <article class="feature rise"><span class="num">ix.</span><h3 data-i="f9.t">Before and after</h3><p data-i="f9.d">Proof, not promises: start-up time, memory speed and a real render, measured before Afina and again after.</p></article>
+      <article class="feature rise"><span class="num">x.</span><h3 data-i="f10.t">Ping and Wi-Fi</h3><p data-i="f10.d">Your ping to the router, the internet and game servers in each region, and which link is the weak one. Then the Wi-Fi fixes: the right band, a quieter channel, no power saving mid-match.</p></article>
+      <article class="feature rise"><span class="num">xi.</span><h3 data-i="f11.t">Driver updates</h3><p data-i="f11.d">The driver updates Windows has for your PC, installed in one click with a restore point first. On NVIDIA, the Arena keeps the Game Ready driver and the Studio the Studio driver.</p></article>
+      <article class="feature rise"><span class="num">xii.</span><h3 data-i="f12.t">FPS history</h3><p data-i="f12.d">Every game's frame rate, session after session, marked where Afina changed its settings, so you can see whether it helped.</p></article>
+    </div>
+  </section>
+
+  <section class="block wrap" id="gallery">
+    <div class="head" style="grid-template-columns:1fr; text-align:center; justify-items:center">
+      <div>
+        <span class="eyebrow rise" data-i="g.eyebrow">Inside Afina</span>
+        <h2 class="rise"><span data-i="g.title1">Calm, dark,</span> <em data-i="g.title2">and clear.</em></h2>
+      </div>
+    </div>
+    <div class="tabs rise" role="tablist" aria-label="Screens">
+      <button role="tab" aria-selected="true" data-shot="fixes" data-i="g0.t" data-cap="g0.c">Fixes</button>
+      <button role="tab" aria-selected="false" data-shot="auto-save" data-i="g8.t" data-cap="g8.c">Auto-save</button>
+      <button role="tab" aria-selected="false" data-shot="work-mode" data-i="g1.t" data-cap="g1.c">Work mode</button>
+      <button role="tab" aria-selected="false" data-shot="quiet-windows" data-i="g2.t" data-cap="g2.c">Quiet Windows</button>
+      <button role="tab" aria-selected="false" data-shot="game-reports" data-i="g3.t" data-cap="g3.c">Game reports</button>
+      <button role="tab" aria-selected="false" data-shot="heat-check" data-i="g4.t" data-cap="g4.c">Heat check</button>
+      <button role="tab" aria-selected="false" data-shot="game-settings" data-i="g6.t" data-cap="g6.c">Game settings</button>
+      <button role="tab" aria-selected="false" data-shot="startup-apps" data-i="g7.t" data-cap="g7.c">Start-up apps</button>
+    </div>
+    <div class="gallery rise">
+      <div class="frame"><img id="shot" src="assets/shots/fixes.webp" width="1080" height="788" alt="Fixes in Afina"></div>
+      <p class="caption" id="caption" data-i="g0.c">Every problem in plain words, greatest gains first.</p>
+    </div>
+  </section>
+
+  <section class="block wrap" id="card">
+    <div class="card-row">
+      <div>
+        <span class="eyebrow rise" data-i="c.eyebrow">Hallmark · Weekly recap</span>
+        <h2 class="rise" style="margin-top:22px"><span data-i="c.title1">Show it</span> <em data-i="c.title2">off.</em></h2>
+        <p class="lead rise" data-i="c.lead">Your build as a picture in marble and gold, sized for Discord. Copy it, paste it, done.</p>
+        <ul class="rise">
+          <li><b>i.</b><span data-i="c.l1">Graphics card, processor, memory, storage and screen, beautifully set.</span></li>
+          <li><b>ii.</b><span data-i="c.l2">Your best game and its frame rate, from Game reports.</span></li>
+          <li><b>iii.</b><span data-i="c.l3">Every Sunday, a recap of your week: hours played, space freed, changes made.</span></li>
+        </ul>
+        <a class="btn btn-gold rise" href="download/Noctera-Setup.exe" data-download download><svg><use href="#win"/></svg><span data-i="a.get">Download Afina</span></a>
+      </div>
+      <div class="card-stack rise">
+        <img class="back" src="assets/weekly-recap.webp" data-img="weekly-recap" width="1600" height="900" alt="A weekly recap: 47 min of play, mostly Roblox, 10.7 GB freed, 13 changes." data-alt="alt.week">
+        <div class="card-img"><img src="assets/pc-card.webp" data-img="pc-card" width="1600" height="900" alt="A Hallmark: GeForce RTX 4070, Ryzen 7 7800X3D, 32 GB DDR5, in gold on black marble." data-alt="alt.card"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="install">
+    <div class="head">
+      <div>
+        <span class="eyebrow rise" data-i="i.eyebrow">Install Afina</span>
+        <h2 class="rise"><span data-i="i.title1">Three steps,</span> <em data-i="i.title2">one minute.</em></h2>
+      </div>
+      <p class="lead rise" data-i="i.lead">No account, no sign-up. Afina installs for you alone and updates itself from then on.</p>
+    </div>
+    <div class="steps rise">
+      <div class="step">
+        <span class="n">1</span>
+        <h3 data-i="s1.t">Download</h3>
+        <p data-i="s1.d">Get the installer from the gold button. It's one file, Noctera-Setup.</p>
+      </div>
+      <div class="step">
+        <span class="n">2</span>
+        <h3 data-i="s2.t">Open it</h3>
+        <p data-i="s2.d">Double-click the file and follow the two short screens.</p>
+        <div class="smartscreen">
+          <strong data-i="ss.t">If Windows says "Windows protected your PC"</strong>
+          <span data-i="ss.d">Click <span class="k">More info</span>, then <span class="k">Run anyway</span>. Afina is new and not signed yet, so Windows doesn't recognize it. That's all it means.</span>
+        </div>
+      </div>
+      <div class="step">
+        <span class="n">3</span>
+        <h3 data-i="s3.t">Let it look</h3>
+        <p data-i="s3.d">Afina opens, reads your PC and shows what it found. Nothing changes until you choose.</p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- II. QoreBit -->
+  <section class="chapter wrap" id="qorebit">
+    <span class="roman rise">II.</span>
+    <img class="mark rise" src="assets/qorebit/mark.svg" alt="" width="64" height="64">
+    <span class="eyebrow rise" data-i="qb.eyebrow">AI team · Claude · ChatGPT · Gemini · Grok · Muse</span>
+    <h2 class="app rise" style="margin-top:26px">QoreBit<span class="by">by Noctera</span></h2>
+    <p class="tagline rise"><span data-i="qb.tag1">A team of AIs,</span> <span data-i="qb.tag2">at your desk.</span></p>
+    <p class="lead rise" data-i="qb.lead">Tell Atlas, your manager, what you'd like done. Atlas splits the work up and hands each part to whoever on the team does it best, for the least of your plans. Claude, ChatGPT, Gemini, Grok and Muse all work here, each employee with a name, a face and a job. You watch them work, and see every change before it's yours.</p>
+    <div class="cta rise">
+      <a class="btn btn-gold" href="download/QoreBit-Setup.exe" data-qdownload download>
+        <svg><use href="#win"/></svg><span data-i="qb.get">Download QoreBit</span>
+      </a>
+      <a class="btn btn-line" href="#team" data-i="qb.see">Meet the team</a>
+    </div>
+    <p class="meta rise"><span data-i="meta.free">Free</span> · <span id="qver">Latest version</span><span id="qsize"></span> · <span data-i="qb.plans">runs on the AI plans you already have</span></p>
+    <div class="frame hero-shot rise">
+      <img src="assets/qorebit/chat.webp" width="1440" height="900" loading="lazy" alt="QoreBit at work: Atlas splits a request between Daniel, Claire and Marcus, Daniel reports back with a handoff note, and the plan meters show what's used." data-alt="alt.qchat">
+    </div>
+  </section>
+
+  <section class="block wrap" id="team">
+    <div class="head">
+      <div>
+        <span class="eyebrow rise" data-i="t.eyebrow">The team</span>
+        <h2 class="rise"><span data-i="t.title1">Everyone has</span> <em data-i="t.title2">a name.</em></h2>
+      </div>
+      <p class="lead rise" data-i="t.lead">Each AI is an employee with a face, a job and a personality. Atlas gives small jobs to the quick ones and calls the deep thinkers only when it's worth it, so your plan goes further.</p>
+    </div>
+    <div class="team rise">
+      <div class="member lead-m"><img src="assets/qorebit/faces/atlas.svg" alt="" width="84" height="84"><b>Atlas</b><span class="role">Manager <i>· Claude</i></span><span class="p" data-i="m.atlas">Calm and decisive. Plans the work, keeps you in the loop and gives credit to the team.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/daniel.svg" alt="" width="84" height="84"><b>Daniel</b><span class="role">Research analyst <i>· Claude</i></span><span class="p" data-i="m.daniel">Quick and thorough. Reads the project and comes back with a concise brief.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/margaret.svg" alt="" width="84" height="84"><b>Margaret</b><span class="role">Operations associate <i>· Claude</i></span><span class="p" data-i="m.margaret">Precise and meticulous. Small, exact changes, reported line by line.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/claire.svg" alt="" width="84" height="84"><b>Claire</b><span class="role">Software engineer <i>· Claude</i></span><span class="p" data-i="m.claire">Steady and dependable. Explains every choice and says what was tested.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/oscar.svg" alt="" width="84" height="84"><b>Oscar</b><span class="role">Principal engineer <i>· Claude</i></span><span class="p" data-i="m.oscar">Measured and authoritative. Takes on the hardest problems and explains the fix.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/emily.svg" alt="" width="84" height="84"><b>Emily</b><span class="role">Associate engineer <i>· ChatGPT</i></span><span class="p" data-i="m.emily">Efficient and to the point. Small requests, turned around fast.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/marcus.svg" alt="" width="84" height="84"><b>Marcus</b><span class="role">Implementation lead <i>· ChatGPT</i></span><span class="p" data-i="m.marcus">Results-driven. Builds things that work and runs the tests to prove it.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/victoria.svg" alt="" width="84" height="84"><b>Victoria</b><span class="role">Diagnostics lead <i>· ChatGPT</i></span><span class="p" data-i="m.victoria">Methodical and exacting. Narrows a problem down until the cause is clear.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/eleanor.svg" alt="" width="84" height="84"><b>Eleanor</b><span class="role">Senior architect <i>· ChatGPT</i></span><span class="p" data-i="m.eleanor">Patient and deliberate. Thinks the toughest problems through before recommending a course.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/orion.svg" alt="" width="84" height="84"><b>Orion</b><span class="role">Chief scientist <i>· Claude</i></span><span class="p" data-i="m.orion">An odd genius. Rarely called in, sees what everyone missed, and says it simply.</span></div>
+    </div>
+    <p class="hire rise" data-i="t.hire">Ready to join: a stand-in manager, and <em>new hires</em> from Gemini, Grok and Muse in two clicks. Nobody is ever replaced.</p>
+    <div class="team more rise">
+      <div class="member"><img src="assets/qorebit/faces/nova.svg" alt="" width="84" height="84"><b>Nova</b><span class="role">Acting manager <i>· ChatGPT</i></span><span class="p" data-i="m.nova">Keeps the team moving while Atlas rests, and hands back the moment Atlas returns.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/diana.svg" alt="" width="84" height="84"><b>Diana</b><span class="role">Code review lead <i>· Gemini</i></span><span class="p" data-i="m.diana">Sharp-eyed and diplomatic. Catches what others missed, with a fix in hand.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/vincent.svg" alt="" width="84" height="84"><b>Vincent</b><span class="role">Senior engineer <i>· Grok</i></span><span class="p" data-i="m.vincent">Direct and candid. Says plainly what's wrong, then fixes it.</span></div>
+      <div class="member"><img src="assets/qorebit/faces/catherine.svg" alt="" width="84" height="84"><b>Catherine</b><span class="role">Strategy lead <i>· Muse</i></span><span class="p" data-i="m.catherine">Forward-looking. Lays out the options, recommends one and explains why.</span></div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="office">
+    <div class="worlds">
+      <div class="world rise">
+        <div class="frame"><img src="assets/qorebit/office.webp" width="1440" height="900" loading="lazy" alt="The Office: Atlas at the manager's desk, Daniel done and telling Atlas, the meeting room, and the conversation beside it." data-alt="alt.qoffice"></div>
+        <h3><span data-i="o1.t1">The Office ·</span> <em data-i="o1.t2">watch them work</em></h3>
+        <p data-i="o1.d">Every employee at a desk: who's thinking, who's done, notes flying back to Atlas. Next door, a glass meeting room where the team sits down to argue out the hard calls.</p>
+      </div>
+      <div class="world rise">
+        <div class="frame"><img src="assets/qorebit/welcome.webp" width="1440" height="900" loading="lazy" alt="Atlas greets you with the team, ideas to start with, and the plan meters." data-alt="alt.qwelcome"></div>
+        <h3><span data-i="o2.t1">Atlas ·</span> <em data-i="o2.t2">your manager</em></h3>
+        <p data-i="o2.d">You only ever talk to Atlas, who plans, picks who does what, asks before the big jobs, and checks the work before you see it. When your Claude plan needs a rest, Nova steps in until Atlas is back.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="qfeatures">
+    <div class="head">
+      <div>
+        <span class="eyebrow rise" data-i="qf.eyebrow">What it does</span>
+        <h2 class="rise"><span data-i="qf.title1">A company,</span> <em data-i="qf.title2">not a chatbot.</em></h2>
+      </div>
+      <p class="lead rise" data-i="qf.lead">A manager, a team, meetings, rules and records, all on your PC. Point it at a project folder and say what you'd like.</p>
+    </div>
+    <div class="features">
+      <article class="feature rise"><span class="num">i.</span><h3 data-i="qf1.t">The right person for each job</h3><p data-i="qf1.d">Atlas hands each part to the employee who can do it best for the least of your plan, and spreads the work across your AI plans so none runs out.</p></article>
+      <article class="feature rise"><span class="num">ii.</span><h3 data-i="qf2.t">Checked before you see it</h3><p data-i="qf2.d">Before a job counts as done, a teammate who didn't build it checks it, and QoreBit runs the checks for real. Nothing passes on someone's word.</p></article>
+      <article class="feature rise"><span class="num">iii.</span><h3 data-i="qf3.t">What changed, and undo</h3><p data-i="qf3.d">After every task, a card lists each file that changed. One click puts them all back. Safe mode asks you to keep or undo every time.</p></article>
+      <article class="feature rise"><span class="num">iv.</span><h3 data-i="qf4.t">Meetings</h3><p data-i="qf4.d">Pick a problem and who's in the room. The team debates in rounds and ends with a resolution: next steps, votes and a report you can keep.</p></article>
+      <article class="feature rise"><span class="num">v.</span><h3 data-i="qf5.t">Handbook and decisions</h3><p data-i="qf5.d">House rules the whole team follows, in every project or just one, and a record of every decision and why, so nobody asks twice.</p></article>
+      <article class="feature rise"><span class="num">vi.</span><h3 data-i="qf6.t">Handoff notes</h3><p data-i="qf6.d">Every employee ends with what's done, what's left and what to watch out for, and the next one starts from there.</p></article>
+      <article class="feature rise"><span class="num">vii.</span><h3 data-i="qf7.t">Plan meters</h3><p data-i="qf7.d">How much of your Claude and ChatGPT plans you've used, for the next few hours and the week, and when each resets. Read from the apps themselves.</p></article>
+      <article class="feature rise"><span class="num">viii.</span><h3 data-i="qf8.t">On every computer</h3><p data-i="qf8.d">Your chats, meetings, handbook and decisions follow you between your work and home PCs, kept private to you.</p></article>
+      <article class="feature rise"><span class="num">ix.</span><h3><span data-i="qf9.t">Jobs on a schedule</span></h3><p data-i="qf9.d">A bug hunt every Monday, a report every evening: the team works on time, and a note tells you when it's done.</p></article>
+    </div>
+  </section>
+
+  <section class="block wrap" id="qinstall">
+    <div class="head">
+      <div>
+        <span class="eyebrow rise" data-i="qi.eyebrow">Install QoreBit</span>
+        <h2 class="rise"><span data-i="qi.title1">Hire your team</span> <em data-i="qi.title2">in minutes.</em></h2>
+      </div>
+      <p class="lead rise" data-i="qi.lead">No API keys and no credits to buy. QoreBit works through each AI's own app: Claude, ChatGPT, Gemini, Grok and Muse, signed in with the accounts you already have.</p>
+    </div>
+    <div class="steps rise">
+      <div class="step">
+        <span class="n">1</span>
+        <h3 data-i="s1.t">Download</h3>
+        <p data-i="qs1.d">Get the installer from the gold button. It's one file, QoreBit-Setup, and brings everything it needs.</p>
+      </div>
+      <div class="step">
+        <span class="n">2</span>
+        <h3 data-i="s2.t">Open it</h3>
+        <p data-i="qs2.d">Double-click the file. It installs for you alone, with no admin prompt.</p>
+        <div class="smartscreen">
+          <strong data-i="ss.t">If Windows says "Windows protected your PC"</strong>
+          <span data-i="qss.d">Click <span class="k">More info</span>, then <span class="k">Run anyway</span>. QoreBit is new and not signed yet, so Windows doesn't recognize it. That's all it means.</span>
+        </div>
+      </div>
+      <div class="step">
+        <span class="n">3</span>
+        <h3 data-i="qs3.t">Sign in, then say hello</h3>
+        <p data-i="qs3.d">QoreBit installs Claude's app (and ChatGPT's, if you like) and you sign in in your browser. Hire Gemini, Grok or Muse whenever you like. Pick a project folder and tell Atlas what you'd like done.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block wrap" id="faq">
+    <div class="head" style="grid-template-columns:1fr; text-align:center; justify-items:center">
+      <div>
+        <span class="eyebrow rise" data-i="q.eyebrow">Questions</span>
+        <h2 class="rise"><span data-i="q.title1">Asked,</span> <em data-i="q.title2">and answered.</em></h2>
+      </div>
+    </div>
+    <div class="faq rise">
+      <details><summary data-i="q1.q">Are Noctera's apps free?</summary><p data-i="q1.a">Yes. Afina and QoreBit are free to download and use. QoreBit's work runs on your own AI plans (Claude, plus ChatGPT, Gemini, Grok or Muse if you add them), so it counts toward those plans' usage, just as if you used them yourself.</p></details>
+      <details><summary data-i="q2.q">Will Afina change things without asking?</summary><p data-i="q2.a">No. Afina shows what it found and why it matters, and changes something only when you press the button. Weekly tune-up, Game mode, Work mode and auto-save act on their own only once you turn them on.</p></details>
+      <details><summary data-i="q3.q">What if I don't like a change?</summary><p data-i="q3.a">In Afina, open Tune-up › History › Undo changes: every change is saved as a restore point first, and one click puts it back. In QoreBit, press Undo on the "What changed" card after any task, and every file goes back.</p></details>
+      <details><summary data-i="q7.q">What do I need for QoreBit?</summary><p data-i="q7.a">A Windows 10 or 11 PC and a paid Claude plan, such as Pro or Max. ChatGPT is optional: with a ChatGPT plan, its employees join the team. Gemini (Google), Grok (xAI) and Muse (Meta) can join too, even on their free versions.</p></details>
+      <details><summary data-i="q4.q">Do the apps send my data anywhere?</summary><p data-i="q4.a">Afina works on your PC. It goes online to check for a new version, and otherwise only when you ask it to: to send a suggestion, or for a feature you turned on. QoreBit sends your requests to the AIs on your team (Claude, ChatGPT, Gemini, Grok, Muse) through their own apps, the same as when you use them yourself; everything else stays on your PC unless you choose to keep your chats on every computer.</p></details>
+      <details><summary data-i="q5.q">Which PCs does Afina work on?</summary><p data-i="q5.a">Windows 10 and Windows 11, desktops and laptops. It knows NVIDIA, AMD and Intel graphics, and the creative apps and games people use most.</p></details>
+      <details><summary data-i="q6.q">How do I uninstall them?</summary><p data-i="q6.a">Like any program: Windows Settings › Apps › Installed apps, then Noctera (that's Afina) or QoreBit, then Uninstall. For Afina, undo any changes you want back first, in Tune-up › History › Undo changes.</p></details>
+    </div>
+  </section>
+
+  <section class="closing wrap">
+    <svg width="44" height="44" class="rise" style="margin:0 auto"><use href="#mark"/></svg>
+    <h2 class="rise"><span data-i="z.title1">Make something</span> <em data-i="z.title2">tonight.</em></h2>
+    <div class="cta rise">
+      <a class="btn btn-gold" href="download/Noctera-Setup.exe" data-download download><svg><use href="#win"/></svg><span data-i="a.get">Download Afina</span></a>
+      <a class="btn btn-gold" href="download/QoreBit-Setup.exe" data-qdownload download><svg><use href="#win"/></svg><span data-i="qb.get">Download QoreBit</span></a>
+    </div>
+    <p class="meta rise"><span data-i="meta.free">Free</span> · <span data-i="meta.win">Windows 10 &amp; 11</span> · <span data-i="meta.by">By Noctera</span></p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Noctera"><svg><use href="#mark"/></svg><span>NOCTERA</span></a>
+    <nav>
+      <a href="#afina">Afina</a>
+      <a href="#qorebit">QoreBit</a>
+      <a href="#faq" data-i="nav.faq">Questions</a>
+    </nav>
+    <span>© 2026 Noctera</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const ES = {
+    "nav.faq": "Preguntas",
+    "hero.eyebrow": "Noctera · Herramientas finas para Windows 10 y 11",
+    "hero.title1": "Herramientas con oficio,",
+    "hero.lead": "Noctera hace apps tranquilas y honestas para quienes crean y juegan. Afina pone a punto tu PC para tus juegos y tu trabajo. QoreBit te da todo un equipo de IA, con un gerente que reparte el trabajo. Las dos están hechas con el mismo cuidado: palabras sencillas, nada a tus espaldas y siempre una forma de volver atrás.",
+    "cta.see": "Ver qué hace",
+    "meta.free": "Gratis", "meta.updates": "se actualiza solo", "meta.win": "Windows 10 y 11",
+    "p1.t": "Siempre una forma de volver", "p1.d": "Afina guarda antes un punto de restauración. QoreBit puede deshacer cada archivo.",
+    "p2.t": "Nada a tus espaldas", "p2.d": "Cada app de Noctera primero te explica, y actúa cuando tú lo dices.",
+    "p3.t": "Honesto por diseño", "p3.d": "Sin anuncios, sin puntuaciones falsas, sin sustos.",
+    "p4.t": "Gratis y siempre al día", "p4.d": "Cada app se actualiza sola.",
+    "f.eyebrow": "Qué hace", "f.title1": "Todo,", "f.title2": "en su sitio.",
+    "f.lead": "Una sola app tranquila para toda la máquina: la configuración, el espacio, la temperatura, los juegos y tus proyectos. Cada herramienta vive en el mundo al que pertenece y se explica antes de tocar nada.",
+    "w.eyebrow": "Dos mundos", "w.title1": "Uno para jugar,", "w.title2": "otro para trabajar.",
+    "w.lead": "Cada mundo tiene su propio inicio, sus propias herramientas y su propia Puesta a punto. Pasa de uno a otro desde el pie de la barra lateral.",
+    "w1.t1": "La Arena ·", "w1.t2": "el Vestíbulo",
+    "w1.d": "Si tu PC está lista para jugar: Modo juego, el controlador Game Ready, la temperatura y el ping. Tu último juego, los FPS que ganaste y solo las correcciones que importan para jugar.",
+    "w2.t1": "El Estudio ·", "w2.t2": "el Atelier",
+    "w2.d": "Si tu PC está lista para crear: Modo trabajo, el controlador Studio, la temperatura y el espacio en disco. Los proyectos que Afina mantiene a salvo y solo las correcciones que importan para tu trabajo.",
+    "f1.t": "Correcciones", "f1.d": "Los errores de configuración que más cuestan: una pantalla de 165 Hz a 60, memoria por debajo de su velocidad, un controlador gráfico viejo. Cada uno explicado y casi todos con un clic.",
+    "f2.t": "Limpieza", "f2.d": "Cachés y restos de Windows, Adobe, Blender y tus juegos, además de copias duplicadas exactas de tus propios archivos. Te muestra exactamente qué se borra antes, y siempre guarda una copia.",
+    "f3.t": "Modo juego y Modo trabajo", "f3.d": "Cuando abres un juego, el Modo juego lo pone primero; cuando abres Rhino, Blender o Premiere, el Modo trabajo hace lo mismo con tu trabajo. El plan de energía más rápido, las apps de fondo a un lado y todo de vuelta al cerrar. ¿Los dos abiertos a la vez? Afina te pregunta cuál va primero.",
+    "f4.t": "Informes de juego", "f4.d": "Después de cada partida: si tu PC aguantó y qué lo frenó. Un contador opcional en una esquina muestra los FPS y la temperatura de la tarjeta gráfica mientras juegas.",
+    "f5.t": "Control de calor", "f5.d": "Vigila las temperaturas en segundo plano y te avisa una vez si tu PC empieza a frenarse por calor, con qué hacer.",
+    "f6.t": "Autoguardado y protección ante cierres", "f6.d": "Todo lo que tienes abierto en Rhino, Blender, Photoshop y otras apps creativas se copia cada pocos minutos, esté donde esté guardado: el escritorio, tu carpeta de proyectos o la unidad compartida del estudio. No hay nada que elegir. Cada copia va numerada (Tower_001, Tower_002…), y un complemento para Rhino 7, 8 y 9 copia incluso un modelo nuevo que aún no guardaste. Cuando Rhino parece a punto de cerrarse, una copia numerada va a su propia carpeta.",
+    "f7.t": "Windows más tranquilo y ligero", "f7.d": "Apaga los anuncios de Inicio, los resultados web, los consejos y Copilot. En PCs de oficina y laptops antiguas, cambia animaciones, vidrio transparente y sombras por velocidad. Un interruptor para cada uno, y todos se pueden volver a encender.",
+    "f8.t": "Apps de inicio", "f8.d": "Mira qué arranca con Windows y cuánta memoria usa cada cosa. Steam, Discord y Spotify pueden esperar a que los abras; lo esencial se queda.",
+    "f9.t": "Antes y después", "f9.d": "Pruebas, no promesas: tiempo de arranque, velocidad de memoria y un render real, medidos antes de Afina y otra vez después.",
+    "f10.t": "Ping y Wi-Fi", "f10.d": "Tu ping al router, a internet y a los servidores de juego de cada región, y cuál es el eslabón débil. Luego los arreglos del Wi-Fi: la banda correcta, un canal más tranquilo, sin ahorro de energía a mitad de partida.",
+    "f11.t": "Actualizar controladores", "f11.d": "Las actualizaciones de controladores que Windows tiene para tu PC, instaladas con un clic y con un punto de restauración primero. En NVIDIA, la Arena mantiene el controlador Game Ready y el Estudio el controlador Studio.",
+    "f12.t": "Historial de FPS", "f12.d": "Los FPS de cada juego, partida tras partida, marcando dónde Afina cambió sus ajustes, para que veas si sirvió.",
+    "tag.new": "NUEVO",
+    "g.eyebrow": "Afina por dentro", "g.title1": "Oscuro, tranquilo", "g.title2": "y claro.",
+    "g0.t": "Correcciones", "g0.c": "Cada problema explicado con palabras sencillas, lo más útil primero.",
+    "g1.t": "Modo trabajo", "g1.c": "Tu app va primero. Lo demás espera su turno.",
+    "g2.t": "Windows tranquilo", "g2.c": "Sin anuncios ni avisos. Un interruptor para cada cosa.",
+    "g3.t": "Informes de juego", "g3.c": "Cómo le fue a tu PC en cada partida, y un contador de FPS opcional.",
+    "g4.t": "Control de calor", "g4.c": "Te avisa cuando el calor frena tu PC, y qué hacer.",
+    "g5.t": "Copias de proyectos", "g5.c": "Cada copia guardada, lista para volver atrás.",
+    "g8.t": "Autoguardado", "g8.c": "Lo que tienes abierto, copiado con un horario esté donde esté guardado.",
+    "g6.t": "Ajustes de juego", "g6.c": "Los ajustes de cada juego, hechos a medida para tu PC.",
+    "g7.t": "Apps de inicio", "g7.c": "Menos apps al arrancar, un inicio más rápido.",
+    "c.eyebrow": "Hallmark · Resumen semanal", "c.title1": "Presúmelo", "c.title2": "con estilo.",
+    "c.lead": "Tu PC como una imagen en mármol y oro, del tamaño justo para Discord. Cópiala, pégala y listo.",
+    "c.l1": "Tarjeta gráfica, procesador, memoria, almacenamiento y pantalla, bien presentados.",
+    "c.l2": "Tu mejor juego y sus FPS, de los Informes de juego.",
+    "c.l3": "Cada domingo, un resumen de tu semana: horas de juego, espacio liberado y cambios.",
+    "i.eyebrow": "Instalar Afina", "i.title1": "Tres pasos,", "i.title2": "un minuto.",
+    "i.lead": "Sin cuenta ni registro. Afina se instala solo para ti y desde entonces se actualiza solo.",
+    "s1.t": "Descarga", "s1.d": "Baja el instalador con el botón dorado. Es un solo archivo, Noctera-Setup.",
+    "s2.t": "Ábrelo", "s2.d": "Haz doble clic en el archivo y sigue las dos pantallas cortas.",
+    "ss.t": "Si Windows dice \"Windows protegió su PC\"",
+    "ss.d": "Haz clic en <span class=\"k\">Más información</span> y luego en <span class=\"k\">Ejecutar de todas formas</span>. Afina es nuevo y aún no está firmado, así que Windows no lo reconoce. Eso es todo.",
+    "s3.t": "Deja que mire", "s3.d": "Afina se abre, revisa tu PC y te muestra lo que encontró. Nada cambia hasta que tú elijas.",
+    "q.eyebrow": "Preguntas", "q.title1": "Preguntas", "q.title2": "y respuestas.",
+    "q1.q": "¿Las apps de Noctera son gratis?", "q1.a": "Sí. Afina y QoreBit se descargan y se usan gratis. El trabajo de QoreBit funciona con tus propios planes de IA (Claude, y ChatGPT, Gemini, Grok o Muse si los agregas), así que cuenta para el uso de esos planes, igual que si los usaras tú.",
+    "q2.q": "¿Afina cambia cosas sin preguntar?", "q2.a": "No. Afina te muestra lo que encontró y por qué importa, y solo cambia algo cuando pulsas el botón. El mantenimiento semanal, el Modo juego, el Modo trabajo y el autoguardado actúan solos únicamente si tú los activas.",
+    "q3.q": "¿Y si no me gusta un cambio?", "q3.a": "En Afina, abre Puesta a punto › Historial › Deshacer cambios: cada cambio se guarda antes como punto de restauración, y un clic lo deja como estaba. En QoreBit, pulsa Deshacer en la tarjeta \"Qué cambió\" después de cualquier tarea, y cada archivo vuelve atrás.",
+    "q4.q": "¿Las apps envían mis datos a algún sitio?", "q4.a": "Afina trabaja en tu PC. Se conecta para buscar una versión nueva y, por lo demás, solo cuando tú se lo pides: para enviar una sugerencia o para una función que activaste. QoreBit envía tus pedidos a las IA de tu equipo (Claude, ChatGPT, Gemini, Grok, Muse) a través de sus propias apps, igual que cuando las usas tú; todo lo demás se queda en tu PC, salvo que elijas tener tus chats en todas tus computadoras.",
+    "q5.q": "¿En qué PCs funciona Afina?", "q5.a": "Windows 10 y Windows 11, de escritorio y laptops. Reconoce las tarjetas gráficas NVIDIA, AMD e Intel, y las apps creativas y juegos más usados.",
+    "q6.q": "¿Cómo los desinstalo?", "q6.a": "Como cualquier programa: Configuración de Windows › Aplicaciones › Aplicaciones instaladas, luego Noctera (es Afina) o QoreBit, y Desinstalar. Para Afina, deshaz antes los cambios que quieras recuperar en Puesta a punto › Historial › Deshacer cambios.",
+    "z.title1": "Crea algo", "z.title2": "esta noche.",
+    "alt.home": "El Vestíbulo de Afina: si la PC está lista para jugar, el último juego y las correcciones para juegos.",
+    "alt.lobby": "El Vestíbulo, el inicio de la Arena: listo para jugar, el último juego y las correcciones para juegos.",
+    "alt.atelier": "El Atelier, el inicio del Estudio: listo para crear, tus proyectos y las correcciones para tu trabajo.",
+    "alt.week": "Un resumen semanal: 47 min de juego, sobre todo Roblox, 10.7 GB liberados, 13 cambios.",
+    "alt.card": "Un Hallmark: GeForce RTX 4070, Ryzen 7 7800X3D, 32 GB DDR5, en oro sobre mármol negro.",
+    "nav.apps": "Las apps",
+    "a.kind": "Optimizador de PC · Para creadores que también juegan",
+    "a.tag": "Tu equipo, afinado.",
+    "a.short": "Encuentra lo que frena tu PC, te lo explica con palabras sencillas y lo arregla con un punto de restauración antes de cada cambio. Un mundo para tus juegos y otro para tu trabajo.",
+    "a.get": "Descargar Afina",
+    "a.more": "Conoce Afina",
+    "q.kind": "Equipo de IA · Claude · ChatGPT · Gemini · Grok · Muse",
+    "qb.tag": "Un equipo de IA, en tu escritorio.",
+    "qb.short": "Dile a Atlas, tu gerente, lo que quieres. Atlas lo divide y le da cada parte a la IA que mejor la hace, y tú ves a tu equipo trabajar. Funciona con los planes que ya tienes.",
+    "qb.get": "Descargar QoreBit",
+    "qb.more": "Conoce QoreBit",
+    "a.eyebrow": "Optimizador de PC · Para creadores que también juegan · Windows 10 y 11",
+    "hero.title1a": "Tu equipo,",
+    "hero.title2a": "afinado.",
+    "a.lead": "Afina encuentra lo que frena tu PC, te lo explica con palabras sencillas y lo arregla guardando un punto de restauración antes de cada cambio. Dos mundos en una app: la Arena para tus juegos y el Estudio para tu trabajo. Nada cambia sin preguntarte.",
+    "qb.eyebrow": "Equipo de IA · Claude · ChatGPT · Gemini · Grok · Muse",
+    "qb.tag1": "Un equipo de IA,",
+    "qb.tag2": "en tu escritorio.",
+    "qb.lead": "Dile a Atlas, tu gerente, lo que quieres. Atlas divide el trabajo y le da cada parte a quien mejor la hace en el equipo, gastando lo menos posible de tus planes. Claude, ChatGPT, Gemini, Grok y Muse trabajan aquí, cada empleado con nombre, cara y puesto. Los ves trabajar, y ves cada cambio antes de que sea tuyo.",
+    "qb.see": "Conoce al equipo",
+    "qb.plans": "funciona con los planes de IA que ya tienes",
+    "t.eyebrow": "El equipo",
+    "t.title1": "Cada uno tiene",
+    "t.title2": "su nombre.",
+    "t.lead": "Cada IA es un empleado con cara, puesto y personalidad. Atlas da los trabajos pequeños a los rápidos y llama a los más profundos solo cuando vale la pena, para que tu plan rinda más.",
+    "m.atlas": "Con calma y decisión. Planifica el trabajo, te mantiene al tanto y reconoce el mérito del equipo.",
+    "m.oscar": "Mesura y autoridad. Se encarga de los problemas más difíciles y explica la solución.",
+    "m.orion": "Un genio peculiar. Llega muy de vez en cuando, ve lo que a todos se les escapó y lo dice con sencillez.",
+    "t.hire": "Listos para unirse: un gerente suplente y <em>nuevas contrataciones</em> de Gemini, Grok y Muse en dos clics. Nadie es reemplazado nunca.",
+    "o1.t1": "La Oficina ·",
+    "o1.t2": "míralos trabajar",
+    "o1.d": "Cada empleado en su escritorio: quién está pensando, quién terminó y las notas que vuelan hacia Atlas. Al lado, una sala de reuniones de cristal donde el equipo se sienta a debatir las decisiones difíciles.",
+    "o2.t1": "Atlas ·",
+    "o2.t2": "tu gerente",
+    "o2.d": "Solo hablas con Atlas, que planifica, decide quién hace qué, pregunta antes de los trabajos grandes y revisa el trabajo antes de que lo veas. Cuando tu plan de Claude necesita un descanso, Nova toma el relevo hasta que Atlas vuelve.",
+    "qf.eyebrow": "Qué hace",
+    "qf.title1": "Una empresa,",
+    "qf.title2": "no un chatbot.",
+    "qf.lead": "Un gerente, un equipo, reuniones, reglas y registros, todo en tu PC. Elige la carpeta de un proyecto y di lo que quieres.",
+    "qf1.t": "La persona justa para cada trabajo",
+    "qf1.d": "Atlas le da cada parte al empleado que mejor la hace gastando lo menos posible de tu plan, y reparte el trabajo entre tus planes de IA para que ninguno se agote.",
+    "qf2.t": "Revisado antes de que lo veas",
+    "qf2.d": "Antes de dar un trabajo por terminado, lo revisa un compañero que no lo hizo, y QoreBit ejecuta las comprobaciones de verdad. Nada pasa solo porque alguien lo diga.",
+    "qf3.t": "Qué cambió, y deshacer",
+    "qf3.d": "Después de cada tarea, una tarjeta muestra cada archivo que cambió. Un clic los devuelve todos. El modo seguro te pregunta cada vez si quieres conservar o deshacer.",
+    "qf4.t": "Reuniones",
+    "qf4.d": "Elige un problema y quién entra en la sala. El equipo debate por rondas y termina con una resolución: próximos pasos, votos y un informe que puedes guardar.",
+    "qf5.t": "Manual y decisiones",
+    "qf5.d": "Reglas de la casa que todo el equipo sigue, en todos los proyectos o solo en uno, y un registro de cada decisión y su porqué, para que nadie pregunte dos veces.",
+    "qf6.t": "Notas de relevo",
+    "qf6.d": "Cada empleado termina con lo que está hecho, lo que falta y a qué prestar atención, y el siguiente empieza desde ahí.",
+    "qf7.t": "Medidores del plan",
+    "qf7.d": "Cuánto has usado de tus planes de Claude y ChatGPT, para las próximas horas y la semana, y cuándo se renueva cada uno. Leído de las propias apps.",
+    "qf8.t": "En todas tus computadoras",
+    "qf8.d": "Tus chats, reuniones, manual y decisiones te siguen entre la PC del trabajo y la de casa, guardados solo para ti.",
+    "qf9.t": "Trabajos programados",
+    "qf9.d": "Una búsqueda de errores cada lunes, un informe cada tarde: el equipo trabaja a su hora y un aviso te dice cuándo terminó.",
+    "qi.eyebrow": "Instalar QoreBit",
+    "qi.title1": "Contrata a tu equipo",
+    "qi.title2": "en minutos.",
+    "qi.lead": "Sin claves de API ni créditos que comprar. QoreBit trabaja a través de la propia app de cada IA: Claude, ChatGPT, Gemini, Grok y Muse, con las cuentas que ya tienes.",
+    "qs1.d": "Baja el instalador con el botón dorado. Es un solo archivo, QoreBit-Setup, y trae todo lo que necesita.",
+    "qs2.d": "Haz doble clic en el archivo. Se instala solo para ti, sin pedir permisos de administrador.",
+    "qss.d": "Haz clic en <span class=\"k\">Más información</span> y luego en <span class=\"k\">Ejecutar de todas formas</span>. QoreBit es nuevo y aún no está firmado, así que Windows no lo reconoce. Eso es todo.",
+    "qs3.t": "Inicia sesión y saluda",
+    "qs3.d": "QoreBit instala la app de Claude (y la de ChatGPT, si quieres) e inicias sesión en tu navegador. Contrata a Gemini, Grok o Muse cuando quieras. Elige la carpeta de un proyecto y dile a Atlas lo que quieres.",
+    "q7.q": "¿Qué necesito para QoreBit?",
+    "q7.a": "Una PC con Windows 10 u 11 y un plan de pago de Claude, como Pro o Max. ChatGPT es opcional: con un plan de ChatGPT, sus empleados se unen al equipo. Gemini (Google), Grok (xAI) y Muse (Meta) también pueden unirse, incluso con sus versiones gratuitas.",
+    "meta.by": "By Noctera",
+    "alt.qwelcome": "QoreBit: Atlas, el gerente, te saluda con el equipo debajo.",
+    "alt.qchat": "QoreBit trabajando: Atlas reparte un pedido entre Daniel, Claire y Marcus, Daniel vuelve con una nota de relevo y los medidores muestran el uso del plan.",
+    "alt.qoffice": "La Oficina: Atlas en el escritorio del gerente, Daniel terminó y se lo cuenta a Atlas, la sala de reuniones y la conversación al lado.",
+    "m.daniel": "Rapidez y rigor. Lee el proyecto y vuelve con un resumen claro.",
+    "m.margaret": "Precisión y cuidado. Cambios pequeños y exactos, explicados línea por línea.",
+    "m.claire": "Constancia y confianza. Explica cada decisión y dice qué probó.",
+    "m.emily": "Eficacia, sin rodeos. Pedidos pequeños, resueltos al momento.",
+    "m.marcus": "Va a los resultados. Construye cosas que funcionan y pasa las pruebas para demostrarlo.",
+    "m.victoria": "Método y exigencia. Acota un problema hasta que la causa queda clara.",
+    "m.eleanor": "Paciencia y reflexión. Piensa a fondo los problemas más duros antes de recomendar un camino.",
+    "m.nova": "Mantiene al equipo en marcha mientras Atlas descansa, y le devuelve el mando en cuanto vuelve.",
+    "m.diana": "Ojo atento y diplomacia. Encuentra lo que a otros se les pasó, con la solución en la mano.",
+    "m.vincent": "Directo y franco. Dice claramente qué está mal, y lo arregla.",
+    "m.catherine": "Mirada al futuro. Presenta las opciones, recomienda una y explica por qué."
+  };
+
+  // Each picture comes in English and Spanish: assets/<name>.webp and assets/<name>-es.webp.
+  const pic = name => "assets/" + name + (lang === "es" ? "-es" : "") + ".webp";
+  const shot = document.getElementById("shot"), caption = document.getElementById("caption");
+  const tabs = [...document.querySelectorAll("[data-shot]")];
+
+  // Remember the English as written, so switching back is exact.
+  const nodes = [...document.querySelectorAll("[data-i]")];
+  nodes.forEach(n => n.dataset.en = n.innerHTML);
+  const alts = [...document.querySelectorAll("[data-alt]")];
+  alts.forEach(n => n.dataset.enAlt = n.alt);
+  let lang = "en";
+
+  function setLang(l) {
+    lang = l;
+    document.documentElement.lang = l;
+    nodes.forEach(n => { n.innerHTML = l === "es" && ES[n.dataset.i] ? ES[n.dataset.i] : n.dataset.en; });
+    alts.forEach(n => { n.alt = l === "es" && ES[n.dataset.alt] ? ES[n.dataset.alt] : n.dataset.enAlt; });
+    document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === l)));
+    document.querySelectorAll("[data-img]").forEach(img => img.src = pic(img.dataset.img));
+    const current = tabs.find(t => t.getAttribute("aria-selected") === "true");
+    if (current) shot.src = pic("shots/" + current.dataset.shot);
+    document.title = l === "es" ? "Noctera · Afina y QoreBit" : "Noctera · Afina and QoreBit";
+    try { localStorage.setItem("noctera-lang", l); } catch (e) {}
+    showVersion();
+  }
+  document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+
+  // Gallery tabs.
+  tabs.forEach(t => t.addEventListener("click", () => {
+    tabs.forEach(x => x.setAttribute("aria-selected", String(x === t)));
+    shot.style.opacity = 0;
+    setTimeout(() => {
+      shot.src = pic("shots/" + t.dataset.shot);
+      shot.alt = t.textContent;
+      caption.dataset.i = t.dataset.cap;
+      caption.dataset.en = t.dataset.enCap;
+      caption.innerHTML = lang === "es" ? ES[t.dataset.cap] : caption.dataset.en;
+      shot.onload = () => shot.style.opacity = 1;
+    }, 180);
+  }));
+  const EN_CAPS = {
+    "g0.c": "Every problem in plain words, greatest gains first.",
+    "g1.c": "Your app goes first. Everything else waits politely.",
+    "g2.c": "No ads, no nags. One switch for each.",
+    "g3.c": "How your PC did in every game, and an optional FPS overlay.",
+    "g4.c": "It tells you when heat slows your PC, and what to do.",
+    "g5.c": "Every copy kept, ready to go back to.",
+    "g6.c": "Each game's own settings, matched to your PC.",
+    "g7.c": "Fewer apps at sign-in, a faster start.",
+    "g8.c": "Whatever you have open, copied on a timer wherever it's saved.",
+  };
+  tabs.forEach(t => t.dataset.enCap = EN_CAPS[t.dataset.cap]);
+  tabs.slice(1).forEach(t => { const i = new Image(); i.src = pic("shots/" + t.dataset.shot); });
+
+  // The newest installers sit beside this page (download/), with versions and sizes in version.json.
+  let release = null;
+  function showVersion() {
+    if (!release) return;
+    const v = lang === "es" ? "versión " : "version ";
+    document.getElementById("ver").textContent = v + release.version;
+    document.getElementById("size").textContent = release.mb + " MB";
+    if (release.qorebit) {
+      document.getElementById("qver").textContent = v + release.qorebit.version;
+      document.getElementById("qsize").textContent = " · " + release.qorebit.mb + " MB";
+    }
+  }
+  fetch("version.json", { cache: "no-store" })
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(v => { release = v; showVersion(); })
+    .catch(() => {}); // the page reads fine without it: "Latest version · about 50 MB"
+
+  // Quiet arrivals as you scroll.
+  const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+  }), { rootMargin: "0px 0px -8% 0px" }) : null;
+  document.querySelectorAll(".rise").forEach((el, i) => io ? io.observe(el) : el.classList.add("in"));
+
+  let saved = null;
+  try { saved = localStorage.getItem("noctera-lang"); } catch (e) {}
+  const start = saved || ((navigator.language || "").toLowerCase().startsWith("es") ? "es" : "en");
+  if (start === "es") setLang("es");
+})();
+</script>
+</body>
+</html>
